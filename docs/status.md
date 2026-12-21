@@ -5,7 +5,7 @@ agente começa por aqui.
 
 | Etapa | Situação |
 |---|---|
-| 1. Base: projeto, banco com RLS, conta, visual, primeira publicação | **feita** — falta só configuração no painel do Supabase (pendências) |
+| 1. Base: projeto, banco com RLS, conta, visual, primeira publicação | **feita** e publicada |
 | 2. Concurso na mão e biblioteca de materiais (leitor e editor) | **próxima** |
 | 3. Cronograma manual e tela "Hoje" | não começada |
 | 4. Banco de questões, envio de prova em PDF, listas, marcações, caderno de erros | não começada |
@@ -18,12 +18,10 @@ Construído até agora: [features/](features/README.md). Publicado em https://co
 
 ## Pendências do dono do projeto
 
-- [ ] Supabase: Site URL e Redirect URL de produção, e colar os modelos de e-mail
-      ([setup/supabase.md](setup/supabase.md#auth)). Alternativa: criar um token pessoal em
-      `SUPABASE_ACCESS_TOKEN` no `.env.local` para um agente aplicar pela API.
 - [ ] Chave da API do Claude ([setup/anthropic.md](setup/anthropic.md)).
-- [ ] Criar a própria conta no site e virar admin: `npm run admin:grant -- <e-mail>`.
-- [ ] Revogar a senha de app do Gmail que passou por uma saída de comando e cadastrar uma nova no SMTP do Supabase.
+
+Feito em 2026-12-21: Auth do Supabase em produção (URLs e modelos de e-mail via `scripts/supabase-auth.mjs`), conta
+do dono criada e promovida a administradora.
 
 ## Próximo passo
 

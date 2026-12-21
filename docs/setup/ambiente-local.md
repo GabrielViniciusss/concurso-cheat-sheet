@@ -21,6 +21,7 @@ por outro projeto nesta máquina; não mate processos que você não iniciou.
 | `NEXT_PUBLIC_SITE_URL` | origem dos links quando a requisição não traz `Origin` | domínio publicado | sim |
 | `SUPABASE_DB_PASSWORD` | migrations e testes de integração | senha definida ao criar o projeto | não |
 | `SUPABASE_DB_POOLER_HOST` | idem | Supabase → Connect → Session pooler (padrão no script) | não |
+| `SUPABASE_ACCESS_TOKEN` | configuração do Auth pela Management API | https://supabase.com/dashboard/account/tokens (acesso total) | **nunca** |
 | `ANTHROPIC_API_KEY` | IA (etapa 5) | ver [anthropic.md](anthropic.md) | sim, sensível |
 | `VERCEL_OIDC_TOKEN` | escrito pela CLI da Vercel ao ligar o projeto; o app não usa | automático | não |
 
@@ -38,6 +39,7 @@ sem `=` quebra a CLI do Supabase.
 | `npm run test:integration` | Vitest contra o Supabase real (`tests/integration/`), cria e apaga contas `@example.com` |
 | `npm run db:push` / `db:types` | migrations e tipos (ver [supabase.md](supabase.md)) |
 | `npm run admin:grant -- email` | torna uma conta administradora |
+| `node scripts/supabase-auth.mjs [--apply]` | confere/aplica URLs e modelos de e-mail do Auth |
 | `node scripts/screenshots.mjs --dark` | prints 390/1280 px, claro e escuro, com conta temporária |
 
 ## Particularidades do WSL

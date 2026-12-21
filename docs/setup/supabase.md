@@ -35,9 +35,9 @@ Configurado no painel (Authentication):
 |---|---|---|
 | SMTP próprio | Gmail do projeto, `smtp.gmail.com`, porta 465, senha de app | feito (2026-12-20) |
 | Rate limit de e-mail | 30/hora (padrão com SMTP próprio) | padrão |
-| Site URL | `https://concursos-cheatsheet.vercel.app` | pendente |
-| Redirect URLs | `http://localhost:3100/**`, `https://concursos-cheatsheet.vercel.app/**` | localhost feito; produção pendente |
-| Modelos de e-mail | arquivos de [supabase/templates/](../../supabase/templates/) | pendente |
+| Site URL | `https://concursos-cheatsheet.vercel.app` | feito (script) |
+| Redirect URLs | `https://concursos-cheatsheet.vercel.app/**`, `http://localhost:3100/**` | feito (script) |
+| Modelos de e-mail e assuntos | arquivos de [supabase/templates/](../../supabase/templates/) | feito (script) |
 | Confirmação de e-mail | ligada (padrão) | padrão |
 
 Sem SMTP próprio o Supabase só envia e-mail para membros da equipe do projeto. Os links dos modelos usam
@@ -53,6 +53,16 @@ Sem SMTP próprio o Supabase só envia e-mail para membros da equipe do projeto.
 | Change email address | `troca-email.html` | Confirme o novo e-mail |
 | Magic link | `link-magico.html` | Seu link de acesso |
 
-Com um token de acesso pessoal (`SUPABASE_ACCESS_TOKEN` no `.env.local`, criado em
-https://supabase.com/dashboard/account/tokens), um agente pode aplicar Site URL, Redirect URLs e modelos pela
-Management API (`PATCH /v1/projects/{ref}/config/auth`) em vez de o dono colar no painel.
+### Configuração do Auth como código
+
+Site URL, Redirect URLs, assuntos e modelos de e-mail ficam no repositório e são aplicados pela Management API:
+
+```bash
+node scripts/supabase-auth.mjs           # mostra o que difere do repositório (sem segredos)
+node scripts/supabase-auth.mjs --apply   # grava
+```
+
+Para mudar um e-mail ou uma URL, edite [supabase/templates/](../../supabase/templates/) ou as constantes do
+[script](../../scripts/supabase-auth.mjs) e rode com `--apply`; não edite pelo painel (a próxima aplicação
+sobrescreve). Precisa de `SUPABASE_ACCESS_TOKEN` no `.env.local` (token pessoal com acesso total à conta do
+Supabase: só local, nunca na Vercel). SMTP e rate limits continuam só no painel.
