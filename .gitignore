@@ -35,3 +35,6 @@ npm-debug.log*
 
 # local Claude Code permissions (per machine)
 .claude/settings.local.json
+
+# real exam PDFs for extraction checks (scripts/fetch-sample-exams.mjs); never committed
+.fixtures/

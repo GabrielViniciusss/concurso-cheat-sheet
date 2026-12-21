@@ -7,28 +7,28 @@ export type Database = {
           Tables: {
             "bancas": {
                   Row: {
-                    "created_at": string,"id": string,"name": string,"website": string | null
+                    "created_at": string,"id": string,"name": string,"originals_hidden": boolean,"website": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"name": string,"website"?: string | null
+                    "created_at"?: string,"id"?: string,"name": string,"originals_hidden"?: boolean,"website"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"name"?: string,"website"?: string | null
+                    "created_at"?: string,"id"?: string,"name"?: string,"originals_hidden"?: boolean,"website"?: string | null
                   }
                   Relationships: [
                     
                   ]
                 },"edital_topics": {
                   Row: {
-                    "created_at": string,"discipline": string,"id": string,"position": number,"role_id": string,"text": string
+                    "created_at": string,"discipline": string,"id": string,"position": number,"role_id": string,"subject_id": string | null,"subject_topic_id": string | null,"text": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"discipline": string,"id"?: string,"position"?: number,"role_id": string,"text": string
+                    "created_at"?: string,"discipline": string,"id"?: string,"position"?: number,"role_id": string,"subject_id"?: string | null,"subject_topic_id"?: string | null,"text": string
                   }
                   Update: {
-                    "created_at"?: string,"discipline"?: string,"id"?: string,"position"?: number,"role_id"?: string,"text"?: string
+                    "created_at"?: string,"discipline"?: string,"id"?: string,"position"?: number,"role_id"?: string,"subject_id"?: string | null,"subject_topic_id"?: string | null,"text"?: string
                   }
                   Relationships: [
                     {
@@ -36,6 +36,18 @@ export type Database = {
       columns: ["role_id"]
 isOneToOne: false
       referencedRelation: "exam_roles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "edital_topics_subject_id_fkey"
+      columns: ["subject_id"]
+isOneToOne: false
+      referencedRelation: "subjects"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "edital_topics_subject_topic_id_fkey"
+      columns: ["subject_topic_id"]
+isOneToOne: false
+      referencedRelation: "subject_topics"
       referencedColumns: ["id"]
     }
                   ]
@@ -145,19 +157,249 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"profiles": {
+                },"prior_exams": {
                   Row: {
-                    "created_at": string,"display_name": string,"id": string,"role": Database["public"]['Enums']["app_role"],"timezone": string,"updated_at": string
+                    "answer_key_path": string | null,"answer_key_section": string | null,"banca_id": string,"booklet_name": string | null,"booklet_path": string,"booklet_sha256": string,"created_at": string,"format": Database["public"]['Enums']["question_format"],"hidden": boolean,"id": string,"official_url": string | null,"organization": string,"published_at": string | null,"role": string,"status": Database["public"]['Enums']["prior_exam_status"],"updated_at": string,"uploaded_by": string | null,"year": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"display_name": string,"id": string,"role"?: Database["public"]['Enums']["app_role"],"timezone"?: string,"updated_at"?: string
+                    "answer_key_path"?: string | null,"answer_key_section"?: string | null,"banca_id": string,"booklet_name"?: string | null,"booklet_path": string,"booklet_sha256": string,"created_at"?: string,"format": Database["public"]['Enums']["question_format"],"hidden"?: boolean,"id"?: string,"official_url"?: string | null,"organization": string,"published_at"?: string | null,"role": string,"status"?: Database["public"]['Enums']["prior_exam_status"],"updated_at"?: string,"uploaded_by"?: string | null,"year": number
                   }
                   Update: {
-                    "created_at"?: string,"display_name"?: string,"id"?: string,"role"?: Database["public"]['Enums']["app_role"],"timezone"?: string,"updated_at"?: string
+                    "answer_key_path"?: string | null,"answer_key_section"?: string | null,"banca_id"?: string,"booklet_name"?: string | null,"booklet_path"?: string,"booklet_sha256"?: string,"created_at"?: string,"format"?: Database["public"]['Enums']["question_format"],"hidden"?: boolean,"id"?: string,"official_url"?: string | null,"organization"?: string,"published_at"?: string | null,"role"?: string,"status"?: Database["public"]['Enums']["prior_exam_status"],"updated_at"?: string,"uploaded_by"?: string | null,"year"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "prior_exams_banca_id_fkey"
+      columns: ["banca_id"]
+isOneToOne: false
+      referencedRelation: "bancas"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"profiles": {
+                  Row: {
+                    "created_at": string,"display_name": string,"id": string,"ranking_opt_out": boolean,"role": Database["public"]['Enums']["app_role"],"timezone": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"display_name": string,"id": string,"ranking_opt_out"?: boolean,"role"?: Database["public"]['Enums']["app_role"],"timezone"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"display_name"?: string,"id"?: string,"ranking_opt_out"?: boolean,"role"?: Database["public"]['Enums']["app_role"],"timezone"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     
+                  ]
+                },"question_answers": {
+                  Row: {
+                    "answered_at": string,"choice": string,"cleared_at": string | null,"correct": boolean | null,"first_attempt": boolean,"id": string,"list_id": string | null,"question_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "answered_at"?: string,"choice": string,"cleared_at"?: string | null,"correct"?: boolean | null,"first_attempt"?: boolean,"id"?: string,"list_id"?: string | null,"question_id": string,"user_id"?: string
+                  }
+                  Update: {
+                    "answered_at"?: string,"choice"?: string,"cleared_at"?: string | null,"correct"?: boolean | null,"first_attempt"?: boolean,"id"?: string,"list_id"?: string | null,"question_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "question_answers_list_id_user_id_fkey"
+      columns: ["list_id","user_id"]
+isOneToOne: false
+      referencedRelation: "question_lists"
+      referencedColumns: ["id","user_id"]
+    },{
+      foreignKeyName: "question_answers_question_id_fkey"
+      columns: ["question_id"]
+isOneToOne: false
+      referencedRelation: "questions"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"question_contexts": {
+                  Row: {
+                    "created_at": string,"has_figure": boolean,"id": string,"page": number | null,"position": number,"prior_exam_id": string,"region": Json | null,"text": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"has_figure"?: boolean,"id"?: string,"page"?: number | null,"position"?: number,"prior_exam_id": string,"region"?: Json | null,"text": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"has_figure"?: boolean,"id"?: string,"page"?: number | null,"position"?: number,"prior_exam_id"?: string,"region"?: Json | null,"text"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "question_contexts_prior_exam_id_fkey"
+      columns: ["prior_exam_id"]
+isOneToOne: false
+      referencedRelation: "prior_exams"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"question_list_items": {
+                  Row: {
+                    "list_id": string,"position": number,"question_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "list_id": string,"position"?: number,"question_id": string,"user_id"?: string
+                  }
+                  Update: {
+                    "list_id"?: string,"position"?: number,"question_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "question_list_items_list_id_user_id_fkey"
+      columns: ["list_id","user_id"]
+isOneToOne: false
+      referencedRelation: "question_lists"
+      referencedColumns: ["id","user_id"]
+    },{
+      foreignKeyName: "question_list_items_question_id_fkey"
+      columns: ["question_id"]
+isOneToOne: false
+      referencedRelation: "questions"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"question_lists": {
+                  Row: {
+                    "created_at": string,"id": string,"name": string,"source": Json | null,"updated_at": string,"user_exam_id": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"name": string,"source"?: Json | null,"updated_at"?: string,"user_exam_id"?: string | null,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"name"?: string,"source"?: Json | null,"updated_at"?: string,"user_exam_id"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "question_lists_user_exam_id_user_id_fkey"
+      columns: ["user_exam_id","user_id"]
+isOneToOne: false
+      referencedRelation: "user_exams"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
+                },"question_marks": {
+                  Row: {
+                    "difficult": boolean,"favorite": boolean,"note": string | null,"question_id": string,"review": boolean,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "difficult"?: boolean,"favorite"?: boolean,"note"?: string | null,"question_id": string,"review"?: boolean,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "difficult"?: boolean,"favorite"?: boolean,"note"?: string | null,"question_id"?: string,"review"?: boolean,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "question_marks_question_id_fkey"
+      columns: ["question_id"]
+isOneToOne: false
+      referencedRelation: "questions"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"question_reports": {
+                  Row: {
+                    "created_at": string,"id": string,"question_id": string,"reason": string,"resolved_at": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"question_id": string,"reason": string,"resolved_at"?: string | null,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"question_id"?: string,"reason"?: string,"resolved_at"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "question_reports_question_id_fkey"
+      columns: ["question_id"]
+isOneToOne: false
+      referencedRelation: "questions"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"question_stats": {
+                  Row: {
+                    "difficult": number,"first_answers": number,"first_correct": number,"question_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "difficult"?: number,"first_answers"?: number,"first_correct"?: number,"question_id": string
+                  }
+                  Update: {
+                    "difficult"?: number,"first_answers"?: number,"first_correct"?: number,"question_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "question_stats_question_id_fkey"
+      columns: ["question_id"]
+isOneToOne: true
+      referencedRelation: "questions"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"questions": {
+                  Row: {
+                    "answer": string | null,"context_id": string | null,"created_at": string,"created_by": string | null,"difficulty": number | null,"explanation": string | null,"flags": (string)[],"format": Database["public"]['Enums']["question_format"],"has_figure": boolean,"hidden": boolean,"id": string,"number": number | null,"options": NonNullable<Json>,"origin": Database["public"]['Enums']["question_origin"],"owner_id": string | null,"page": number | null,"prior_exam_id": string | null,"proposed_at": string | null,"region": Json | null,"search": unknown,"statement": string,"status": Database["public"]['Enums']["question_status"],"status_note": string | null,"subject_id": string | null,"subject_topic_id": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "answer"?: string | null,"context_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"difficulty"?: number | null,"explanation"?: string | null,"flags"?: (string)[],"format": Database["public"]['Enums']["question_format"],"has_figure"?: boolean,"hidden"?: boolean,"id"?: string,"number"?: number | null,"options"?: NonNullable<Json>,"origin": Database["public"]['Enums']["question_origin"],"owner_id"?: string | null,"page"?: number | null,"prior_exam_id"?: string | null,"proposed_at"?: string | null,"region"?: Json | null,"search"?: never,"statement": string,"status"?: Database["public"]['Enums']["question_status"],"status_note"?: string | null,"subject_id"?: string | null,"subject_topic_id"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "answer"?: string | null,"context_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"difficulty"?: number | null,"explanation"?: string | null,"flags"?: (string)[],"format"?: Database["public"]['Enums']["question_format"],"has_figure"?: boolean,"hidden"?: boolean,"id"?: string,"number"?: number | null,"options"?: NonNullable<Json>,"origin"?: Database["public"]['Enums']["question_origin"],"owner_id"?: string | null,"page"?: number | null,"prior_exam_id"?: string | null,"proposed_at"?: string | null,"region"?: Json | null,"search"?: never,"statement"?: string,"status"?: Database["public"]['Enums']["question_status"],"status_note"?: string | null,"subject_id"?: string | null,"subject_topic_id"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "questions_context_id_fkey"
+      columns: ["context_id"]
+isOneToOne: false
+      referencedRelation: "question_contexts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "questions_prior_exam_id_fkey"
+      columns: ["prior_exam_id"]
+isOneToOne: false
+      referencedRelation: "prior_exams"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "questions_subject_id_fkey"
+      columns: ["subject_id"]
+isOneToOne: false
+      referencedRelation: "subjects"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "questions_subject_topic_id_fkey"
+      columns: ["subject_topic_id"]
+isOneToOne: false
+      referencedRelation: "subject_topics"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"saved_filters": {
+                  Row: {
+                    "created_at": string,"filter": NonNullable<Json>,"id": string,"name": string,"user_exam_id": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"filter": NonNullable<Json>,"id"?: string,"name": string,"user_exam_id"?: string | null,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"filter"?: NonNullable<Json>,"id"?: string,"name"?: string,"user_exam_id"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "saved_filters_user_exam_id_user_id_fkey"
+      columns: ["user_exam_id","user_id"]
+isOneToOne: false
+      referencedRelation: "user_exams"
+      referencedColumns: ["id","user_id"]
+    }
                   ]
                 },"schedule_block_topics": {
                   Row: {
@@ -187,17 +429,23 @@ isOneToOne: false
                   ]
                 },"schedule_blocks": {
                   Row: {
-                    "created_at": string,"discipline": string,"done_at": string | null,"focus": string | null,"id": string,"position": number,"session_id": string,"title": string,"updated_at": string,"user_id": string
+                    "created_at": string,"discipline": string,"done_at": string | null,"focus": string | null,"id": string,"list_id": string | null,"position": number,"session_id": string,"title": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"discipline": string,"done_at"?: string | null,"focus"?: string | null,"id"?: string,"position"?: number,"session_id": string,"title": string,"updated_at"?: string,"user_id"?: string
+                    "created_at"?: string,"discipline": string,"done_at"?: string | null,"focus"?: string | null,"id"?: string,"list_id"?: string | null,"position"?: number,"session_id": string,"title": string,"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
-                    "created_at"?: string,"discipline"?: string,"done_at"?: string | null,"focus"?: string | null,"id"?: string,"position"?: number,"session_id"?: string,"title"?: string,"updated_at"?: string,"user_id"?: string
+                    "created_at"?: string,"discipline"?: string,"done_at"?: string | null,"focus"?: string | null,"id"?: string,"list_id"?: string | null,"position"?: number,"session_id"?: string,"title"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "schedule_blocks_list_fkey"
+      columns: ["list_id","user_id"]
+isOneToOne: false
+      referencedRelation: "question_lists"
+      referencedColumns: ["id","user_id"]
+    },{
       foreignKeyName: "schedule_blocks_session_id_user_id_fkey"
       columns: ["session_id","user_id"]
 isOneToOne: false
@@ -271,6 +519,40 @@ isOneToOne: false
       referencedColumns: ["id","user_id"]
     }
                   ]
+                },"subject_topics": {
+                  Row: {
+                    "created_at": string,"id": string,"name": string,"subject_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"name": string,"subject_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"name"?: string,"subject_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "subject_topics_subject_id_fkey"
+      columns: ["subject_id"]
+isOneToOne: false
+      referencedRelation: "subjects"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"subjects": {
+                  Row: {
+                    "created_at": string,"id": string,"name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"name": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"name"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"user_exam_materials": {
                   Row: {
                     "created_at": string,"material_id": string,"user_exam_id": string
@@ -335,6 +617,9 @@ isOneToOne: false
 "can_edit_exam":
 { Args: { "target": string }; Returns: boolean
                            },
+"can_edit_prior_exam":
+{ Args: { "target": string }; Returns: boolean
+                           },
 "can_read_exam":
 { Args: { "target": string }; Returns: boolean
                            },
@@ -346,12 +631,36 @@ isOneToOne: false
 "ensure_banca":
 { Args: { "banca_name": string }; Returns: string
                            },
+"ensure_subject":
+{ Args: { "subject_name": string }; Returns: string
+                           },
+"ensure_subject_topic":
+{ Args: { "target_subject": string,"topic_name": string }; Returns: string
+                           },
+"fold_text":
+{ Args: { "value": string }; Returns: string
+                           },
 "is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "orphan_uploads":
 { Args: { "max_rows"?: number,"min_age"?: string }; Returns: {
               "bucket_id": string,"name": string
+            }[]
+                           },
+"question_answer_key":
+{ Args: { "question_ids": (string)[] }; Returns: {
+              "answer": string,"explanation": string,"question_id": string
+            }[]
+                           },
+"ranking":
+{ Args: { "kind": string,"max_rows"?: number,"min_answers"?: number }; Returns: {
+              "accuracy": number,"answered": number,"correct": number,"display_name": string,"is_me": boolean,"listed": boolean,"place": number
+            }[]
+                           },
+"ranking_season":
+{ Args: { "moment"?: string }; Returns: {
+              "ends_at": string,"starts_at": string
             }[]
                            },
 "role_exam":
@@ -367,7 +676,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "app_role": "user"|"admin","content_author": "user"|"ai","material_kind": "markdown"|"pdf"|"link"|"note","schedule_status": "draft"|"active","session_kind": "study"|"mock"|"review"|"rest"
+            "app_role": "user"|"admin","content_author": "user"|"ai","material_kind": "markdown"|"pdf"|"link"|"note","prior_exam_status": "review"|"published","question_format": "multiple_choice"|"true_false","question_origin": "original"|"ai"|"manual","question_status": "valid"|"annulled"|"outdated","schedule_status": "draft"|"active","session_kind": "study"|"mock"|"review"|"rest"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -483,7 +792,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "app_role": ["user", "admin"],"content_author": ["user", "ai"],"material_kind": ["markdown", "pdf", "link", "note"],"schedule_status": ["draft", "active"],"session_kind": ["study", "mock", "review", "rest"]
+            "app_role": ["user", "admin"],"content_author": ["user", "ai"],"material_kind": ["markdown", "pdf", "link", "note"],"prior_exam_status": ["review", "published"],"question_format": ["multiple_choice", "true_false"],"question_origin": ["original", "ai", "manual"],"question_status": ["valid", "annulled", "outdated"],"schedule_status": ["draft", "active"],"session_kind": ["study", "mock", "review", "rest"]
           }
         }
 } as const

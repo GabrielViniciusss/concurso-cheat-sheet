@@ -39,7 +39,9 @@ export async function createTestUser(label: string): Promise<TestUser> {
 export async function deleteTestUser(user: TestUser | undefined): Promise<void> {
   if (!user) return;
   const admin = adminClient();
-  for (const bucket of ["materials", "editais"]) {
+  // Tests own every prior exam they upload, published or not: remove them all.
+  await admin.from("prior_exams").delete().eq("uploaded_by", user.id);
+  for (const bucket of ["materials", "editais", "provas"]) {
     const { data } = await admin.storage.from(bucket).list(user.id, { limit: 1000 });
     const paths = (data ?? []).map((item) => `${user.id}/${item.name}`);
     if (paths.length > 0) await admin.storage.from(bucket).remove(paths);

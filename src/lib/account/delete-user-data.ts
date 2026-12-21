@@ -6,8 +6,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 export const PRIVATE_BUCKETS: string[] = ["materials"];
 
 // Editais live in the uploader's folder too, but a public concurso may point at
-// one: those stay, the rest go.
+// one: those stay, the rest go. Same for exam booklets and answer keys: a
+// published prior exam belongs to the shared bank.
 const EDITAIS_BUCKET = "editais";
+const PROVAS_BUCKET = "provas";
 
 export async function deleteUserFiles(admin: SupabaseClient, userId: string): Promise<void> {
   for (const bucket of PRIVATE_BUCKETS) {
@@ -22,13 +24,27 @@ export async function deleteUserFiles(admin: SupabaseClient, userId: string): Pr
   if (error) throw error;
   const keep = new Set((kept ?? []).map((row) => row.edital_path as string));
   await removeFolder(admin, EDITAIS_BUCKET, userId, keep);
+
+  const { data: published, error: publishedError } = await admin
+    .from("prior_exams")
+    .select("booklet_path, answer_key_path")
+    .eq("uploaded_by", userId)
+    .eq("status", "published");
+  if (publishedError) throw publishedError;
+  const keepProvas = new Set(
+    (published ?? []).flatMap((row) => [row.booklet_path, row.answer_key_path]).filter((p): p is string => !!p),
+  );
+  await removeFolder(admin, PROVAS_BUCKET, userId, keepProvas);
 }
 
 // Concursos typed in by hand stay private to their creator, so they leave with the account.
-// Public ones survive with created_by set to null by the foreign key.
+// Public ones survive with created_by set to null by the foreign key. Prior exams still
+// being checked leave too; published ones stay in the bank with uploaded_by set to null.
 export async function deletePrivateExams(admin: SupabaseClient, userId: string): Promise<void> {
   const { error } = await admin.from("exams").delete().eq("created_by", userId).eq("is_public", false);
   if (error) throw error;
+  const review = await admin.from("prior_exams").delete().eq("uploaded_by", userId).eq("status", "review");
+  if (review.error) throw review.error;
 }
 
 async function removeFolder(admin: SupabaseClient, bucket: string, prefix: string, keep?: Set<string>): Promise<void> {
