@@ -4,13 +4,24 @@ import { deleteAccountSchema, newPasswordSchema, profileSchema, signUpSchema } f
 
 describe("signUpSchema", () => {
   it("normalizes email and trims the name", () => {
-    const parsed = signUpSchema.parse({ displayName: "  Ana  ", email: " Ana@Exemplo.COM ", password: "12345678" });
-    expect(parsed).toEqual({ displayName: "Ana", email: "ana@exemplo.com", password: "12345678" });
+    const parsed = signUpSchema.parse({
+      displayName: "  Ana  ",
+      email: " Ana@Exemplo.COM ",
+      password: "12345678",
+      confirm: "12345678",
+    });
+    expect(parsed).toEqual({ displayName: "Ana", email: "ana@exemplo.com", password: "12345678", confirm: "12345678" });
   });
 
   it("rejects short passwords and empty names", () => {
-    const result = signUpSchema.safeParse({ displayName: " ", email: "a@b.co", password: "123" });
+    const result = signUpSchema.safeParse({ displayName: " ", email: "a@b.co", password: "123", confirm: "123" });
     expect(result.success).toBe(false);
+  });
+
+  it("requires the password confirmation to match", () => {
+    const result = signUpSchema.safeParse({ displayName: "Ana", email: "a@b.co", password: "12345678", confirm: "12345679" });
+    expect(result.success).toBe(false);
+    if (!result.success) expect(result.error.issues[0].path).toEqual(["confirm"]);
   });
 });
 

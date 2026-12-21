@@ -17,7 +17,12 @@ export const signInSchema = z.object({
   password: z.string().min(1, { error: "Informe a senha." }),
 });
 
-export const signUpSchema = z.object({ displayName, email, password });
+export const signUpSchema = z
+  .object({ displayName, email, password, confirm: z.string() })
+  .refine((v) => v.password === v.confirm, {
+    error: "As senhas não conferem.",
+    path: ["confirm"],
+  });
 
 export const emailOnlySchema = z.object({ email });
 
@@ -53,7 +58,13 @@ export type FormState = {
   error?: string;
   success?: string;
   fieldErrors?: Record<string, string[] | undefined>;
+  // Non-secret fields echoed back so a failed submit doesn't wipe what was typed.
+  values?: Record<string, string>;
 };
+
+export function keepValues(formData: FormData, names: string[]): Record<string, string> {
+  return Object.fromEntries(names.map((name) => [name, String(formData.get(name) ?? "")]));
+}
 
 export function fieldErrorsOf(error: z.ZodError): FormState["fieldErrors"] {
   return z.flattenError(error).fieldErrors as FormState["fieldErrors"];

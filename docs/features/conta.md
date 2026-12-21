@@ -23,9 +23,10 @@ aplicado pelo [src/proxy.ts](../../src/proxy.ts). Rota nova é privada por padr�
 
 ## Fluxos
 
-- **Cadastro:** `signUp` com `display_name` nos metadados → e-mail "Confirme seu e-mail" → link
-  `/auth/confirm?type=email` → `verifyOtp` cria a sessão → `/inicio`. Se a confirmação estiver desligada no
-  Supabase, entra direto.
+- **Cadastro:** nome, e-mail, senha e confirmação da senha (o formulário avisa antes que vai chegar um e-mail de
+  confirmação) → `signUp` com `display_name` nos metadados → redireciona para `/entrar?aviso=confirme-email`, que
+  mostra "Conta criada! Falta confirmar o e-mail" → e-mail "Confirme seu e-mail" → link `/auth/confirm?type=email` →
+  `verifyOtp` cria a sessão → `/inicio`. Se a confirmação estiver desligada no Supabase, entra direto.
 - **Recuperação:** `resetPasswordForEmail` (resposta igual exista ou não a conta) → link `type=recovery` →
   `/redefinir-senha` → `updateUser({ password })` → `/inicio?aviso=senha-alterada`.
 - **Troca de senha logado:** confere a senha atual com um cliente sem cookies (não mexe na sessão) e depois
@@ -33,6 +34,9 @@ aplicado pelo [src/proxy.ts](../../src/proxy.ts). Rota nova é privada por padr�
 - **Exclusão:** pede a palavra `EXCLUIR` e a senha → apaga os arquivos dos buckets privados → `auth.admin.deleteUser`
   (as tabelas privadas caem por `on delete cascade`) → `/?aviso=conta-excluida`.
 - **Sair:** Server Action `signOut` no menu do usuário.
+
+Todo campo de senha tem o botão "Mostrar/Ocultar senha" (`Field` com `type="password"`). Quando o envio volta com
+erro, nome e e-mail continuam preenchidos (`FormState.values`; o React 19 limpa o formulário depois da action).
 
 Os links de e-mail usam `token_hash` (não `ConfirmationURL`), por isso funcionam mesmo abrindo o e-mail em outro
 aparelho. Exigem os modelos de [supabase/templates/](../../supabase/templates/) colados no painel

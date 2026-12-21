@@ -1,8 +1,8 @@
 "use client";
 
+import { useState, type ComponentProps, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
-import { CircleAlert, CircleCheck, Loader2 } from "lucide-react";
-import type { ComponentProps, ReactNode } from "react";
+import { CircleAlert, CircleCheck, Eye, EyeOff, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -27,20 +27,44 @@ type FieldProps = ComponentProps<typeof Input> & {
   hint?: ReactNode;
 };
 
-export function Field({ label, name, errors, hint, className, ...props }: FieldProps) {
+// Password fields get a show/hide toggle automatically.
+export function Field({ label, name, errors, hint, className, type, ...props }: FieldProps) {
+  const [revealed, setRevealed] = useState(false);
   const id = props.id ?? `field-${name}`;
   const hintId = hint ? `${id}-hint` : undefined;
   const errorId = errors?.length ? `${id}-error` : undefined;
+  const isPassword = type === "password";
+  const input = (
+    <Input
+      id={id}
+      name={name}
+      type={isPassword && revealed ? "text" : type}
+      aria-invalid={errors?.length ? true : undefined}
+      aria-describedby={[hintId, errorId].filter(Boolean).join(" ") || undefined}
+      className={isPassword ? "pr-11" : undefined}
+      {...props}
+    />
+  );
   return (
     <div className={cn("grid gap-1.5", className)}>
       <Label htmlFor={id}>{label}</Label>
-      <Input
-        id={id}
-        name={name}
-        aria-invalid={errors?.length ? true : undefined}
-        aria-describedby={[hintId, errorId].filter(Boolean).join(" ") || undefined}
-        {...props}
-      />
+      {isPassword ? (
+        <div className="relative">
+          {input}
+          <button
+            type="button"
+            onClick={() => setRevealed((v) => !v)}
+            aria-label={revealed ? "Ocultar senha" : "Mostrar senha"}
+            aria-pressed={revealed}
+            aria-controls={id}
+            className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-r-lg text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2"
+          >
+            {revealed ? <EyeOff className="size-4.5" aria-hidden /> : <Eye className="size-4.5" aria-hidden />}
+          </button>
+        </div>
+      ) : (
+        input
+      )}
       {hint && (
         <p id={hintId} className="text-sm text-muted-foreground">
           {hint}

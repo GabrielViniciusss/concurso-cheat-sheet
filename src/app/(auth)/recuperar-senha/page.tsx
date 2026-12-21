@@ -32,6 +32,7 @@ export default function ForgotPasswordPage() {
             autoComplete="email"
             inputMode="email"
             required
+            defaultValue={state.values?.email}
             errors={state.fieldErrors?.email}
           />
           <SubmitButton className="w-full" pendingText="Enviando…">

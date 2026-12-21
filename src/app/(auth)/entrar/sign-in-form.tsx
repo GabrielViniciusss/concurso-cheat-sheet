@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { useSearchParams } from "next/navigation";
+import { MailCheck } from "lucide-react";
 import { Field, FormMessage, SubmitButton } from "@/components/forms";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { signIn } from "@/lib/auth/actions";
 import type { FormState } from "@/lib/auth/schemas";
 import { AuthCard } from "../auth-card";
@@ -17,6 +19,7 @@ export function SignInForm() {
   const next = searchParams.get("next") ?? "";
   const linkError = LINK_ERRORS[searchParams.get("erro") ?? ""];
   const [state, action] = useActionState<FormState, FormData>(signIn, linkError ? { error: linkError } : {});
+  const justSignedUp = searchParams.get("aviso") === "confirme-email";
 
   return (
     <AuthCard
@@ -33,6 +36,16 @@ export function SignInForm() {
     >
       <form action={action} className="grid gap-4" noValidate>
         <input type="hidden" name="next" value={next} />
+        {justSignedUp && !state.error && (
+          <Alert role="status" className="border-primary/30 bg-accent/60">
+            <MailCheck className="text-primary" />
+            <AlertTitle>Conta criada! Falta confirmar o e-mail</AlertTitle>
+            <AlertDescription>
+              Enviamos um link para o seu e-mail. Abra a mensagem e toque em “Confirmar e-mail”; depois é só entrar
+              aqui. Se não aparecer em alguns minutos, procure no spam.
+            </AlertDescription>
+          </Alert>
+        )}
         <FormMessage state={state} />
         <Field
           label="E-mail"
@@ -41,6 +54,7 @@ export function SignInForm() {
           autoComplete="email"
           inputMode="email"
           required
+          defaultValue={state.values?.email}
           errors={state.fieldErrors?.email}
         />
         <Field
