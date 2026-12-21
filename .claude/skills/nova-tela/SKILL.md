@@ -73,5 +73,5 @@ Rode a skill `conferir-telas` com a rota nova antes de dizer que está pronto.
 
 ## Documentar
 
-No mesmo trabalho, crie ou atualize `docs/features/<funcionalidade>.md` (rota, fluxo, dados, regras, testes) e a
-linha no `docs/features/README.md`. Mexeu numa tela que já existe? A página dela muda junto.
+No mesmo trabalho, crie ou atualize `docs/features/<área>/<fluxo>.md` e o `README.md` da área (tabela de rotas e de
+fluxos). Mexeu numa tela que já existe? A página dela muda junto.

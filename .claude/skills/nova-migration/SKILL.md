@@ -73,4 +73,4 @@ npm run typecheck
 
 ## 4. Registrar
 
-Atualize a página da funcionalidade em `docs/features/` (seção "Dados") e, se a migration muda o andamento, `docs/status.md`.
+Atualize a seção "Dados" do `docs/features/<área>/README.md` e, se a migration muda o andamento, `docs/status.md`.

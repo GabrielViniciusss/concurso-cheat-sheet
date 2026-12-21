@@ -1,13 +1,20 @@
 # Funcionalidades
 
-Uma página por funcionalidade construída. Cada página segue o mesmo formato: **o que faz**, **rotas**, **fluxos**,
-**dados** (tabelas, funções, buckets), **regras e permissões**, **arquivos principais**, **testes** e **limitações
-conhecidas**.
+O que já está construído, organizado em **áreas** (uma pasta cada) e, dentro delas, uma página por **fluxo**.
 
-| Funcionalidade | Etapa | Página |
+- `<área>/README.md`: visão geral da área, ou seja, o que ela cobre, rotas, dados (tabelas, funções, buckets), regras
+  que valem para todos os fluxos, arquivos principais, testes e limitações. Comece por ele.
+- `<área>/<fluxo>.md`: um fluxo só. Formato: **o que faz**, **onde** (rota, componente), **fluxo** passo a passo,
+  **regras e detalhes**, **arquivos**, **testes**, **limitações** (só se houver).
+
+Nomes de pasta e de arquivo em inglês e `snake_case` (`auth/sign_in.md`); o texto, em português. Fluxo novo vira
+página nova na área (e linha na tabela do README dela); área nova vira pasta nova e linha aqui.
+
+| Área | Etapa | O que cobre |
 |---|---|---|
-| Conta e login | 1 | [conta.md](conta.md) |
-| Visual e navegação | 1 | [visual-e-navegacao.md](visual-e-navegacao.md) |
+| [auth/](auth/README.md) | 1 | Cadastro, login, recuperação de senha, links de e-mail, sessão e proteção de rotas |
+| [account/](account/README.md) | 1 | Perfil, troca de senha, exclusão da conta, papel de administrador |
+| [ui/](ui/README.md) | 1 | Tema, navegação, formulários, avisos e estados vazio/carregando/erro |
 
 Próximas (ainda não construídas, ver [../status.md](../status.md)): concursos, biblioteca de materiais, cronograma e
 "Hoje", banco de questões, IA, simulados, discursiva, radar, fórum, desempenho, avisos.
