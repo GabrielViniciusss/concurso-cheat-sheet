@@ -5,7 +5,9 @@ Por que e até quando: [decisão 0008](../decisions/0008-gemini-provisorio.md). 
 
 ## Situação
 
-Ainda sem chave (2026-12-22). O site funciona sem IA; a IA entra na etapa 5.
+Chave de um amigo do dono (2026-12-22), num projeto do AI Studio criado só para isto, **plano gratuito, sem
+faturamento**: ao bater o limite, a API para de responder (sem cobrança). Sem modelo Pro nesse plano. Uma segunda
+chave será criada para a Vercel. Uso: testes com conteúdo próprio (ver cuidados na decisão 0008).
 
 ## Passo a passo (dono do projeto)
 
@@ -24,13 +26,13 @@ Ainda sem chave (2026-12-22). O site funciona sem IA; a IA entra na etapa 5.
 |---|---|---|
 | `AI_PROVIDER` | `gemini` (depois `anthropic`) | não |
 | `GEMINI_API_KEY` | chave do AI Studio | sim |
-| `AI_MODEL_HEAVY` | `gemini-3.1-pro-preview` | não |
-| `AI_MODEL_LIGHT` | `gemini-3.8-flash` | não |
+| `AI_MODEL_HEAVY` | melhor Flash liberado pela chave (conferir com `models.list`) | não |
+| `AI_MODEL_LIGHT` | Flash ou Flash-Lite liberado pela chave | não |
 
 Sem chave, ou com cota ou crédito esgotado, só a IA para (regra 3 do produto).
 
 ## Modelos (conferidos em 2026-12-22)
 
-- `gemini-3.1-pro-preview`: Pro, raciocínio mais profundo, ainda em prévia. Tarefas pesadas.
-- `gemini-3.8-flash`: Flash estável mais recente (1M de tokens de entrada, 65 mil de saída). Tarefas leves.
+- `gemini-3.1-pro-preview`: Pro, ainda em prévia; só com faturamento ligado (não é o caso da chave atual).
+- `gemini-3.8-flash`: Flash estável mais recente (1M de tokens de entrada, 65 mil de saída).
 - `gemini-2.5-pro` está descontinuado. Prévias mudam: confira a página de modelos do Gemini API antes de usar.

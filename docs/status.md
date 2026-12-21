@@ -18,8 +18,9 @@ Construído até agora: [features/](features/README.md). Publicado em https://co
 
 ## Pendências do dono do projeto
 
-- [ ] Chave da API do Gemini para testar a etapa 5 ([setup/gemini.md](setup/gemini.md)); ligar o faturamento antes de
-  amigos usarem.
+- [ ] Colar a chave do Gemini (de um amigo, plano gratuito, sem Pro) em `GEMINI_API_KEY` no `.env.local`
+  ([setup/gemini.md](setup/gemini.md)); a segunda chave, para a Vercel, vem dele. IA no gratuito = só testes com
+  conteúdo próprio.
 - [ ] Chave da API do Claude, destino final da IA ([setup/anthropic.md](setup/anthropic.md)).
 - [ ] Ranking do banco de questões: definir critérios, escopo e privacidade (antes da parte da etapa 4 que o usa).
 
