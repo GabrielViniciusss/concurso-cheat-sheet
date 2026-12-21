@@ -21,7 +21,7 @@ um, "o próximo agente precisa saber disso?". Rota, fluxo, regra, tabela, script
 novos ou alterados sempre precisam. Confira também que nenhuma doc ficou dizendo o contrário do código.
 
 - `docs/status.md`: situação da etapa, pendências do dono do projeto, próximo passo.
-- `docs/features/<funcionalidade>.md` (formato no índice da pasta) e a linha no `docs/features/README.md`.
+- `docs/features/<área>/<fluxo>.md` e o `README.md` da área (rotas, dados); área nova entra em `docs/features/README.md`.
 - `docs/setup/<serviço>.md`: qualquer configuração feita em Supabase, Vercel, Anthropic ou no ambiente.
 - `docs/decisions/NNNN-*.md`: escolha que alguém poderia questionar depois, com alternativas descartadas.
 - `docs/references.md`: links e limites conferidos (com data).
@@ -31,11 +31,10 @@ novos ou alterados sempre precisam. Confira também que nenhuma doc ficou dizend
 
 ## 3. Commit e publicação
 
-Não faça commit nem push sem o usuário pedir. Sugira a mensagem pronta (inglês, assunto curto no imperativo, corpo
-com o porquê), apontando se deveria virar mais de um commit e o que ficou de fora.
+Commit direto na `main` e push (autorizado pelo dono, ver CLAUDE.md → Git): inglês, assunto curto no imperativo,
+corpo com o porquê, linha `Co-Authored-By` do agente. Trabalho que são duas coisas vira dois commits.
 
-Com o ok do usuário: commit na `main` e push. A Vercel publica sozinha a `main`. Se a etapa trouxe variável de
-ambiente nova, ela precisa estar na Vercel **antes** do push (Settings → Environment Variables), senão o build ou a
+A Vercel publica sozinha a `main`. Se a etapa trouxe variável de ambiente nova, ela precisa estar na Vercel **antes** do push (Settings → Environment Variables), senão o build ou a
 tela quebram. Depois do deploy, abra o link publicado e confira login e a tela nova.
 
 ## 4. Resumo para o usuário (em pt-BR)

@@ -8,7 +8,7 @@ edital, materiais, cronograma, questões, simulados e discursiva, com uma IA que
 - **Comece por [docs/status.md](docs/status.md)** (onde paramos, pendências, próximo passo) e pelo índice
   [docs/README.md](docs/README.md). A documentação é organizada para agentes:
   - [docs/spec/](docs/spec/) — especificação do produto (fonte da verdade) e modelagem de dados;
-  - [docs/features/](docs/features/) — uma página por funcionalidade construída (rotas, fluxos, dados, regras, testes);
+  - [docs/features/](docs/features/) — o que está construído: uma pasta por área (`auth/`, `account/`…), com um README da área e uma página por fluxo;
   - [docs/setup/](docs/setup/) — Supabase, Vercel, Anthropic e ambiente local;
   - [docs/decisions/](docs/decisions/) — decisões com o porquê; não desfaça uma sem ler;
   - [docs/references.md](docs/references.md) — links externos e limites dos planos.
@@ -109,7 +109,8 @@ mudança em algo que já existe e todo fluxo novo, de implementação ou de infr
 mesmo trabalho**, não "depois". Vale para tela, regra, action, tabela, policy, script, variável de ambiente, config
 de Supabase/Vercel/Anthropic feita pelo painel, pela API ou pela CLI, e para comando novo.
 
-- Funcionalidade (rotas, fluxos, dados, regras, testes) → `docs/features/<funcionalidade>.md`.
+- Funcionalidade → `docs/features/<área>/`: visão geral, rotas e dados no `README.md` da área, um arquivo por fluxo
+  (`auth/sign_in.md`). Formato no [índice](docs/features/README.md).
 - Configuração de serviço, variável, script, comando → `docs/setup/` (e a tabela de comandos abaixo, se for comando).
 - Escolha que alguém poderia questionar → `docs/decisions/NNNN-*.md`, com as alternativas descartadas.
 - Andamento e pendências → `docs/status.md`; processo que vai se repetir → skill em `.claude/skills/`.
@@ -120,5 +121,11 @@ segredo, e-mail pessoal ou dado de terceiros nos arquivos.
 
 ## Git
 
-Branch `main` ligada à Vercel (projeto `concursos-cheatsheet`): push em `main` publica. Commits em inglês, assunto no imperativo. Não faça commit nem
-push sem o usuário pedir; ao fechar uma etapa, sugira a mensagem (skill `fechar-etapa`).
+Branch `main` ligada à Vercel (projeto `concursos-cheatsheet`): push em `main` publica. Commits em inglês, assunto no
+imperativo, corpo curto com o porquê.
+
+**O dono autorizou commit e push direto na `main` neste repositório** (2026-12-21): não fique só sugerindo. Cada
+pedaço que faz sentido sozinho e está verificado (typecheck, lint, testes, build e a doc junto) vira um commit e vai
+para a `main`. Nunca faça push com teste ou build falhando, e variável de ambiente nova precisa estar na Vercel antes do
+push (skill `fechar-etapa`). Pergunte ao dono só quando houver decisão de produto ou dúvida sobre a
+[spec](docs/spec/prompt.md).
