@@ -178,3 +178,50 @@
     color: var(--highlight-foreground);
   }
 }
+
+/* Material reader (MarkdownView). Only theme tokens. */
+@layer components {
+  .md {
+    @apply text-[1.0625rem] leading-[1.75] break-words;
+  }
+  .md > :first-child { margin-top: 0; }
+  .md :where(p, ul, ol, blockquote, pre, .md-table, .katex-display) { margin-block: 1em; }
+  .md :where(h1, h2, h3, h4, h5, h6) {
+    @apply font-heading font-semibold tracking-tight;
+    scroll-margin-top: 5rem;
+    line-height: 1.25;
+    margin-top: 1.8em;
+    margin-bottom: 0.6em;
+  }
+  .md h1 { font-size: 2rem; }
+  .md h2 { font-size: 1.55rem; padding-bottom: 0.25em; border-bottom: 1px solid var(--border); }
+  .md h3 { font-size: 1.25rem; }
+  .md :where(h4, h5, h6) { font-size: 1.05rem; @apply font-sans; }
+  .md a { @apply text-primary underline underline-offset-3; }
+  .md :where(ul) { list-style: disc; padding-left: 1.5em; }
+  .md :where(ol) { list-style: decimal; padding-left: 1.5em; }
+  .md li + li { margin-top: 0.3em; }
+  .md li > :where(ul, ol) { margin-block: 0.3em; }
+  .md :where(ul.contains-task-list) { list-style: none; padding-left: 0.25em; }
+  .md blockquote {
+    border-left: 3px solid var(--highlight);
+    padding: 0.25em 1em;
+    @apply text-muted-foreground;
+  }
+  .md hr { margin-block: 2em; border-color: var(--border); }
+  .md :not(pre) > code {
+    @apply rounded-sm bg-muted px-1.5 py-0.5 font-mono text-[0.9em];
+  }
+  .md pre {
+    @apply overflow-x-auto rounded-lg border bg-muted p-4 font-mono text-sm leading-relaxed;
+  }
+  .md mark { background: var(--highlight); color: var(--highlight-foreground); border-radius: 0.2em; padding: 0 0.15em; }
+  .md img { max-width: 100%; height: auto; border-radius: var(--radius); }
+  .md-table { @apply overflow-x-auto rounded-lg border; }
+  .md-table:focus-visible { @apply outline-2 outline-offset-2 outline-ring; }
+  .md table { @apply w-full border-collapse text-[0.95rem]; }
+  .md :where(th, td) { @apply border-b px-3 py-2 text-left align-top; }
+  .md th { @apply bg-muted font-semibold; }
+  .md tr:last-child td { border-bottom: 0; }
+  .md .katex-display { overflow-x: auto; overflow-y: hidden; padding-block: 0.25em; }
+}

@@ -3,47 +3,72 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { MAIN_NAV, isActive } from "./nav-items";
+import { BACK_TO_HOME, MAIN_NAV, examIdFromPath, examNav, isActive, type NavItem } from "./nav-items";
+
+function SidebarLink({ item, pathname }: { item: NavItem; pathname: string }) {
+  const active = isActive(pathname, item);
+  const Icon = item.icon;
+  return (
+    <Link
+      href={item.href}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "flex h-10 items-center gap-3 rounded-lg px-3 text-[0.95rem] font-medium text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+        active && "bg-sidebar-accent text-sidebar-accent-foreground",
+      )}
+    >
+      <Icon className="size-4.5" aria-hidden />
+      {item.label}
+    </Link>
+  );
+}
 
 export function SidebarNav() {
-  const pathname = usePathname();
+  return <SidebarNavFor pathname={usePathname()} />;
+}
+
+export function BottomNav() {
+  return <BottomNavFor pathname={usePathname()} />;
+}
+
+function SidebarNavFor({ pathname }: { pathname: string }) {
+  const examId = examIdFromPath(pathname);
   return (
-    <nav aria-label="Principal" className="grid gap-1">
-      {MAIN_NAV.map(({ href, label, icon: Icon }) => {
-        const active = isActive(pathname, href);
-        return (
-          <Link
-            key={href}
-            href={href}
-            aria-current={active ? "page" : undefined}
-            className={cn(
-              "flex h-10 items-center gap-3 rounded-lg px-3 text-[0.95rem] font-medium text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
-              active && "bg-sidebar-accent text-sidebar-accent-foreground",
-            )}
-          >
-            <Icon className="size-4.5" aria-hidden />
-            {label}
-          </Link>
-        );
-      })}
+    <nav aria-label="Principal" className="grid gap-5">
+      {examId && (
+        <div className="grid gap-1">
+          <p className="px-3 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Este concurso</p>
+          {examNav(examId).map((item) => (
+            <SidebarLink key={item.href} item={item} pathname={pathname} />
+          ))}
+        </div>
+      )}
+      <div className="grid gap-1">
+        {examId && <p className="px-3 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Geral</p>}
+        {MAIN_NAV.map((item) => (
+          <SidebarLink key={item.href} item={item} pathname={pathname} />
+        ))}
+      </div>
     </nav>
   );
 }
 
-export function BottomNav() {
-  const pathname = usePathname();
+function BottomNavFor({ pathname }: { pathname: string }) {
+  const examId = examIdFromPath(pathname);
+  const items = examId ? [...examNav(examId), BACK_TO_HOME] : MAIN_NAV;
   return (
     <nav
-      aria-label="Principal"
+      aria-label={examId ? "Concurso" : "Principal"}
       className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
     >
       <ul className="mx-auto flex h-(--bottom-nav-height) max-w-md items-stretch justify-around">
-        {MAIN_NAV.map(({ href, label, icon: Icon }) => {
-          const active = isActive(pathname, href);
+        {items.map((item) => {
+          const active = item !== BACK_TO_HOME && isActive(pathname, item);
+          const Icon = item.icon;
           return (
-            <li key={href} className="flex-1">
+            <li key={item.href} className="flex-1">
               <Link
-                href={href}
+                href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "flex h-full flex-col items-center justify-center gap-1 text-xs font-medium text-muted-foreground transition-colors",
@@ -51,7 +76,7 @@ export function BottomNav() {
                 )}
               >
                 <Icon className="size-5" aria-hidden />
-                {label}
+                {item.label}
               </Link>
             </li>
           );

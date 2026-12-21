@@ -14,7 +14,13 @@ Estrutura comum das páginas logadas.
 
 ## Regras e detalhes
 
-- Item novo de navegação entra em `MAIN_NAV`; a barra inferior comporta no máximo 5.
-- Dentro de um concurso (a partir da etapa 2) a navegação muda: barra inferior Hoje, Materiais, Questões, Chat, Mais
-  (spec §7).
+- Item novo de navegação entra em `MAIN_NAV` (Início, Materiais, Conta); a barra inferior comporta no máximo 5.
+- Dentro de um concurso (`/concursos/<uuid>/…`, detectado por `examIdFromPath`) a navegação troca para `examNav(id)`:
+  hoje Resumo, Materiais, Edital (+ "Início" na barra inferior). A meta da spec §7 é Hoje, Materiais, Questões, Chat e
+  Mais; cada etapa acrescenta o seu item em `examNav`.
+- Os menus usam `usePathname()`, então ficam dentro de `<Suspense>` no layout; enquanto isso aparece a versão estática
+  de [nav-static.tsx](../../../src/components/app-shell/nav-static.tsx). O fallback precisa ser componente de
+  servidor: um fallback cliente quebra a validação de navegação instantânea do Next ("Could not validate `instant`").
+- O cabeçalho do concurso (nome, cargo, banca, contagem até a prova) vem do layout
+  `src/app/(app)/concursos/[id]/layout.tsx`.
 - No computador, aproveitar a largura (lista + detalhe, painéis lado a lado), não esticar a tela do celular.

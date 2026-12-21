@@ -15,6 +15,8 @@ página nova na área (e linha na tabela do README dela); área nova vira pasta 
 | [auth/](auth/README.md) | 1 | Cadastro, login, recuperação de senha, links de e-mail, sessão e proteção de rotas |
 | [account/](account/README.md) | 1 | Perfil, troca de senha, exclusão da conta, papel de administrador |
 | [ui/](ui/README.md) | 1 | Tema, navegação, formulários, avisos e estados vazio/carregando/erro |
+| [exams/](exams/README.md) | 2 | Concurso do catálogo e "meu concurso": cadastro na mão, conteúdo programático, regras, cobertura |
+| [materials/](materials/README.md) | 2 | Biblioteca: Markdown, PDF, link, anotação; leitor, versões, ligações com tópicos, cópia adaptada |
 
-Próximas (ainda não construídas, ver [../status.md](../status.md)): concursos, biblioteca de materiais, cronograma e
+Próximas (ainda não construídas, ver [../status.md](../status.md)): cronograma e
 "Hoje", banco de questões, IA, simulados, discursiva, radar, fórum, desempenho, avisos.

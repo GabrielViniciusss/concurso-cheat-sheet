@@ -5,6 +5,8 @@ import { useFormStatus } from "react-dom";
 import { CircleAlert, CircleCheck, Eye, EyeOff, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
+import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import type { FormState } from "@/lib/auth/schemas";
@@ -76,6 +78,67 @@ export function Field({ label, name, errors, hint, className, type, ...props }: 
         </p>
       ) : null}
     </div>
+  );
+}
+
+type ShellProps = { id: string; label: string; errors?: string[]; hint?: ReactNode; className?: string; children: ReactNode };
+
+function FieldShell({ id, label, errors, hint, className, children }: ShellProps) {
+  return (
+    <div className={cn("grid gap-1.5", className)}>
+      <Label htmlFor={id}>{label}</Label>
+      {children}
+      {hint && (
+        <p id={`${id}-hint`} className="text-sm text-muted-foreground">
+          {hint}
+        </p>
+      )}
+      {errors?.length ? (
+        <p id={`${id}-error`} className="text-sm text-destructive">
+          {errors[0]}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function describedBy(id: string, hint: unknown, errors?: string[]) {
+  return [hint ? `${id}-hint` : null, errors?.length ? `${id}-error` : null].filter(Boolean).join(" ") || undefined;
+}
+
+type TextareaFieldProps = ComponentProps<typeof Textarea> & { label: string; name: string; errors?: string[]; hint?: ReactNode };
+
+export function TextareaField({ label, name, errors, hint, className, ...props }: TextareaFieldProps) {
+  const id = props.id ?? `field-${name}`;
+  return (
+    <FieldShell id={id} label={label} errors={errors} hint={hint} className={className}>
+      <Textarea
+        id={id}
+        name={name}
+        aria-invalid={errors?.length ? true : undefined}
+        aria-describedby={describedBy(id, hint, errors)}
+        {...props}
+      />
+    </FieldShell>
+  );
+}
+
+type SelectFieldProps = ComponentProps<"select"> & { label: string; name: string; errors?: string[]; hint?: ReactNode };
+
+export function SelectField({ label, name, errors, hint, className, children, ...props }: SelectFieldProps) {
+  const id = props.id ?? `field-${name}`;
+  return (
+    <FieldShell id={id} label={label} errors={errors} hint={hint} className={className}>
+      <NativeSelect
+        id={id}
+        name={name}
+        aria-invalid={errors?.length ? true : undefined}
+        aria-describedby={describedBy(id, hint, errors)}
+        {...props}
+      >
+        {children}
+      </NativeSelect>
+    </FieldShell>
   );
 }
 

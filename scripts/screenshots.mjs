@@ -71,7 +71,7 @@ try {
       if (privateRoutes.length) {
         await page.goto(`${base}/entrar`, { waitUntil: "networkidle" });
         await page.getByLabel("E-mail").fill(email);
-        await page.getByLabel("Senha").fill(password);
+        await page.getByLabel("Senha", { exact: true }).fill(password);
         await page.getByRole("button", { name: "Entrar" }).click();
         await page.waitForURL("**/inicio");
         for (const route of privateRoutes) await shot(route, "logada");

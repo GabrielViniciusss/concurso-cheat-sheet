@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { BookOpenCheck, CalendarDays, FileText, ListChecks } from "lucide-react";
+import Link from "next/link";
+import { BookOpenCheck, CalendarClock, CalendarDays, FileText, ListChecks, Plus } from "lucide-react";
+import { listMyExams } from "@/lib/exams/queries";
+import { countdownLabel, daysBetween, formatDate, todayIn } from "@/lib/dates";
 import { requireUser } from "@/lib/auth/session";
 import { EmptyState } from "@/components/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -35,59 +38,104 @@ function greeting(timezone: string): string {
 async function HomeContent() {
   const user = await requireUser();
   const firstName = user.displayName.split(/\s+/)[0];
+  const exams = await listMyExams();
+  const today = todayIn(user.timezone);
 
   return (
     <>
-      <div className="mb-8 grid gap-1.5">
-        <h1 className="text-3xl font-semibold md:text-4xl">
-          {greeting(user.timezone)}, {firstName}
-        </h1>
-        <p className="text-muted-foreground">Aqui vai aparecer o “Hoje” de cada concurso que você estiver estudando.</p>
+      <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="grid gap-1.5">
+          <h1 className="text-3xl font-semibold md:text-4xl">
+            {greeting(user.timezone)}, {firstName}
+          </h1>
+          <p className="text-muted-foreground">
+            {exams.length ? "Seus concursos, do mais próximo ao mais distante." : "Tudo no site gira em torno dos concursos que você vai fazer."}
+          </p>
+        </div>
+        {exams.length > 0 && (
+          <Button asChild>
+            <Link href="/concursos/novo">
+              <Plus aria-hidden /> Novo concurso
+            </Link>
+          </Button>
+        )}
       </div>
 
-      <EmptyState
-        icon={BookOpenCheck}
-        title="Você ainda não tem concursos"
-        action={
-          <Button disabled aria-describedby="em-breve">
-            Cadastrar concurso
-          </Button>
-        }
-      >
-        <p>
-          Cadastre o concurso que vai fazer, envie o edital e monte seu cronograma. Tudo no site gira em torno dele.
-        </p>
-        <p id="em-breve" className="mt-2 text-sm">
-          O cadastro de concursos chega na próxima atualização.
-        </p>
-      </EmptyState>
-
-      <section aria-labelledby="como-funciona" className="mt-10">
-        <h2 id="como-funciona" className="mb-4 text-xl font-semibold">
-          Como vai funcionar
-        </h2>
-        <ol className="grid gap-3 md:grid-cols-3">
-          {[
-            { icon: FileText, title: "Edital", text: "Envie o PDF. Matérias, tópicos e regras da prova ficam organizados." },
-            { icon: CalendarDays, title: "Cronograma", text: "Monte o plano com seus dias livres. A IA sugere, você aprova." },
-            { icon: ListChecks, title: "Questões", text: "Resolva por tópico, marque as difíceis e revise seus erros." },
-          ].map(({ icon: Icon, title, text }, index) => (
-            <li key={title} className="flex gap-3 rounded-xl border bg-card p-4">
-              <span className="font-heading text-2xl font-semibold text-primary" aria-hidden>
-                {index + 1}
-              </span>
-              <div>
-                <p className="flex items-center gap-2 font-semibold">
-                  <Icon className="size-4 text-muted-foreground" aria-hidden />
-                  {title}
+      {exams.length === 0 ? (
+        <>
+          <EmptyState
+            icon={BookOpenCheck}
+            title="Você ainda não tem concursos"
+            action={
+              <Button asChild>
+                <Link href="/concursos/novo">Cadastrar concurso</Link>
+              </Button>
+            }
+          >
+            <p>Cadastre o concurso que vai fazer, as matérias do edital e os seus materiais.</p>
+          </EmptyState>
+          <HowItWorks />
+        </>
+      ) : (
+        <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {exams.map(({ id, exam, role }) => {
+            const days = exam.examDate ? daysBetween(today, exam.examDate) : null;
+            return (
+              <li key={id} className="relative flex flex-col gap-2 rounded-xl border bg-card p-5 transition-colors focus-within:border-ring hover:border-ring/60">
+                <p className="text-sm text-muted-foreground">
+                  {role.name}
+                  {exam.banca ? ` · ${exam.banca}` : ""}
                 </p>
-                <p className="text-sm text-muted-foreground">{text}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </section>
+                <Link href={`/concursos/${id}`} className="font-heading text-xl font-semibold after:absolute after:inset-0 hover:underline focus-visible:outline-none">
+                  {exam.title}
+                </Link>
+                <p className="mt-auto flex items-center gap-2 pt-2 text-sm">
+                  <CalendarClock className="size-4 text-primary" aria-hidden />
+                  {exam.examDate && days !== null ? (
+                    <span>
+                      {formatDate(exam.examDate, { day: "numeric", month: "short", year: "numeric" })} ·{" "}
+                      <strong className={days >= 0 ? "rounded-sm bg-highlight/70 px-1 text-highlight-foreground" : undefined}>{countdownLabel(days)}</strong>
+                    </span>
+                  ) : (
+                    <span className="text-muted-foreground">Data da prova não definida</span>
+                  )}
+                </p>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </>
+  );
+}
+
+function HowItWorks() {
+  return (
+    <section aria-labelledby="como-funciona" className="mt-10">
+      <h2 id="como-funciona" className="mb-4 text-xl font-semibold">
+        Como funciona
+      </h2>
+      <ol className="grid gap-3 md:grid-cols-3">
+        {[
+          { icon: FileText, title: "Edital", text: "Cadastre matérias, tópicos e regras da prova do seu cargo." },
+          { icon: CalendarDays, title: "Cronograma", text: "Monte o plano com seus dias livres e siga o “Hoje”." },
+          { icon: ListChecks, title: "Questões", text: "Resolva por tópico, marque as difíceis e revise seus erros." },
+        ].map(({ icon: Icon, title, text }, index) => (
+          <li key={title} className="flex gap-3 rounded-xl border bg-card p-4">
+            <span className="font-heading text-2xl font-semibold text-primary" aria-hidden>
+              {index + 1}
+            </span>
+            <div>
+              <p className="flex items-center gap-2 font-semibold">
+                <Icon className="size-4 text-muted-foreground" aria-hidden />
+                {title}
+              </p>
+              <p className="text-sm text-muted-foreground">{text}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 

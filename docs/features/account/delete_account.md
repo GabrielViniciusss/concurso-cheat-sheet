@@ -12,8 +12,10 @@ Cartão "Excluir conta" em `/conta` (`DeleteAccountForm`, num `AlertDialog`), ac
 ## Fluxo
 
 1. A pessoa digita `EXCLUIR` e a senha (`deleteAccountSchema`); a senha é conferida sem mexer na sessão.
-2. `deleteUserFiles` apaga, com o cliente admin, tudo em `<user id>/…` de cada bucket de `PRIVATE_BUCKETS`
-   ([delete-user-data.ts](../../../src/lib/account/delete-user-data.ts)). Se falhar, nada é excluído.
+2. `deleteUserFiles` apaga, com o cliente admin, tudo em `<user id>/…` de cada bucket de `PRIVATE_BUCKETS` (hoje
+   `materials`) e, no bucket `editais`, os PDFs da pessoa que nenhum concurso público usa
+   ([delete-user-data.ts](../../../src/lib/account/delete-user-data.ts)). Depois `deletePrivateExams` apaga os
+   concursos privados que ela criou. Se os arquivos falharem, nada é excluído.
 3. `auth.admin.deleteUser`: as tabelas privadas caem por `on delete cascade`.
 4. Sai da sessão e vai para `/?aviso=conta-excluida`.
 

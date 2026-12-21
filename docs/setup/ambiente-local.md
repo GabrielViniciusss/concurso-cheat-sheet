@@ -41,6 +41,7 @@ sem `=` quebra a CLI do Supabase.
 | `npm run admin:grant -- email` | torna uma conta administradora |
 | `node scripts/supabase-auth.mjs [--apply]` | confere/aplica URLs e modelos de e-mail do Auth |
 | `node scripts/screenshots.mjs --dark` | prints 390/1280 px, claro e escuro, com conta temporária |
+| `node scripts/smoke.mjs [--shots .screenshots]` | teste de ponta a ponta no navegador (fluxos principais, erros de console) com conta temporária; precisa do `npm run dev` |
 
 ## Particularidades do WSL
 

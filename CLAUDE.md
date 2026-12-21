@@ -101,6 +101,7 @@ edital, materiais, cronograma, questões, simulados e discursiva, com uma IA que
 | `npm run admin:grant -- email` | torna uma conta administradora |
 | `node scripts/supabase-auth.mjs [--apply]` | URLs e modelos de e-mail do Auth como código (nunca edite pelo painel) |
 | `node scripts/screenshots.mjs --dark` | prints em 390 px e 1280 px, claro e escuro (skill `conferir-telas`) |
+| `node scripts/smoke.mjs` | ponta a ponta no navegador com conta temporária; cada etapa acrescenta seu fluxo |
 
 ## Documentação (obrigatória)
 

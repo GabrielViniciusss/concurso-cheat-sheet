@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { BottomNav, SidebarNav } from "@/components/app-shell/nav-links";
+import { BottomNavFallback, SidebarNavFallback } from "@/components/app-shell/nav-static";
 import { UserMenu } from "@/components/app-shell/user-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { HOME_PATH } from "@/lib/auth/routes";
@@ -18,7 +19,9 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
 
       <aside className="sticky top-0 hidden h-dvh flex-col gap-6 border-r bg-sidebar px-3 py-4 md:flex">
         <Logo href={HOME_PATH} className="px-2 text-base" />
-        <SidebarNav />
+        <Suspense fallback={<SidebarNavFallback />}>
+          <SidebarNav />
+        </Suspense>
         <div className="mt-auto flex items-center gap-1 border-t pt-3">
           <div className="min-w-0 flex-1">
             <Suspense fallback={<Skeleton className="h-12 w-full" />}>
@@ -48,7 +51,9 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         </main>
       </div>
 
-      <BottomNav />
+      <Suspense fallback={<BottomNavFallback />}>
+        <BottomNav />
+      </Suspense>
     </div>
   );
 }

@@ -6,8 +6,8 @@ agente começa por aqui.
 | Etapa | Situação |
 |---|---|
 | 1. Base: projeto, banco com RLS, conta, visual, primeira publicação | **feita** e publicada |
-| 2. Concurso na mão e biblioteca de materiais (leitor e editor) | **próxima** |
-| 3. Cronograma manual e tela "Hoje" | não começada |
+| 2. Concurso na mão e biblioteca de materiais (leitor e editor) | **feita** e publicada |
+| 3. Cronograma manual e tela "Hoje" | **próxima** |
 | 4. Banco de questões, envio de prova em PDF, listas, marcações, caderno de erros | não começada |
 | 5. IA: edital, chat, propostas, cronograma conversado, materiais, classificação, perfil da banca, inéditas, dúvidas | não começada; depende da chave ([setup/anthropic.md](setup/anthropic.md)) |
 | 6. Simulados e discursiva | não começada |
@@ -23,8 +23,24 @@ Construído até agora: [features/](features/README.md). Publicado em https://co
 Feito em 2026-12-21: Auth do Supabase em produção (URLs e modelos de e-mail via `scripts/supabase-auth.mjs`), conta
 do dono criada e promovida a administradora.
 
+## Pedidos do dono para etapas futuras
+
+Pedidos feitos durante o trabalho que complementam a [spec](spec/prompt.md). Valem como parte dela.
+
+- **Etapa 4 — classificação manual das questões** (2026-12-21): na tela de conferência da prova, selecionar várias
+  questões de uma vez e definir matéria, assunto e dificuldade em lote. Na etapa 5 a IA só automatiza essa mesma
+  classificação (preenche como sugestão; o fluxo manual continua existindo).
+
 ## Próximo passo
 
-Etapa 2: tabelas de concurso do catálogo, cargo, "meu concurso", material, versão do material e ligação
-material ↔ tópico (ver [spec/modelagem.webp](spec/modelagem.webp)); cadastro de concurso na mão; biblioteca com
-leitor e editor de Markdown, PDF por upload direto ao Storage, links e anotações.
+Etapa 3 (spec §5): tabelas de cronograma → sessões (dias) → blocos → leituras (material + seções, via
+`src/lib/materials/sections.ts`) e listas; preferências de estudo em `user_exams.preferences` (dias, folgas, modo por
+conteúdo ou por horas); montagem manual do cronograma; tela "Hoje" completa (contagem, progresso, sessão do dia com
+anterior/hoje/próxima, semana em linha, cronograma recolhido, aviso de atraso); leitura aberta a partir do bloco com o
+aviso "Para esta sessão: seções…" e as seções destacadas; resumo do "Hoje" de cada concurso no `/inicio`. "Hoje" entra
+como primeiro item de `examNav` no lugar de "Resumo".
+
+Pendências técnicas conhecidas (não bloqueiam):
+- Tela de admin para publicar concursos e fluxo de sugestão de correção ao catálogo
+  ([decisions/0006](decisions/0006-concurso-manual-privado.md)).
+- PDFs enviados de formulários abandonados ficam órfãos no Storage.

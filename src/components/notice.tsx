@@ -7,6 +7,15 @@ import { toast } from "sonner";
 const NOTICES: Record<string, string> = {
   "senha-alterada": "Senha alterada.",
   "conta-excluida": "Sua conta e seus dados foram excluídos.",
+  "concurso-criado": "Concurso criado. Agora cadastre as matérias e os tópicos do edital.",
+  "concurso-salvo": "Concurso salvo.",
+  "concurso-excluido": "Concurso excluído. Seus materiais continuam na biblioteca.",
+  "material-criado": "Material criado.",
+  "material-salvo": "Material salvo.",
+  "material-excluido": "Material excluído.",
+  "versao-restaurada": "Versão restaurada. A anterior continua no histórico.",
+  "copia-criada": "Cópia adaptada criada. Edite à vontade: o original não muda.",
+  "ligacoes-salvas": "Ligações salvas.",
 };
 
 // One-off messages passed through ?aviso=… after a redirect.
