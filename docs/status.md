@@ -30,6 +30,9 @@ Pedidos feitos durante o trabalho que complementam a [spec](spec/prompt.md). Val
 - **Etapa 4 — classificação manual das questões** (2026-12-21): na tela de conferência da prova, selecionar várias
   questões de uma vez e definir matéria, assunto e dificuldade em lote. Na etapa 5 a IA só automatiza essa mesma
   classificação (preenche como sugestão; o fluxo manual continua existindo).
+- **Etapa 4 — ranking de usuários no banco de questões** (2026-12-22): o banco de questões terá um ranking de
+  usuários. Critérios (acertos, volume, por banca/matéria, período), escopo (geral ou por concurso) e privacidade
+  (só nome de exibição; opção de não aparecer) ainda a definir com o dono antes de construir.
 
 ## Próximo passo
 
@@ -43,4 +46,3 @@ como primeiro item de `examNav` no lugar de "Resumo".
 Pendências técnicas conhecidas (não bloqueiam):
 - Tela de admin para publicar concursos e fluxo de sugestão de correção ao catálogo
   ([decisions/0006](decisions/0006-concurso-manual-privado.md)).
-- PDFs enviados de formulários abandonados ficam órfãos no Storage.
