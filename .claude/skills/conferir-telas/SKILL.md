@@ -24,6 +24,8 @@ node scripts/screenshots.mjs --dark \
   --out .screenshots
 ```
 
+Para conferir produção, troque a base: `--base https://concursos-cheatsheet.vercel.app`.
+
 O script cria uma conta `@example.com` confirmada, entra pelo formulário de verdade, fotografa cada rota nas duas
 larguras e nos dois temas, e apaga a conta no fim. `.screenshots/` está no `.gitignore`.
 
@@ -31,7 +33,8 @@ larguras e nos dois temas, e apaga a conta no fim. `.screenshots/` está no `.gi
 
 - Celular: nada cortado ou com rolagem horizontal (tabela pode rolar dentro do próprio bloco), alvos de toque
   grandes, barra inferior não cobre o fim do conteúdo. A barra aparecer no meio do print de página inteira é
-  efeito do print, não defeito.
+  efeito do print, não defeito; o mesmo vale para o menu lateral (fixo, altura da tela) parecer cortado no fim de uma
+  página longa no computador.
 - Computador: usa a largura, menu lateral visível, nada esticado demais para leitura.
 - Escuro: contraste do texto secundário e dos botões desabilitados.
 - Estados vazios e de carregamento com texto útil.
