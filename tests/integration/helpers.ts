@@ -35,6 +35,15 @@ export async function createTestUser(label: string): Promise<TestUser> {
   return { id: data.user.id, email, password, client };
 }
 
+// Mirrors account deletion: files first (Storage does not cascade), then the user.
 export async function deleteTestUser(user: TestUser | undefined): Promise<void> {
-  if (user) await adminClient().auth.admin.deleteUser(user.id);
+  if (!user) return;
+  const admin = adminClient();
+  for (const bucket of ["materials", "editais"]) {
+    const { data } = await admin.storage.from(bucket).list(user.id, { limit: 1000 });
+    const paths = (data ?? []).map((item) => `${user.id}/${item.name}`);
+    if (paths.length > 0) await admin.storage.from(bucket).remove(paths);
+  }
+  await admin.from("exams").delete().eq("created_by", user.id).eq("is_public", false);
+  await admin.auth.admin.deleteUser(user.id);
 }

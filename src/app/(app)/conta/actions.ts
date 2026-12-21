@@ -15,7 +15,7 @@ import {
   profileSchema,
   type FormState,
 } from "@/lib/auth/schemas";
-import { deleteUserFiles } from "@/lib/account/delete-user-data";
+import { deletePrivateExams, deleteUserFiles } from "@/lib/account/delete-user-data";
 
 // Checks a password without touching the caller's session cookies.
 async function passwordMatches(email: string, password: string): Promise<boolean> {
@@ -72,6 +72,7 @@ export async function deleteAccount(_prev: FormState, formData: FormData): Promi
   const admin = createAdminClient();
   try {
     await deleteUserFiles(admin, user.id);
+    await deletePrivateExams(admin, user.id);
   } catch {
     return { error: "Não foi possível apagar seus arquivos. Nada foi excluído; tente de novo." };
   }

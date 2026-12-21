@@ -10,3 +10,4 @@ Uma decisão por arquivo, numerada, com: **contexto**, **decisão**, **por quê*
 | [0003](0003-email-gmail-smtp.md) | E-mail de Auth pelo SMTP do Gmail até ter domínio | 2026-12-20 |
 | [0004](0004-modelos-de-ia.md) | Opus 5.5 para tarefas pesadas, Sonnet 5.5 para leves, esforço `high` | 2026-12-20 |
 | [0005](0005-banco-hospedado-sem-supabase-local.md) | Migrations direto no banco hospedado, sem Supabase local | 2026-12-21 |
+| [0006](0006-concurso-manual-privado.md) | Concurso cadastrado na mão fica privado até um admin publicar | 2026-12-21 |
