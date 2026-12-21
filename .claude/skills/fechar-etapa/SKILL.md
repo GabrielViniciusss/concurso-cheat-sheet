@@ -31,8 +31,9 @@ novos ou alterados sempre precisam. Confira também que nenhuma doc ficou dizend
 
 ## 3. Commit e publicação
 
-Commit direto na `main` e push (autorizado pelo dono, ver CLAUDE.md → Git): inglês, assunto curto no imperativo,
-corpo com o porquê, linha `Co-Authored-By` do agente. Trabalho que são duas coisas vira dois commits.
+Commit e push só com autorização de quem está trabalhando (pedido na conversa ou preferência guardada na memória do
+agente, ver CLAUDE.md → Git); sem ela, sugira a mensagem pronta. Formato: inglês, assunto curto no imperativo, corpo
+com o porquê, linha `Co-Authored-By` do agente. Trabalho que são duas coisas vira dois commits.
 
 A Vercel publica sozinha a `main`. Se a etapa trouxe variável de ambiente nova, ela precisa estar na Vercel **antes** do push (Settings → Environment Variables), senão o build ou a
 tela quebram. Depois do deploy, abra o link publicado e confira login e a tela nova.

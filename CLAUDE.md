@@ -124,8 +124,8 @@ segredo, e-mail pessoal ou dado de terceiros nos arquivos.
 Branch `main` ligada à Vercel (projeto `concursos-cheatsheet`): push em `main` publica. Commits em inglês, assunto no
 imperativo, corpo curto com o porquê.
 
-**O dono autorizou commit e push direto na `main` neste repositório** (2026-12-21): não fique só sugerindo. Cada
-pedaço que faz sentido sozinho e está verificado (typecheck, lint, testes, build e a doc junto) vira um commit e vai
-para a `main`. Nunca faça push com teste ou build falhando, e variável de ambiente nova precisa estar na Vercel antes do
-push (skill `fechar-etapa`). Pergunte ao dono só quando houver decisão de produto ou dúvida sobre a
-[spec](docs/spec/prompt.md).
+Commit e push só quando quem está trabalhando com você pedir ou já tiver autorizado (cada pessoa guarda essa
+preferência na própria memória do agente, não aqui); sem isso, ao fechar um pedaço, sugira a mensagem. Quando for
+commitar: um commit por pedaço que faz sentido sozinho e está verificado (typecheck, lint, testes, build e a doc
+junto). Nunca faça push com teste ou build falhando; variável de ambiente nova vai para a Vercel antes do push (skill
+`fechar-etapa`).
