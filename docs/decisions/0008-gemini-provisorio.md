@@ -13,11 +13,11 @@ são da família Flash, Flash-Lite e Gemma.
 
 | Uso | Modelo |
 |---|---|
-| Pesado: ler edital, montar cronograma, gerar material, corrigir discursiva | o melhor Flash que a chave liberar |
-| Leve: classificar questão, chat, dicas | Flash ou Flash-Lite |
+| Pesado: ler edital, montar cronograma, gerar material, corrigir discursiva | `gemini-3.8-flash` |
+| Leve: classificar questão, chat, dicas | `gemini-3.5-flash-lite` |
 
-Os IDs exatos saem da consulta de modelos com a própria chave (`models.list`), feita antes de escrever a etapa 5, e
-vão em `AI_MODEL_HEAVY`/`AI_MODEL_LIGHT`. Com faturamento (cerca de US$ 10/mês, segundo o dono da chave) o Pro
+Conferidos com a própria chave (lista e chamada de teste, ver [setup/gemini.md](../setup/gemini.md)); ficam em
+`AI_MODEL_HEAVY`/`AI_MODEL_LIGHT`. Com faturamento (cerca de US$ 10/mês, segundo o dono da chave) o Pro
 ficaria disponível; por ora não.
 
 **Como fica o código.** Toda chamada de IA passa por um módulo só (`src/lib/ai/`), com o provedor escolhido em

@@ -18,9 +18,8 @@ Construído até agora: [features/](features/README.md). Publicado em https://co
 
 ## Pendências do dono do projeto
 
-- [ ] Colar a chave do Gemini (de um amigo, plano gratuito, sem Pro) em `GEMINI_API_KEY` no `.env.local`
-  ([setup/gemini.md](setup/gemini.md)); a segunda chave, para a Vercel, vem dele. IA no gratuito = só testes com
-  conteúdo próprio.
+- [ ] Segunda chave do Gemini, para a Vercel (a local já está no `.env.local` e foi testada;
+  [setup/gemini.md](setup/gemini.md)). IA no plano gratuito = só testes com conteúdo próprio.
 - [ ] Chave da API do Claude, destino final da IA ([setup/anthropic.md](setup/anthropic.md)).
 - [ ] Ranking do banco de questões: definir critérios, escopo e privacidade (antes da parte da etapa 4 que o usa).
 

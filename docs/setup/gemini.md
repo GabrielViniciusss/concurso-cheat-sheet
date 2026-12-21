@@ -26,13 +26,23 @@ chave será criada para a Vercel. Uso: testes com conteúdo próprio (ver cuidad
 |---|---|---|
 | `AI_PROVIDER` | `gemini` (depois `anthropic`) | não |
 | `GEMINI_API_KEY` | chave do AI Studio | sim |
-| `AI_MODEL_HEAVY` | melhor Flash liberado pela chave (conferir com `models.list`) | não |
-| `AI_MODEL_LIGHT` | Flash ou Flash-Lite liberado pela chave | não |
+| `AI_MODEL_HEAVY` | `gemini-3.8-flash` | não |
+| `AI_MODEL_LIGHT` | `gemini-3.5-flash-lite` | não |
 
 Sem chave, ou com cota ou crédito esgotado, só a IA para (regra 3 do produto).
 
-## Modelos (conferidos em 2026-12-22)
+## Modelos (testados com a chave em 2026-12-22)
 
-- `gemini-3.1-pro-preview`: Pro, ainda em prévia; só com faturamento ligado (não é o caso da chave atual).
-- `gemini-3.8-flash`: Flash estável mais recente (1M de tokens de entrada, 65 mil de saída).
+Lista pela própria API (`GET /v1beta/models`, cabeçalho `x-goog-api-key`) e uma chamada curta em cada candidato:
+
+- `gemini-3.1-pro-preview`, `gemini-pro-latest`: aparecem na lista, mas respondem **429** (sem cota no gratuito).
+- `gemini-3.8-flash` (Flash estável mais recente; 1M de tokens de entrada, 65 mil de saída) e `gemini-3.7-flash`:
+  responderam **503** ("high demand") no teste. É sobrecarga passageira do Google; o adaptador da etapa 5 precisa
+  tentar de novo com espera e, se persistir, cair para o modelo leve.
+- `gemini-3.5-flash-lite` e `gemini-3.1-flash-lite`: responderam em cerca de 1 s.
+- `gemini-4-hydrogen` (o "Hydrogen" da lista do AI Studio): respondeu, mas levou ~10 s para um "ok" e não está na
+  página de modelos documentados; avaliar na etapa 5 antes de usar.
+- `gemini-2.5-pro` está descontinuado.
+
+Para conferir de novo sem mostrar a chave, um `fetch` em Node lendo `.env.local` com `dotenv` basta.
 - `gemini-2.5-pro` está descontinuado. Prévias mudam: confira a página de modelos do Gemini API antes de usar.
