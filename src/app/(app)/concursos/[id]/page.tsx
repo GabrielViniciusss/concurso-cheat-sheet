@@ -1,152 +1,218 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { BookOpen, CalendarDays, ExternalLink, FileDown, FileText, ListChecks, Pencil } from "lucide-react";
+import { CalendarPlus, ChevronLeft, ChevronRight, CircleAlert, Coffee, Pencil } from "lucide-react";
 import { requireUser } from "@/lib/auth/session";
-import { createClient } from "@/lib/supabase/server";
-import { getTopics } from "@/lib/exams/queries";
-import { formatDuration, rulesSummary, ANSWER_FORMATS } from "@/lib/exams/rules";
-import { countdownLabel, daysBetween, formatDate, todayIn } from "@/lib/dates";
-import { signedPdfUrl } from "@/lib/materials/queries";
+import { formatDate, isIsoDate, todayIn } from "@/lib/dates";
+import { lateBlocks, pickDay, progress, SESSION_KINDS } from "@/lib/schedule/model";
+import { getSchedule, toPlan, type Session } from "@/lib/schedule/queries";
+import { BlockCard } from "@/components/schedule/block-card";
+import { ScheduleList } from "@/components/schedule/schedule-list";
+import { WeekStrip } from "@/components/schedule/week-strip";
+import { EmptyState } from "@/components/empty-state";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { setBlockDone } from "./cronograma/actions";
 import { loadExam } from "./exam-header";
 
-export const metadata: Metadata = { title: "Concurso" };
+export const metadata: Metadata = { title: "Hoje" };
 
-export default function ExamOverviewPage({ params }: PageProps<"/concursos/[id]">) {
+export default function TodayPage({ params, searchParams }: PageProps<"/concursos/[id]">) {
   return (
-    <Suspense fallback={<OverviewSkeleton />}>
-      <Overview params={params} />
+    <Suspense fallback={<TodaySkeleton />}>
+      <Today params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-function Card({ title, icon: Icon, href, linkLabel, children }: { title: string; icon: typeof FileText; href?: string; linkLabel?: string; children: React.ReactNode }) {
+function ProgressBar({ sessions }: { sessions: Session[] }) {
+  const { blocksDone, blocksTotal, sessionsDone, sessionsTotal } = progress(sessions);
+  const share = blocksTotal ? blocksDone / blocksTotal : 0;
   return (
-    <section className="flex flex-col gap-3 rounded-xl border bg-card p-5" aria-label={title}>
-      <h2 className="flex items-center gap-2 font-sans text-base font-semibold">
-        <Icon className="size-4.5 text-primary" aria-hidden />
-        {title}
-      </h2>
-      <div className="flex-1 text-[0.95rem]">{children}</div>
-      {href && linkLabel && (
-        <Button variant="outline" asChild className="self-start">
-          <Link href={href}>{linkLabel}</Link>
-        </Button>
-      )}
+    <section aria-label="Progresso" className="grid gap-2 rounded-xl border bg-card p-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
+        <p>
+          <strong className="font-semibold">{blocksDone}</strong> de {blocksTotal} {blocksTotal === 1 ? "bloco concluído" : "blocos concluídos"}
+        </p>
+        <p className="text-muted-foreground">
+          {sessionsDone} de {sessionsTotal} {sessionsTotal === 1 ? "dia completo" : "dias completos"}
+        </p>
+      </div>
+      <div
+        className="h-2.5 overflow-hidden rounded-full bg-muted"
+        role="progressbar"
+        aria-label="Blocos concluídos"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(share * 100)}
+      >
+        <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${share * 100}%` }} />
+      </div>
     </section>
   );
 }
 
-async function Overview({ params }: { params: Promise<{ id: string }> }) {
-  const [user, myExam] = await Promise.all([requireUser(), loadExam(params)]);
-  const { exam, role } = myExam;
+async function Today({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const [user, myExam, query] = await Promise.all([requireUser(), loadExam(params), searchParams]);
   const base = `/concursos/${myExam.id}`;
-  const supabase = await createClient();
-  const [topics, materials, editalUrl] = await Promise.all([
-    getTopics(role.id),
-    supabase.from("user_exam_materials").select("material_id", { count: "exact", head: true }).eq("user_exam_id", myExam.id),
-    exam.editalPath ? signedPdfUrl("editais", exam.editalPath) : Promise.resolve(null),
-  ]);
-  const disciplines = new Set(topics.map((topic) => topic.discipline)).size;
-  const covered = topics.filter((topic) => topic.materials.length > 0).length;
-  const summary = rulesSummary(role.rules);
+  const schedule = await getSchedule(myExam.id);
   const today = todayIn(user.timezone);
-  const registrationDays = exam.registrationEnd ? daysBetween(today, exam.registrationEnd) : null;
+
+  if (!schedule || schedule.sessions.length === 0) {
+    return (
+      <EmptyState
+        icon={CalendarPlus}
+        title={schedule ? "Seu cronograma não tem nenhum dia" : "Monte seu cronograma"}
+        action={
+          <Button asChild>
+            <Link href={`${base}/cronograma`}>{schedule ? "Abrir cronograma" : "Montar cronograma"}</Link>
+          </Button>
+        }
+      >
+        <p>
+          O “Hoje” mostra o que estudar em cada dia: matérias, leituras com as seções exatas e o que já foi feito. Escolha seus dias de
+          estudo e comece vazio ou já preenchido com os tópicos do edital.
+        </p>
+      </EmptyState>
+    );
+  }
+
+  const requested = typeof query.dia === "string" && isIsoDate(query.dia) ? query.dia : null;
+  const day = pickDay(schedule.sessions, today, requested)!;
+  const session = day.session;
+  const late = lateBlocks(toPlan(schedule.sessions), today);
+  const dayHref = (date: string) => (date === today ? base : `${base}?dia=${date}`);
+  const longDate = formatDate(session.date, { weekday: "long", day: "numeric", month: "long" });
 
   return (
-    <div className="grid gap-6">
-      <div className="flex flex-wrap gap-2">
-        {exam.canEdit && (
-          <Button variant="outline" asChild>
-            <Link href={`${base}/editar`}>
-              <Pencil aria-hidden /> Editar concurso
-            </Link>
-          </Button>
-        )}
-        {exam.officialUrl && (
-          <Button variant="outline" asChild>
-            <a href={exam.officialUrl} target="_blank" rel="noopener noreferrer">
-              <ExternalLink aria-hidden /> Página oficial
-            </a>
-          </Button>
-        )}
-        {editalUrl && (
-          <Button variant="outline" asChild>
-            <a href={editalUrl} target="_blank" rel="noopener noreferrer">
-              <FileDown aria-hidden /> Edital em PDF
-            </a>
-          </Button>
-        )}
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-x-8">
+      <div className="lg:col-span-2">
+        <ProgressBar sessions={schedule.sessions} />
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <Card title="Edital" icon={FileText} href={`${base}/edital`} linkLabel={topics.length ? "Ver conteúdo" : "Cadastrar conteúdo"}>
-          {topics.length === 0 ? (
-            <p className="text-muted-foreground">Nenhuma matéria cadastrada ainda. Copie o conteúdo programático do edital.</p>
-          ) : (
-            <>
-              <p>
-                {disciplines} {disciplines === 1 ? "matéria" : "matérias"}, {topics.length} {topics.length === 1 ? "tópico" : "tópicos"}.
-              </p>
-              <p className="text-muted-foreground">
-                {covered} de {topics.length} com material ({Math.round((covered / topics.length) * 100)}%).
-              </p>
-              <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted" aria-hidden>
-                <div className="h-full rounded-full bg-primary" style={{ width: `${(covered / topics.length) * 100}%` }} />
-              </div>
-            </>
-          )}
-        </Card>
+      <div className="grid gap-4 lg:col-start-1">
+        {late.length > 0 && (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-highlight bg-highlight/25 px-4 py-2.5 text-sm" role="status">
+            <CircleAlert className="size-4 shrink-0 text-highlight-foreground dark:text-highlight" aria-hidden />
+            <p className="flex-1">
+              {late.length === 1 ? "1 bloco ficou para trás." : `${late.length} blocos ficaram para trás.`}
+            </p>
+            <Button size="sm" variant="outline" asChild>
+              <Link href={`${base}/cronograma/reorganizar`}>Reorganizar</Link>
+            </Button>
+          </div>
+        )}
 
-        <Card title="Materiais" icon={BookOpen} href={`${base}/materiais`} linkLabel="Abrir materiais">
-          <p>
-            {materials.count ?? 0} {(materials.count ?? 0) === 1 ? "material ligado" : "materiais ligados"} a este concurso.
-          </p>
-        </Card>
-
-        <Card title="Prova" icon={ListChecks} href={`${base}/edital#regras`} linkLabel="Ver regras">
-          {summary.questions === 0 && !role.rules.durationMinutes ? (
-            <p className="text-muted-foreground">Regras da prova ainda não cadastradas.</p>
-          ) : (
-            <ul className="grid gap-1">
-              {summary.questions > 0 && (
-                <li>
-                  {summary.questions} questões, {summary.formats.map((format) => ANSWER_FORMATS[format].toLowerCase()).join(" e ")}
-                  {summary.hasPenalty && ", com desconto por erro"}.
-                </li>
+        <section aria-labelledby="sessao-do-dia" className="grid gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm font-medium text-muted-foreground first-letter:uppercase">
+              {session.date === today ? `Hoje, ${longDate}` : longDate}
+            </p>
+            <nav aria-label="Dias" className="flex gap-1.5">
+              {day.previous ? (
+                <Button variant="outline" size="sm" asChild>
+                  <Link href={dayHref(day.previous)}>
+                    <ChevronLeft aria-hidden /> Anterior
+                  </Link>
+                </Button>
+              ) : (
+                <Button variant="outline" size="sm" disabled>
+                  <ChevronLeft aria-hidden /> Anterior
+                </Button>
               )}
-              {role.rules.durationMinutes && <li>Duração: {formatDuration(role.rules.durationMinutes)}.</li>}
-              {role.rules.discursive && <li>Tem prova discursiva.</li>}
-            </ul>
-          )}
-        </Card>
+              <Button variant={day.state === "today" ? "secondary" : "outline"} size="sm" asChild>
+                <Link href={base} aria-current={day.state === "today" ? "date" : undefined}>
+                  Hoje
+                </Link>
+              </Button>
+              {day.next ? (
+                <Button variant="outline" size="sm" asChild>
+                  <Link href={dayHref(day.next)}>
+                    Próxima <ChevronRight aria-hidden />
+                  </Link>
+                </Button>
+              ) : (
+                <Button variant="outline" size="sm" disabled>
+                  Próxima <ChevronRight aria-hidden />
+                </Button>
+              )}
+            </nav>
+          </div>
 
-        <Card title="Datas" icon={CalendarDays}>
-          <ul className="grid gap-1">
-            <li>
-              Inscrições:{" "}
-              {exam.registrationEnd && registrationDays !== null
-                ? `até ${formatDate(exam.registrationEnd)} (${registrationDays >= 0 ? countdownLabel(registrationDays) : "encerradas"})`
-                : "sem data"}
-            </li>
-            <li>Prova: {exam.examDate ? formatDate(exam.examDate) : "sem data"}</li>
-            {role.vacancies && <li>Vagas: {role.vacancies}</li>}
-            {role.salary && <li>Salário: {role.salary}</li>}
-          </ul>
-        </Card>
+          {day.state === "before-start" && (
+            <p className="rounded-lg bg-muted px-4 py-2.5 text-sm">
+              Seu cronograma começa {day.daysToStart === 1 ? "amanhã" : `em ${day.daysToStart} dias`}. Este é o primeiro dia.
+            </p>
+          )}
+          {day.state === "no-session-today" && (
+            <p className="rounded-lg bg-muted px-4 py-2.5 text-sm">Hoje não tem sessão no cronograma. Esta é a próxima.</p>
+          )}
+          {day.state === "after-end" && (
+            <p className="rounded-lg bg-muted px-4 py-2.5 text-sm">O cronograma terminou. Este foi o último dia; acrescente dias no cronograma se quiser continuar.</p>
+          )}
+
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 id="sessao-do-dia" className="text-2xl font-semibold">
+              {session.kind === "rest" ? "Folga" : session.title || "Dia de estudo"}
+            </h2>
+            {session.kind !== "study" && session.kind !== "rest" && <Badge variant="secondary">{SESSION_KINDS[session.kind]}</Badge>}
+          </div>
+
+          {session.kind === "rest" ? (
+            <p className="flex items-center gap-2 text-muted-foreground">
+              <Coffee className="size-4" aria-hidden /> Dia de descanso. Volte amanhã com a cabeça fresca.
+            </p>
+          ) : session.blocks.length === 0 ? (
+            <div className="grid justify-items-start gap-3 rounded-xl border border-dashed p-5 text-muted-foreground">
+              <p>Nenhum tema neste dia ainda.</p>
+              <Button variant="outline" asChild>
+                <Link href={`${base}/cronograma/${session.date}`}>Adicionar bloco</Link>
+              </Button>
+            </div>
+          ) : (
+            <div className="grid gap-3">
+              {session.blocks.map((block) => (
+                <BlockCard key={block.id} block={block} onDone={setBlockDone.bind(null, myExam.id, block.id)} />
+              ))}
+            </div>
+          )}
+
+          <Link href={`${base}/cronograma/${session.date}`} className="flex min-h-10 items-center gap-1.5 self-start text-sm text-primary underline-offset-3 hover:underline">
+            <Pencil className="size-3.5" aria-hidden /> Editar este dia
+          </Link>
+        </section>
       </div>
+
+      <aside className="grid content-start gap-4 lg:sticky lg:top-6 lg:col-start-2 lg:row-span-2 lg:row-start-2" aria-label="Semana">
+        <WeekStrip sessions={schedule.sessions} shown={session.date} today={today} href={dayHref} />
+      </aside>
+
+      <details className="group rounded-xl border bg-card lg:col-start-1">
+        <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-3 px-4 font-medium">
+          Cronograma completo
+          <span className="text-sm font-normal text-muted-foreground">
+            {schedule.sessions.length} {schedule.sessions.length === 1 ? "dia" : "dias"}
+          </span>
+        </summary>
+        <div className="border-t p-3 md:p-4">
+          <ScheduleList sessions={schedule.sessions} today={today} href={dayHref} current={session.date} />
+          <Button variant="outline" asChild className="mt-4">
+            <Link href={`${base}/cronograma`}>Editar cronograma</Link>
+          </Button>
+        </div>
+      </details>
     </div>
   );
 }
 
-function OverviewSkeleton() {
+function TodaySkeleton() {
   return (
-    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3" aria-label="Carregando">
-      {[0, 1, 2, 3].map((i) => (
-        <Skeleton key={i} className="h-44 rounded-xl" />
-      ))}
+    <div className="grid gap-4" aria-label="Carregando">
+      <Skeleton className="h-16 rounded-xl" />
+      <Skeleton className="h-8 w-64" />
+      <Skeleton className="h-40 rounded-xl" />
+      <Skeleton className="h-40 rounded-xl" />
     </div>
   );
 }

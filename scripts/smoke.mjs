@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // End-to-end smoke test of the main flows in a real browser, with a throwaway
 // @example.com account that is deleted at the end (files and private concursos too).
-// Usage: node scripts/smoke.mjs [--base http://localhost:3100] [--headed] [--shots .screenshots]
+// Usage: node scripts/smoke.mjs [--base http://localhost:3100] [--headed] [--shots .screenshots] [--width 390]
 // Each stage adds its flow here. Fails with exit code 1 on the first broken step.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
@@ -20,6 +20,7 @@ const opt = (name, fallback) => {
 };
 const base = opt("base", "http://localhost:3100");
 const shots = opt("shots", null);
+const width = Number(opt("width", "1280"));
 if (shots) mkdirSync(shots, { recursive: true });
 
 const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SECRET_KEY, {
@@ -49,7 +50,7 @@ const step = async (name, fn) => {
 };
 
 try {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: "pt-BR", timezoneId: "America/Recife" });
+  const context = await browser.newContext({ viewport: { width, height: 900 }, locale: "pt-BR", timezoneId: "America/Recife" });
   const page = await context.newPage();
   page.setDefaultTimeout(20_000);
   const consoleErrors = [];
@@ -57,7 +58,11 @@ try {
     if (message.type() === "error") consoleErrors.push(`${new URL(page.url()).pathname}: ${message.text()}`);
   });
   page.on("pageerror", (error) => consoleErrors.push(`${new URL(page.url()).pathname}: ${error.message}`));
-  const shot = async (name) => shots && (await page.screenshot({ path: `${shots}/smoke-${name}.png`, fullPage: true }));
+  // "Failed to load resource" says nothing about which one: record the URL.
+  page.on("response", (response) => {
+    if (response.status() >= 400) consoleErrors.push(`${new URL(page.url()).pathname}: ${response.status()} ${response.request().method()} ${response.url()}`);
+  });
+  const shot = async (name) => shots && (await page.screenshot({ path: `${shots}/smoke-${width}-${name}.png`, fullPage: true }));
 
   await step("entrar", async () => {
     await page.goto(`${base}/entrar`);
@@ -187,10 +192,101 @@ try {
     await shot("biblioteca");
   });
 
-  await step("início mostra o concurso com contagem", async () => {
+  // Stage 3 ---------------------------------------------------------------------------
+  const dayIn = (offset) => {
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Recife" }).format(new Date());
+    const date = new Date(`${today}T12:00:00Z`);
+    date.setUTCDate(date.getUTCDate() + offset);
+    return date.toISOString().slice(0, 10);
+  };
+
+  await step("montar cronograma preenchido pelo edital", async () => {
+    await page.goto(`${examUrl}/cronograma`);
+    await page.getByLabel("Começa em", { exact: true }).fill(dayIn(0));
+    await page.getByLabel("Termina em", { exact: true }).fill(dayIn(6));
+    await page.getByLabel("Domingo", { exact: true }).check();
+    await expect(page.getByLabel("Preencher com os tópicos do edital")).toBeChecked();
+    await page.getByLabel("Dias de revisão no fim", { exact: true }).fill("1");
+    await page.getByRole("button", { name: "Criar cronograma" }).click();
+    await page.waitForURL(/\/cronograma\?aviso=cronograma-criado/);
+    await expect(page.getByText("0 de 3 blocos concluídos", { exact: false })).toBeVisible();
+    await shot("cronograma");
+  });
+
+  await step("“Hoje” mostra a sessão com as leituras do edital", async () => {
+    await page.goto(examUrl);
+    await expect(page.getByRole("heading", { name: "Banco de dados", level: 2 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "SQL: SELECT e joins" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "SQL essencial · seções 1, 2" })).toBeVisible();
+    await expect(page.getByRole("list", { name: "Semana" })).toBeVisible();
+    await shot("hoje");
+  });
+
+  await step("leitura aberta pelo bloco destaca as seções do dia", async () => {
+    await page.getByRole("link", { name: "SQL essencial · seções 1, 2" }).click();
+    await page.waitForURL(/\?leitura=/);
+    await expect(page.getByText(/Para esta sessão: seções 1, 2/)).toBeVisible();
+    await expect(page.getByText(/cerca de \d+% do arquivo/)).toBeVisible();
+    await expect(page.locator("article .md section.md-focus")).toHaveCount(2);
+    await shot("leitura");
+  });
+
+  await step("concluir bloco atualiza o progresso", async () => {
+    await page.goto(examUrl);
+    const box = page.getByRole("checkbox", { name: "Concluído: SQL: SELECT e joins" });
+    await box.click();
+    await expect(box).toHaveAttribute("aria-checked", "true");
+    await expect.poll(async () => {
+      await page.reload();
+      return page.getByRole("region", { name: "Progresso" }).innerText();
+    }).toContain("1 de 3 blocos concluídos");
+  });
+
+  await step("editar um dia: novo bloco com leitura", async () => {
+    await page.goto(`${examUrl}/cronograma/${dayIn(1)}`);
+    const form = page.getByRole("region", { name: "Novo bloco" });
+    await form.getByLabel("Matéria", { exact: true }).fill("Português");
+    await form.getByLabel("Título", { exact: true }).fill("Crase");
+    await form.getByRole("button", { name: "Adicionar leitura" }).click();
+    await form.getByLabel("Material", { exact: true }).selectOption({ label: "SQL essencial" });
+    await form.getByLabel("Seções", { exact: true }).fill("3");
+    await form.getByRole("button", { name: "Adicionar bloco" }).click();
+    await expect(page.getByText("Bloco adicionado.")).toBeVisible();
+    await expect(page.getByText("SQL essencial · seção 3")).toBeVisible();
+  });
+
+  await step("atraso aparece e reorganizar empurra o plano", async () => {
+    await page.goto(`${examUrl}/cronograma`);
+    const form = page.getByRole("complementary", { name: "Adicionar um dia" });
+    await form.getByLabel("Data", { exact: true }).fill(dayIn(-1));
+    await form.getByLabel("Título (opcional)", { exact: true }).fill("Dia perdido");
+    await form.getByRole("button", { name: "Adicionar dia" }).click();
+    await page.waitForURL(new RegExp(`/cronograma/${dayIn(-1)}$`));
+    const block = page.getByRole("region", { name: "Novo bloco" });
+    await block.getByLabel("Matéria", { exact: true }).fill("Direito");
+    await block.getByLabel("Título", { exact: true }).fill("Lei 8.112");
+    await block.getByRole("button", { name: "Adicionar bloco" }).click();
+    await expect(page.getByText("Bloco adicionado.")).toBeVisible();
+
+    await page.goto(examUrl);
+    await expect(page.getByText("1 bloco ficou para trás.")).toBeVisible();
+    await page.getByRole("link", { name: "Reorganizar" }).click();
+    await page.waitForURL(/\/cronograma\/reorganizar/);
+    // First visit compiles the route in dev mode.
+    await expect(page.getByRole("heading", { name: "O que muda" })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText(/1 bloco atrasado/)).toBeVisible();
+    await shot("reorganizar");
+    await page.getByRole("button", { name: /Aplicar/ }).click();
+    await page.waitForURL(/aviso=cronograma-reorganizado/);
+    // The previous "Hoje" stays hidden in the DOM (React Activity): count only what is visible.
+    await expect(page.getByText("ficou para trás").filter({ visible: true })).toHaveCount(0);
+  });
+
+  await step("início mostra o concurso com contagem e o resumo do “Hoje”", async () => {
     await page.goto(`${base}/inicio`);
     await expect(page.getByRole("link", { name: "TRT Teste 2027" })).toBeVisible();
     await expect(page.getByText(/faltam \d+ dias/)).toBeVisible();
+    await expect(page.getByText(/Hoje: Banco de dados · 1\/2 blocos/)).toBeVisible();
   });
 
   await step("excluir concurso mantém os materiais", async () => {

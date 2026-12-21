@@ -51,8 +51,11 @@ async function Content() {
 
 - Seção de primeiro nível: entrada em `MAIN_NAV` (`src/components/app-shell/nav-items.ts`) — aparece no menu lateral
   e na barra inferior. A barra inferior comporta no máximo 5 itens.
-- Dentro de um concurso (a partir da etapa 2): barra inferior **Hoje, Materiais, Questões, Chat, Mais**; no
-  computador, menu lateral com todas as seções (ver docs/spec/prompt.md §7).
+- Dentro de um concurso: seção nova entra em `examNav(id)` (menu lateral). A barra inferior (`examBottomNav`) tem
+  no máximo 5; o que não cabe vai para a página "Mais" (`/concursos/[id]/mais`) e entra em `isInMore`. Meta da spec
+  §7: **Hoje, Materiais, Questões, Chat, Mais** (ver docs/features/ui/navigation.md).
+- Página que lê `searchParams` e aparece de novo pela navegação: lembre que a anterior fica escondida no DOM
+  (Activity); em teste de navegador, filtre `{ visible: true }` ou limite o seletor à página atual.
 - No computador, aproveite a largura (lista + detalhe, material ao lado do chat), não estique a tela do celular.
 
 ## Formulários

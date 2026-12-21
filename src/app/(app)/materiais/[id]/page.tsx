@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { Copy, ExternalLink, FileDown, History, Link2, ListTree, Pencil, Sparkles } from "lucide-react";
+import { ArrowLeft, BookMarked, Copy, ExternalLink, FileDown, History, Link2, ListTree, Pencil, Sparkles } from "lucide-react";
 import { requireUser } from "@/lib/auth/session";
 import { getMaterial, MATERIAL_KINDS, signedPdfUrl, type MaterialDetail } from "@/lib/materials/queries";
-import { parseSections } from "@/lib/materials/sections";
-import { formatDateTime } from "@/lib/dates";
+import { formatSectionList, parseSectionList, parseSections, sectionShare } from "@/lib/materials/sections";
+import { formatDate, formatDateTime } from "@/lib/dates";
+import { isUuid } from "@/lib/exams/queries";
+import { getReading } from "@/lib/schedule/queries";
 import { MarkdownView } from "@/components/materials/markdown-view";
 import { KIND_ICONS } from "@/components/materials/material-list";
 import { Notice } from "@/components/notice";
@@ -19,14 +21,14 @@ import { DeleteMaterial } from "./delete-material";
 
 export const metadata: Metadata = { title: "Material" };
 
-export default function MaterialPage({ params }: PageProps<"/materiais/[id]">) {
+export default function MaterialPage({ params, searchParams }: PageProps<"/materiais/[id]">) {
   return (
     <div className="mx-auto max-w-page">
       <Suspense fallback={null}>
         <Notice />
       </Suspense>
       <Suspense fallback={<ReaderSkeleton />}>
-        <Reader params={params} />
+        <Reader params={params} searchParams={searchParams} />
       </Suspense>
     </div>
   );
@@ -57,7 +59,7 @@ function Toc({ content }: { content: string }) {
   );
 }
 
-async function Body({ material }: { material: MaterialDetail }) {
+async function Body({ material, focus }: { material: MaterialDetail; focus?: number[] }) {
   if (material.kind === "pdf" && material.file_path) {
     const [viewUrl, downloadUrl] = await Promise.all([
       signedPdfUrl("materials", material.file_path),
@@ -108,7 +110,7 @@ async function Body({ material }: { material: MaterialDetail }) {
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_16rem]">
       <article className="max-w-reading min-w-0">
-        <MarkdownView content={content} />
+        <MarkdownView content={content} focus={focus} />
       </article>
       <aside className="order-first lg:order-none">
         <div className="rounded-xl border bg-card p-3 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:overflow-auto">
@@ -119,16 +121,56 @@ async function Body({ material }: { material: MaterialDetail }) {
   );
 }
 
-async function Reader({ params }: { params: Promise<{ id: string }> }) {
-  const [{ id }, user] = await Promise.all([params, requireUser()]);
-  const material = await getMaterial(id);
+// Opened from a block of the schedule (?leitura=…): which sections are for today, how much of the
+// text that is, links to each one, and the sections highlighted in the text.
+function ReadingBanner({ material, reading }: { material: MaterialDetail; reading: NonNullable<Awaited<ReturnType<typeof getReading>>> }) {
+  const tops = reading.sections ? (parseSectionList(reading.sections) ?? []) : [];
+  const markdown = material.kind === "markdown" || material.kind === "note" ? (material.content ?? "") : null;
+  const sections = markdown ? parseSections(markdown).filter((section) => section.number && tops.includes(Number(section.number))) : [];
+  const share = markdown && tops.length ? sectionShare(markdown, tops).share : null;
+
+  return (
+    <section aria-label="Leitura desta sessão" className="grid gap-2 rounded-xl border border-highlight bg-highlight/25 p-4">
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium">
+        <BookMarked className="size-4 text-highlight-foreground dark:text-highlight" aria-hidden />
+        <span>
+          Para esta sessão: {tops.length ? `${tops.length === 1 ? "seção" : "seções"} ${formatSectionList(tops)}` : "o material inteiro"}
+          {share !== null && share > 0 && <span className="font-normal text-muted-foreground"> (cerca de {Math.max(1, Math.round(share * 100))}% do arquivo)</span>}
+        </span>
+      </p>
+      {sections.length > 0 && (
+        <ul className="flex flex-wrap gap-1.5" aria-label="Seções do dia">
+          {sections.map((section) => (
+            <li key={section.id}>
+              <a href={`#${section.id}`} className="flex min-h-9 items-center gap-1.5 rounded-md border bg-background px-2.5 text-sm hover:bg-muted">
+                <span className="font-mono text-xs tabular-nums">{section.number}</span> {section.title}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+      {reading.note && <p className="text-sm">{reading.note}</p>}
+      <Link href={`/concursos/${reading.userExamId}?dia=${reading.date}`} className="flex min-h-9 items-center gap-1.5 self-start text-sm text-primary hover:underline">
+        <ArrowLeft className="size-3.5" aria-hidden /> {reading.blockTitle} · {formatDate(reading.date, { weekday: "short", day: "numeric", month: "short" })}
+      </Link>
+    </section>
+  );
+}
+
+async function Reader({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const [{ id }, user, query] = await Promise.all([params, requireUser(), searchParams]);
+  const readingId = typeof query.leitura === "string" && isUuid(query.leitura) ? query.leitura : null;
+  const [material, found] = await Promise.all([getMaterial(id), readingId ? getReading(readingId) : null]);
   if (!material) notFound();
+  const reading = found && found.materialId === material.id ? found : null;
+  const focus = reading?.sections ? (parseSectionList(reading.sections) ?? undefined) : undefined;
   const Icon = KIND_ICONS[material.kind];
   const textual = material.kind === "markdown" || material.kind === "note";
   const topics = (material.topics ?? []).filter((link) => link.topic);
 
   return (
     <div className="grid gap-6">
+      {reading && <ReadingBanner material={material} reading={reading} />}
       <header className="grid gap-3 border-b pb-5">
         <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
           <Icon className="size-4" aria-hidden />
@@ -201,7 +243,7 @@ async function Reader({ params }: { params: Promise<{ id: string }> }) {
           <DeleteMaterial action={deleteMaterial.bind(null, material.id)} title={material.title} examCount={material.exams.length} />
         </div>
       </header>
-      <Body material={material} />
+      <Body material={material} focus={focus} />
     </div>
   );
 }

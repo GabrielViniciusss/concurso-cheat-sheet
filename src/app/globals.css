@@ -224,4 +224,15 @@
   .md th { @apply bg-muted font-semibold; }
   .md tr:last-child td { border-bottom: 0; }
   .md .katex-display { overflow-x: auto; overflow-y: hidden; padding-block: 0.25em; }
+  /* Sections of the day, when a reading is opened from the schedule. */
+  .md section.md-focus {
+    margin-inline: -0.75rem;
+    padding: 0.1rem 0.75rem 0.4rem;
+    border-left: 3px solid var(--highlight);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    background: color-mix(in oklch, var(--highlight) 14%, transparent);
+  }
+  .md section.md-focus { margin-top: 1.2em; }
+  .md section.md-focus > :first-child { margin-top: 0.6em; }
+  .md > section:first-child > :first-child { margin-top: 0; }
 }

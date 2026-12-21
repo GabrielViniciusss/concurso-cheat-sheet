@@ -3,7 +3,7 @@ import Markdown, { type Components } from "react-markdown";
 import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
-import { remarkSectionIds } from "@/lib/materials/sections";
+import { remarkFocusSections, remarkSectionIds } from "@/lib/materials/sections";
 import { cn } from "@/lib/utils";
 
 // Raw HTML in the text is never rendered (react-markdown escapes it): materials are data.
@@ -26,11 +26,13 @@ const components: Components = {
 };
 /* eslint-enable @typescript-eslint/no-unused-vars */
 
-export function MarkdownView({ content, className }: { content: string; className?: string }) {
+// `focus`: top-level section numbers to highlight (the sections of the day).
+export function MarkdownView({ content, className, focus }: { content: string; className?: string; focus?: number[] }) {
+  const plugins = focus?.length ? [remarkGfm, remarkMath, remarkSectionIds, remarkFocusSections(focus)] : [remarkGfm, remarkMath, remarkSectionIds];
   return (
     <div className={cn("md", className)}>
       <Markdown
-        remarkPlugins={[remarkGfm, remarkMath, remarkSectionIds]}
+        remarkPlugins={plugins}
         rehypePlugins={[[rehypeKatex, { throwOnError: false, strict: "ignore" }]]}
         components={components}
       >

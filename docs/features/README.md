@@ -17,6 +17,6 @@ página nova na área (e linha na tabela do README dela); área nova vira pasta 
 | [ui/](ui/README.md) | 1 | Tema, navegação, formulários, avisos e estados vazio/carregando/erro |
 | [exams/](exams/README.md) | 2 | Concurso do catálogo e "meu concurso": cadastro na mão, conteúdo programático, regras, cobertura |
 | [materials/](materials/README.md) | 2 | Biblioteca: Markdown, PDF, link, anotação; leitor, versões, ligações com tópicos, cópia adaptada |
+| [schedule/](schedule/README.md) | 3 | Cronograma por conteúdo (dias → blocos → leituras), tela "Hoje", reorganização do atraso |
 
-Próximas (ainda não construídas, ver [../status.md](../status.md)): cronograma e
-"Hoje", banco de questões, IA, simulados, discursiva, radar, fórum, desempenho, avisos.
+Próximas (ainda não construídas, ver [../status.md](../status.md)): banco de questões, IA, simulados, discursiva, radar, fórum, desempenho, avisos.

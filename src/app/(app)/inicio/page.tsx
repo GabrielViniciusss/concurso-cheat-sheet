@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
-import { BookOpenCheck, CalendarClock, CalendarDays, FileText, ListChecks, Plus } from "lucide-react";
+import { BookOpenCheck, CalendarClock, CalendarDays, Check, CircleAlert, FileText, ListChecks, Plus } from "lucide-react";
 import { listMyExams } from "@/lib/exams/queries";
+import { getTodaySummaries, type TodaySummary } from "@/lib/schedule/queries";
+import { SESSION_KINDS } from "@/lib/schedule/model";
 import { countdownLabel, daysBetween, formatDate, todayIn } from "@/lib/dates";
 import { requireUser } from "@/lib/auth/session";
 import { EmptyState } from "@/components/empty-state";
@@ -38,8 +40,8 @@ function greeting(timezone: string): string {
 async function HomeContent() {
   const user = await requireUser();
   const firstName = user.displayName.split(/\s+/)[0];
-  const exams = await listMyExams();
   const today = todayIn(user.timezone);
+  const [exams, summaries] = await Promise.all([listMyExams(), getTodaySummaries(today)]);
 
   return (
     <>
@@ -89,6 +91,7 @@ async function HomeContent() {
                 <Link href={`/concursos/${id}`} className="font-heading text-xl font-semibold after:absolute after:inset-0 hover:underline focus-visible:outline-none">
                   {exam.title}
                 </Link>
+                <TodayLine summary={summaries.get(id) ?? null} />
                 <p className="mt-auto flex items-center gap-2 pt-2 text-sm">
                   <CalendarClock className="size-4 text-primary" aria-hidden />
                   {exam.examDate && days !== null ? (
@@ -106,6 +109,35 @@ async function HomeContent() {
         </ul>
       )}
     </>
+  );
+}
+
+function TodayLine({ summary }: { summary: TodaySummary | null }) {
+  if (!summary) return <p className="text-sm text-muted-foreground">Sem cronograma ainda.</p>;
+  const { session, late } = summary;
+  let text = "Sem sessão hoje.";
+  if (session?.kind === "rest") text = "Hoje: folga.";
+  else if (session) {
+    const title = session.title || SESSION_KINDS[session.kind];
+    text = session.total ? `Hoje: ${title} · ${session.done}/${session.total} ${session.total === 1 ? "bloco" : "blocos"}` : `Hoje: ${title}`;
+  }
+  return (
+    <div className="grid gap-1 rounded-lg bg-muted/60 px-3 py-2 text-sm">
+      <p className="flex items-center gap-2">
+        {session && session.total > 0 && session.done === session.total ? (
+          <Check className="size-4 shrink-0 text-success" aria-label="Dia completo" />
+        ) : (
+          <CalendarDays className="size-4 shrink-0 text-primary" aria-hidden />
+        )}
+        <span className="min-w-0 truncate">{text}</span>
+      </p>
+      {late > 0 && (
+        <p className="flex items-center gap-2 text-highlight-foreground dark:text-highlight">
+          <CircleAlert className="size-4 shrink-0" aria-hidden />
+          {late === 1 ? "1 bloco atrasado" : `${late} blocos atrasados`}
+        </p>
+      )}
+    </div>
   );
 }
 

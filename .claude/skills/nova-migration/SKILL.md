@@ -43,6 +43,10 @@ Regras:
 - Função `security definer` sempre com `set search_path = ''` e nomes qualificados (`public.`). Depois de
   `revoke all on function … from public, anon`, dê `grant execute … to authenticated` (se o app chama) **e**
   `to service_role`.
+- **Tabela filha de dado privado** (ex.: cronograma → dias → blocos): ponha `user_id default auth.uid()` em cada
+  nível, `unique (id, user_id)` no pai e FK composta `(pai_id, user_id) references pai (id, user_id)`. A checagem
+  da FK ignora RLS mas compara o `user_id`, então ninguém pendura linha em dado alheio, e as policies ficam só
+  `user_id = (select auth.uid())`. Exemplo: `20261222100000_schedules.sql`.
 - Colunas que o usuário não pode mudar: dê `grant update (col1, col2)` só nas permitidas, em vez de update na tabela.
 - **Bucket privado:** crie o bucket na migration, policies em `storage.objects` pelo prefixo
   `(storage.foldername(name))[1] = (select auth.uid())::text`, e acrescente o bucket em `PRIVATE_BUCKETS`

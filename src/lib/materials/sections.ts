@@ -103,3 +103,67 @@ export function formatSectionList(numbers: number[]): string {
   }
   return parts.join(", ");
 }
+
+// Share of the text taken by the given top-level sections (0 to 1), and which of them exist.
+export function sectionShare(markdown: string, tops: number[]): { share: number; found: number[] } {
+  const tree = parser.parse(markdown) as Root;
+  const sections = sectionsFromTree(tree);
+  const starts: { top: number; offset: number }[] = [];
+  let index = 0;
+  visit(tree, "heading", (node) => {
+    const section = sections[index++];
+    if (section?.number && !section.number.includes(".") && node.position) {
+      starts.push({ top: Number(section.number), offset: node.position.start.offset ?? 0 });
+    }
+  });
+  const total = markdown.length;
+  if (total === 0 || starts.length === 0) return { share: 0, found: [] };
+  const wanted = new Set(tops);
+  let covered = 0;
+  const found: number[] = [];
+  starts.forEach((start, i) => {
+    if (!wanted.has(start.top)) return;
+    found.push(start.top);
+    covered += (starts[i + 1]?.offset ?? total) - start.offset;
+  });
+  return { share: covered / total, found };
+}
+
+// remark plugin: wraps each top-level section in <section data-section="n">, marking the chosen ones
+// with the class "md-focus" (the reader highlights the sections of the day).
+export function remarkFocusSections(tops: number[]) {
+  const wanted = new Set(tops);
+  return () => (tree: Root) => {
+    const sections = sectionsFromTree(tree);
+    const topOfHeading = new Map<unknown, number>();
+    let index = 0;
+    visit(tree, "heading", (node) => {
+      const section = sections[index++];
+      if (section?.number && !section.number.includes(".")) topOfHeading.set(node, Number(section.number));
+    });
+    const children: Root["children"] = [];
+    let current: { top: number; nodes: Root["children"] } | null = null;
+    const flush = () => {
+      if (!current) return;
+      children.push({
+        type: "mdSection",
+        children: current.nodes,
+        data: {
+          hName: "section",
+          hProperties: { "data-section": current.top, className: wanted.has(current.top) ? ["md-focus"] : [] },
+        },
+      } as unknown as Root["children"][number]);
+      current = null;
+    };
+    for (const node of tree.children) {
+      const top = topOfHeading.get(node);
+      if (top !== undefined) {
+        flush();
+        current = { top, nodes: [node] };
+      } else if (current) current.nodes.push(node);
+      else children.push(node);
+    }
+    flush();
+    tree.children = children;
+  };
+}

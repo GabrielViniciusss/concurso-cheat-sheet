@@ -7,8 +7,8 @@ agente começa por aqui.
 |---|---|
 | 1. Base: projeto, banco com RLS, conta, visual, primeira publicação | **feita** e publicada |
 | 2. Concurso na mão e biblioteca de materiais (leitor e editor) | **feita** e publicada |
-| 3. Cronograma manual e tela "Hoje" | **próxima** |
-| 4. Banco de questões, envio de prova em PDF, listas, marcações, caderno de erros | não começada |
+| 3. Cronograma manual e tela "Hoje" | **feita** e publicada |
+| 4. Banco de questões, envio de prova em PDF, listas, marcações, caderno de erros | **próxima** |
 | 5. IA: edital, chat, propostas, cronograma conversado, materiais, classificação, perfil da banca, inéditas, dúvidas | não começada; depende da chave ([setup/anthropic.md](setup/anthropic.md)) |
 | 6. Simulados e discursiva | não começada |
 | 7. Radar (PCI) e busca automática de provas | não começada |
@@ -19,6 +19,7 @@ Construído até agora: [features/](features/README.md). Publicado em https://co
 ## Pendências do dono do projeto
 
 - [ ] Chave da API do Claude ([setup/anthropic.md](setup/anthropic.md)).
+- [ ] Ranking do banco de questões: definir critérios, escopo e privacidade (antes da parte da etapa 4 que o usa).
 
 Feito em 2026-12-21: Auth do Supabase em produção (URLs e modelos de e-mail via `scripts/supabase-auth.mjs`), conta
 do dono criada e promovida a administradora.
@@ -27,6 +28,9 @@ do dono criada e promovida a administradora.
 
 Pedidos feitos durante o trabalho que complementam a [spec](spec/prompt.md). Valem como parte dela.
 
+- **Cronograma só por conteúdo** (2026-12-22): nada de plano por horas; pessoas levam tempos diferentes para o mesmo
+  conteúdo. A conversa da IA (etapa 5) não pergunta "conteúdo ou horas"
+  ([decisions/0007](decisions/0007-cronograma-por-conteudo-e-sem-ia.md)).
 - **Etapa 4 — classificação manual das questões** (2026-12-21): na tela de conferência da prova, selecionar várias
   questões de uma vez e definir matéria, assunto e dificuldade em lote. Na etapa 5 a IA só automatiza essa mesma
   classificação (preenche como sugestão; o fluxo manual continua existindo).
@@ -36,13 +40,18 @@ Pedidos feitos durante o trabalho que complementam a [spec](spec/prompt.md). Val
 
 ## Próximo passo
 
-Etapa 3 (spec §5): tabelas de cronograma → sessões (dias) → blocos → leituras (material + seções, via
-`src/lib/materials/sections.ts`) e listas; preferências de estudo em `user_exams.preferences` (dias, folgas, modo por
-conteúdo ou por horas); montagem manual do cronograma; tela "Hoje" completa (contagem, progresso, sessão do dia com
-anterior/hoje/próxima, semana em linha, cronograma recolhido, aviso de atraso); leitura aberta a partir do bloco com o
-aviso "Para esta sessão: seções…" e as seções destacadas; resumo do "Hoje" de cada concurso no `/inicio`. "Hoje" entra
-como primeiro item de `examNav` no lugar de "Resumo".
+Etapa 4 (spec §4.5): lista comum de assuntos (matéria → assunto) ligada aos tópicos do edital; provas anteriores e
+questões (originais), com envio de prova e gabarito em PDF e extração por código (FGV e Cebraspe primeiro); tela de
+conferência com **classificação manual em lote**; banco com filtros; listas; respostas; marcações (difícil, revisar,
+favorita, anotação); caderno de erros; e o botão de questões nos blocos do cronograma ("Resolver 10 questões", depois
+"7/10 certas · rever"), que fica em `schedule_blocks` via tabela de listas do bloco. O ranking espera o dono definir
+critérios.
 
 Pendências técnicas conhecidas (não bloqueiam):
+- 404 intermitente no console do smoke em 390 px (`/inicio`, `/materiais/novo`); o smoke agora registra a URL que
+  falhou. Suspeita: prefetch de link para um dia excluído numa página escondida (Activity).
+- Erro de hidratação no menu inferior visto só no `next dev` durante compilação sob demanda (servidor renderiza o
+  menu do concurso anterior); não aparece no build de produção (smoke completo sem erros no console). Investigar se
+  voltar a aparecer.
 - Tela de admin para publicar concursos e fluxo de sugestão de correção ao catálogo
   ([decisions/0006](decisions/0006-concurso-manual-privado.md)).

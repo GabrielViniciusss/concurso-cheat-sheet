@@ -16,8 +16,11 @@ Estrutura comum das páginas logadas.
 
 - Item novo de navegação entra em `MAIN_NAV` (Início, Materiais, Conta); a barra inferior comporta no máximo 5.
 - Dentro de um concurso (`/concursos/<uuid>/…`, detectado por `examIdFromPath`) a navegação troca para `examNav(id)`:
-  hoje Resumo, Materiais, Edital (+ "Início" na barra inferior). A meta da spec §7 é Hoje, Materiais, Questões, Chat e
-  Mais; cada etapa acrescenta o seu item em `examNav`.
+  menu lateral com Hoje, Cronograma, Materiais, Edital e Sobre o concurso; barra inferior com Hoje, Cronograma,
+  Materiais, **Mais** e Início (`examBottomNav`). "Mais" (`/concursos/[id]/mais`) lista o que não cabe na barra
+  (Edital, Sobre o concurso, Preferências de estudo e a navegação geral) e fica marcado nessas páginas
+  (`isInMore`). A meta da spec §7 é Hoje, Materiais, Questões, Chat e Mais: Questões (etapa 4) e Chat (etapa 5)
+  tomam o lugar de Cronograma e Início na barra, e Cronograma vai para "Mais".
 - Os menus usam `usePathname()`, então ficam dentro de `<Suspense>` no layout; enquanto isso aparece a versão estática
   de [nav-static.tsx](../../../src/components/app-shell/nav-static.tsx). O fallback precisa ser componente de
   servidor: um fallback cliente quebra a validação de navegação instantânea do Next ("Could not validate `instant`").

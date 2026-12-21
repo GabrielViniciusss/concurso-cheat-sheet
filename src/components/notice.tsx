@@ -16,6 +16,12 @@ const NOTICES: Record<string, string> = {
   "versao-restaurada": "Versão restaurada. A anterior continua no histórico.",
   "copia-criada": "Cópia adaptada criada. Edite à vontade: o original não muda.",
   "ligacoes-salvas": "Ligações salvas.",
+  "cronograma-criado": "Cronograma criado. Abra um dia para ajustar os temas e as leituras.",
+  "cronograma-excluido": "Cronograma excluído.",
+  "cronograma-reorganizado": "Cronograma reorganizado.",
+  "nada-a-reorganizar": "Nada para reorganizar: o cronograma já estava em dia.",
+  "preferencias-salvas": "Preferências salvas.",
+  "dia-excluido": "Dia excluído do cronograma.",
 };
 
 // One-off messages passed through ?aviso=… after a redirect.

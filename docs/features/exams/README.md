@@ -18,7 +18,10 @@ URLs `/concursos/[id]/…`.
 |---|---|
 | `/inicio` | lista dos meus concursos (ordenados pela data da prova) ou estado vazio |
 | `/concursos/novo` | cadastro na mão |
-| `/concursos/[id]` | resumo: edital, materiais, prova, datas |
+| `/concursos/[id]` | "Hoje" do cronograma ([../schedule/](../schedule/README.md)) |
+| `/concursos/[id]/sobre` | sobre o concurso: edital, materiais, prova, datas, botões de editar e PDF |
+| `/concursos/[id]/mais` | menu "Mais" do celular |
+| `/concursos/[id]/cronograma…` | ver [../schedule/](../schedule/README.md) |
 | `/concursos/[id]/edital` | conteúdo programático com cobertura e regras; `?editar=conteudo`, `?editar=regras`, `?cobertura=sem-material` |
 | `/concursos/[id]/editar` | dados do concurso e do cargo, troca do edital em PDF, exclusão |
 | `/concursos/[id]/materiais` (e `/adicionar`) | ver [../materials/](../materials/README.md) |
@@ -39,7 +42,7 @@ Migration `supabase/migrations/20261221100000_exams_and_materials.sql`.
 - `edital_topics`: `role_id`, `discipline` (matéria), `text`, `position`. A ligação com a lista comum de assuntos
   entra na etapa 4.
 - `user_exams` (meu concurso, privado): `user_id`, `exam_id`, `role_id` (chave composta garante que o cargo é do
-  mesmo concurso), `preferences` (`jsonb`, usado a partir da etapa 3). Único por (usuário, cargo).
+  mesmo concurso), `preferences` (`jsonb`, preferências de estudo: formato em [../schedule/README.md](../schedule/README.md#dados)). Único por (usuário, cargo).
 - Funções: `can_read_exam(id)`, `can_edit_exam(id)`, `role_exam(role_id)` (security definer, usadas nas policies).
 - Bucket `editais` (privado, só PDF, 50 MB): arquivo em `<id de quem enviou>/<uuid>.pdf`. Lê quem enviou ou quem
   pode ler um concurso que aponta para o arquivo.
@@ -59,7 +62,7 @@ Migration `supabase/migrations/20261221100000_exams_and_materials.sql`.
 - [src/lib/exams/](../../../src/lib/exams/): `queries.ts` (`listMyExams`, `getMyExam`, `getTopics`), `schemas.ts`,
   `rules.ts`, `topics.ts`.
 - [src/app/(app)/concursos/](../../../src/app/%28app%29/concursos/): `actions.ts`, `exam-form.tsx`, `novo/`, `[id]/`
-  (layout com cabeçalho e contagem regressiva, resumo, edital, editar, materiais).
+  (layout com cabeçalho e contagem regressiva, "Hoje", sobre, edital, editar, materiais, cronograma, mais).
 
 ## Testes
 

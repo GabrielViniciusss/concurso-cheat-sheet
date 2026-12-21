@@ -4,8 +4,8 @@
 
 A biblioteca privada de cada pessoa: textos em Markdown, PDFs, links e anotações. Um material é um só, mesmo ligado
 a vários concursos (editar vale para todos); para divergir num concurso, faz-se uma cópia adaptada. Materiais ligam a
-tópicos do edital, opcionalmente a seções exatas, e isso alimenta a cobertura e, na etapa 3, as leituras do
-cronograma.
+tópicos do edital, opcionalmente a seções exatas, e isso alimenta a cobertura e as leituras do cronograma
+(ao montar pelo edital e ao marcar tópicos num bloco).
 
 | Fluxo | Página |
 |---|---|
