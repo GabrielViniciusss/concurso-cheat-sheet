@@ -21,7 +21,6 @@ Construído até agora: [features/](features/README.md). Publicado em https://co
 - [ ] Segunda chave do Gemini, para a Vercel (a local já está no `.env.local` e foi testada;
   [setup/gemini.md](setup/gemini.md)). IA no plano gratuito = só testes com conteúdo próprio.
 - [ ] Chave da API do Claude, destino final da IA ([setup/anthropic.md](setup/anthropic.md)).
-- [ ] Ranking do banco de questões: definir critérios, escopo e privacidade (antes da parte da etapa 4 que o usa).
 
 Feito em 2026-12-21: Auth do Supabase em produção (URLs e modelos de e-mail via `scripts/supabase-auth.mjs`), conta
 do dono criada e promovida a administradora.
@@ -39,9 +38,11 @@ Pedidos feitos durante o trabalho que complementam a [spec](spec/prompt.md). Val
 - **Etapa 4 — classificação manual das questões** (2026-12-21): na tela de conferência da prova, selecionar várias
   questões de uma vez e definir matéria, assunto e dificuldade em lote. Na etapa 5 a IA só automatiza essa mesma
   classificação (preenche como sugestão; o fluxo manual continua existindo).
-- **Etapa 4 — ranking de usuários no banco de questões** (2026-12-22): o banco de questões terá um ranking de
-  usuários. Critérios (acertos, volume, por banca/matéria, período), escopo (geral ou por concurso) e privacidade
-  (só nome de exibição; opção de não aparecer) ainda a definir com o dono antes de construir.
+- **Etapa 4 — ranking de usuários no banco de questões** (2026-12-22, critérios definidos pelo dono):
+  - dois rankings, ambos **gerais** (todo mundo): **% de acerto** e **quantidade de questões resolvidas**;
+  - só a **primeira tentativa** de cada questão conta (refazer não muda nada);
+  - **temporadas de 2 meses**, depois tudo zera; a contagem de dias e horas até o reinício fica visível;
+  - **todos aparecem** com o nome de exibição, com opção de sair na conta.
 
 ## Próximo passo
 
@@ -49,8 +50,8 @@ Etapa 4 (spec §4.5): lista comum de assuntos (matéria → assunto) ligada aos 
 questões (originais), com envio de prova e gabarito em PDF e extração por código (FGV e Cebraspe primeiro); tela de
 conferência com **classificação manual em lote**; banco com filtros; listas; respostas; marcações (difícil, revisar,
 favorita, anotação); caderno de erros; e o botão de questões nos blocos do cronograma ("Resolver 10 questões", depois
-"7/10 certas · rever"), que fica em `schedule_blocks` via tabela de listas do bloco. O ranking espera o dono definir
-critérios.
+"7/10 certas · rever"), que fica em `schedule_blocks` via tabela de listas do bloco. Ranking conforme os pedidos
+abaixo.
 
 Pendências técnicas conhecidas (não bloqueiam):
 - 404 intermitente no console do smoke em 390 px (`/inicio`, `/materiais/novo`); o smoke agora registra a URL que
