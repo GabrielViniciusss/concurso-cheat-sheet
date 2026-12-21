@@ -50,6 +50,10 @@ edital, materiais, cronograma, questões, simulados e discursiva, com uma IA que
   - `Date.now()`/`new Date()` em Server Component precisa de `await io()` (de `next/cache`) antes. O
     `createClient()` do servidor já faz isso.
   - `middleware.ts` agora é [src/proxy.ts](src/proxy.ts).
+  - Ao navegar, a página anterior fica **escondida no DOM** (React Activity), não desmontada: os efeitos limpam ao
+    sair e rodam de novo ao voltar, mas o estado permanece. Efeito de limpeza que apaga algo precisa resetar o estado
+    ao reaparecer (ver `pdf-upload.tsx`), e testes de navegador devem limitar o seletor à página atual.
+  - Fallback de `<Suspense>` no layout deve ser componente de servidor (um cliente quebra a validação "instant").
   - Tipos `LayoutProps`/`PageProps` vêm de `npx next typegen` (o `next dev`/`build` também gera).
 - **Supabase** (`@supabase/ssr` 0.12, chaves novas `sb_publishable_…`/`sb_secret_…`):
   - Servidor: `createClient()` de [src/lib/supabase/server.ts](src/lib/supabase/server.ts), um por requisição.

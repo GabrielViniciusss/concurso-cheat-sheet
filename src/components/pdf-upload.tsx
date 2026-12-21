@@ -40,12 +40,22 @@ export function PdfUpload({ bucket, userId, name, sizeName, label, hint, require
   const [message, setMessage] = useState<string | null>(null);
   const pending = useRef<string | null>(null); // uploaded here and not saved yet
   const submitted = useRef(false);
+  const discarded = useRef(false);
 
   const discard = (target: string | null) => {
     if (target) void createClient().storage.from(bucket).remove([target]);
   };
 
   useEffect(() => {
+    // Next keeps a page we navigated away from hidden (React Activity): effects clean up
+    // on hide and run again if the person comes back. The file is gone by then, so reset.
+    if (discarded.current) {
+      discarded.current = false;
+      pending.current = null;
+      setPath("");
+      setSize(null);
+      setFileName(null);
+    }
     const form = inputRef.current?.form;
     const onSubmit = () => {
       submitted.current = true;
@@ -53,8 +63,11 @@ export function PdfUpload({ bucket, userId, name, sizeName, label, hint, require
     form?.addEventListener("submit", onSubmit);
     return () => {
       form?.removeEventListener("submit", onSubmit);
-      // Unmounted without the form being sent: nobody will ever point at this file.
-      if (!submitted.current) discard(pending.current);
+      // Left without the form being sent: nobody will ever point at this file.
+      if (!submitted.current && pending.current) {
+        discard(pending.current);
+        discarded.current = true;
+      }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

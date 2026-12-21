@@ -117,8 +117,9 @@ try {
     await page.waitForURL(/\/materiais\/[0-9a-f-]+\?aviso/);
     materialUrl = page.url().split("?")[0];
     await expect(page.getByRole("navigation", { name: "Índice" }).getByText("Joins")).toBeVisible();
-    await expect(page.locator(".md table")).toBeVisible();
-    await expect(page.locator(".md .katex").first()).toBeVisible();
+    // Next keeps the previous page (the editor preview) hidden in the DOM: look only at the reader.
+    await expect(page.locator("article .md table")).toBeVisible();
+    await expect(page.locator("article .md .katex").first()).toBeVisible();
     await shot("material");
   });
 
@@ -174,6 +175,8 @@ try {
     await page.getByRole("link", { name: "Cancelar" }).click();
     await page.waitForURL(/\/materiais$/);
     await expect.poll(async () => (await admin.storage.from("materials").list(userId)).data?.length ?? 0).toBe(before);
+    await page.goBack();
+    await expect(page.getByText("Nenhum arquivo escolhido.")).toBeVisible();
   });
 
   await step("biblioteca lista e filtra", async () => {
