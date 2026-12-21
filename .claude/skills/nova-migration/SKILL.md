@@ -73,4 +73,4 @@ npm run typecheck
 
 ## 4. Registrar
 
-Se a migration muda o que existe no produto, atualize `docs/status.md`.
+Atualize a página da funcionalidade em `docs/features/` (seção "Dados") e, se a migration muda o andamento, `docs/status.md`.

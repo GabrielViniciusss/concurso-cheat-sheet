@@ -52,7 +52,7 @@ async function Content() {
 - Seção de primeiro nível: entrada em `MAIN_NAV` (`src/components/app-shell/nav-items.ts`) — aparece no menu lateral
   e na barra inferior. A barra inferior comporta no máximo 5 itens.
 - Dentro de um concurso (a partir da etapa 2): barra inferior **Hoje, Materiais, Questões, Chat, Mais**; no
-  computador, menu lateral com todas as seções (ver docs/prompt.md §7).
+  computador, menu lateral com todas as seções (ver docs/spec/prompt.md §7).
 - No computador, aproveite a largura (lista + detalhe, material ao lado do chat), não estique a tela do celular.
 
 ## Formulários

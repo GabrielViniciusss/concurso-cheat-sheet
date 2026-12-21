@@ -5,10 +5,13 @@
 Plataforma de estudos para concursos. Qualquer pessoa cria conta, cadastra os concursos que vai fazer e organiza ali
 edital, materiais, cronograma, questões, simulados e discursiva, com uma IA que propõe e o usuário aprova.
 
-- **Especificação completa (fonte da verdade do produto):** [docs/prompt.md](docs/prompt.md). Modelagem de dados:
-  [docs/modelagem.webp](docs/modelagem.webp).
-- **Onde paramos e o que falta:** [docs/status.md](docs/status.md). Atualize ao fechar qualquer trabalho.
-- **Links externos (docs, painéis, limites dos planos):** [references.md](references.md).
+- **Comece por [docs/status.md](docs/status.md)** (onde paramos, pendências, próximo passo) e pelo índice
+  [docs/README.md](docs/README.md). A documentação é organizada para agentes:
+  - [docs/spec/](docs/spec/) — especificação do produto (fonte da verdade) e modelagem de dados;
+  - [docs/features/](docs/features/) — uma página por funcionalidade construída (rotas, fluxos, dados, regras, testes);
+  - [docs/setup/](docs/setup/) — Supabase, Vercel, Anthropic e ambiente local;
+  - [docs/decisions/](docs/decisions/) — decisões com o porquê; não desfaça uma sem ler;
+  - [docs/references.md](docs/references.md) — links externos e limites dos planos.
 - **Processos repetidos têm skill** em [.claude/skills/](.claude/skills/): `nova-migration`, `nova-tela`,
   `conferir-telas`, `fechar-etapa`. Use a skill em vez de improvisar o processo.
 
@@ -60,9 +63,9 @@ edital, materiais, cronograma, questões, simulados e discursiva, com uma IA que
   toda tabela nova precisa de `grant` explícito para `authenticated` e `service_role`, e toda função que leva
   `revoke … from public` precisa de `grant execute … to service_role`. RLS ligado em toda tabela; o teste
   `tables_without_rls` falha se esquecer.
-- **Conexão com o banco a partir desta máquina (WSL):** só pelo pooler de sessão
-  `aws-1-sa-east-1.pooler.supabase.com:5432` (usuário `postgres.<ref>`). O host direto `db.<ref>.supabase.co` é só IPv6
-  e falha aqui. A CLI do Supabase roda em "modo agente" e exige `--yes` para alterar o banco hospedado.
+- **Conexão com o banco a partir desta máquina (WSL):** só pelo pooler de sessão (detalhes em
+  [docs/setup/supabase.md](docs/setup/supabase.md)). A CLI do Supabase roda em "modo agente" e exige `--yes` para
+  alterar o banco hospedado.
 - **Arquivos:** PDFs vão do navegador direto para o Storage (nunca pela Vercel). Buckets privados guardam cada arquivo
   em `<user id>/…` e entram em `PRIVATE_BUCKETS` de [src/lib/account/delete-user-data.ts](src/lib/account/delete-user-data.ts)
   para a exclusão de conta apagá-los.
@@ -70,10 +73,10 @@ edital, materiais, cronograma, questões, simulados e discursiva, com uma IA que
 
 ## IA (etapa 5 em diante)
 
-- API da Anthropic só no servidor; chave e modelos em variáveis de ambiente.
+- API da Anthropic só no servidor; chave e modelos em variáveis de ambiente ([docs/setup/anthropic.md](docs/setup/anthropic.md)).
 - **Tarefas pesadas** (ler edital, montar cronograma, gerar material/artefato, corrigir discursiva):
   `claude-opus-5-5` com esforço `high`. **Tarefas leves** (classificar questão, chat, dicas): `claude-sonnet-5-5`
-  com esforço `high`. Decisão do dono do projeto; não troque por modelo mais barato sem perguntar.
+  com esforço `high`. Decisão do dono ([0004](docs/decisions/0004-modelos-de-ia.md)); não troque sem perguntar.
 - Antes de escrever código de IA, carregue a skill `claude-api` (formato atual da API muda rápido).
 - Tarefa longa = etapas com progresso salvo no banco. Cota mensal por usuário e teto global em variáveis de ambiente;
   ao estourar, só a IA para.
@@ -98,7 +101,13 @@ edital, materiais, cronograma, questões, simulados e discursiva, com uma IA que
 | `npm run admin:grant -- email` | torna uma conta administradora |
 | `node scripts/screenshots.mjs --dark` | prints em 390 px e 1280 px, claro e escuro (skill `conferir-telas`) |
 
+## Documentação
+
+Ao fechar trabalho, mantenha `docs/` em dia (skill `fechar-etapa`): funcionalidade → `docs/features/`, configuração →
+`docs/setup/`, escolha questionável → `docs/decisions/`, andamento → `docs/status.md`. O repositório é **público**:
+nada de segredo, e-mail pessoal ou dado de terceiros nos arquivos.
+
 ## Git
 
-Branch `main` ligada à Vercel: push em `main` publica. Commits em inglês, assunto no imperativo. Não faça commit nem
+Branch `main` ligada à Vercel (projeto `concursos-cheatsheet`): push em `main` publica. Commits em inglês, assunto no imperativo. Não faça commit nem
 push sem o usuário pedir; ao fechar uma etapa, sugira a mensagem (skill `fechar-etapa`).

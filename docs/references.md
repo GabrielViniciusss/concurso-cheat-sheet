@@ -9,8 +9,8 @@ uma página útil (com a data da conferência).
 |---|---|
 | Repositório | https://github.com/GabrielViniciusss/concurso-cheat-sheet |
 | Painel do Supabase | https://supabase.com/dashboard/project/vhkvmtpuokqbwjxxiueu (região `sa-east-1`) |
-| Vercel | importar o repositório em https://vercel.com/new (pendente, ver [docs/status.md](docs/status.md)) |
-| Especificação | [docs/prompt.md](docs/prompt.md) |
+| Vercel | importar o repositório em https://vercel.com/new — projeto `concursos-cheatsheet`, https://concursos-cheatsheet.vercel.app ([setup/vercel.md](setup/vercel.md)) |
+| Especificação | [spec/prompt.md](spec/prompt.md) |
 
 ## Next.js (16.5)
 
@@ -30,7 +30,7 @@ uma página útil (com a data da conferência).
   upload de até 50 MB por arquivo, 50 mil usuários ativos/mês, 5 GB de egress, 2 projetos ativos, **pausa após
   1 semana sem uso**.
 - Modelos de e-mail: o painel em Authentication → Emails → Templates; os textos ficam em
-  [supabase/templates/](supabase/templates/).
+  [supabase/templates/](../supabase/templates/).
 
 ## Anthropic (Claude)
 

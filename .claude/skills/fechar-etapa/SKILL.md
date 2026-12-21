@@ -16,9 +16,12 @@ Depois a skill `conferir-telas` com as rotas que mudaram. Não diga que algo fun
 
 ## 2. Documentar
 
-- `docs/status.md`: situação da etapa, o que existe, pendências do dono do projeto, decisões e o porquê.
+- `docs/status.md`: situação da etapa, pendências do dono do projeto, próximo passo.
+- `docs/features/<funcionalidade>.md` (formato no índice da pasta) e a linha no `docs/features/README.md`.
+- `docs/setup/<serviço>.md`: qualquer configuração feita em Supabase, Vercel, Anthropic ou no ambiente.
+- `docs/decisions/NNNN-*.md`: escolha que alguém poderia questionar depois, com alternativas descartadas.
+- `docs/references.md`: links e limites conferidos (com data).
 - `CLAUDE.md`: só se surgiu regra ou armadilha nova que vale para qualquer tarefa futura.
-- `references.md`: links e limites conferidos (com data).
 - `README.md`: variáveis de ambiente novas (também em `.env.example`), passos de publicação, limites dos planos.
 - Processo novo que vai se repetir: crie ou ajuste uma skill em `.claude/skills/`.
 

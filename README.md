@@ -3,8 +3,11 @@
 Plataforma de estudos para concursos: cada pessoa cria uma conta, cadastra os concursos que vai fazer e organiza ali
 edital, materiais, cronograma, questões, simulados e discursiva, com uma IA que propõe e o usuário aprova.
 
-- Especificação: [docs/prompt.md](docs/prompt.md) · Situação das etapas: [docs/status.md](docs/status.md)
-- Guia para agentes de IA: [CLAUDE.md](CLAUDE.md) · Links e limites: [references.md](references.md)
+No ar: https://concursos-cheatsheet.vercel.app
+
+- Documentação: [docs/](docs/README.md) — situação das etapas em [docs/status.md](docs/status.md), especificação em
+  [docs/spec/](docs/spec/), funcionalidades, configuração e decisões nas outras pastas.
+- Guia para agentes de IA: [CLAUDE.md](CLAUDE.md).
 
 Stack: Next.js 16 (App Router, TypeScript) na Vercel, Supabase (Postgres, Auth, Storage) com RLS, Tailwind 4 +
 shadcn/ui, API da Anthropic só no servidor.
@@ -54,30 +57,17 @@ npm run typecheck && npm run lint && npm run build
 node scripts/screenshots.mjs --dark   # prints em 390 px e 1280 px (servidor local rodando)
 ```
 
-## Configuração do Supabase (uma vez)
+## Configuração dos serviços
 
-1. **SMTP próprio** (Authentication → Emails → SMTP Settings). Sem ele, o Supabase só envia e-mail para membros da
-   equipe do projeto, 2 por hora. Hoje: Gmail com senha de app (`smtp.gmail.com`, porta 465).
-2. **Endereços** (Authentication → URL Configuration): Site URL = domínio publicado; Redirect URLs =
-   `http://localhost:3100/**` e `https://<domínio>/**`.
-3. **Modelos de e-mail** (Authentication → Emails → Templates): cole o conteúdo de cada arquivo de
-   [supabase/templates/](supabase/templates/). Eles levam ao `/auth/confirm` do site, que é o que faz o login por
-   cookie funcionar.
-
-   | Modelo no painel | Arquivo | Assunto |
-   |---|---|---|
-   | Confirm signup | `confirmacao.html` | Confirme seu e-mail |
-   | Invite user | `convite.html` | Você foi convidado para o Concursos Cheatsheet |
-   | Reset password | `recuperacao.html` | Crie uma nova senha |
-   | Change email address | `troca-email.html` | Confirme o novo e-mail |
-   | Magic link | `link-magico.html` | Seu link de acesso |
+Passo a passo em [docs/setup/](docs/setup/README.md): [Supabase](docs/setup/supabase.md) (SMTP, URLs, modelos de
+e-mail, migrations), [Vercel](docs/setup/vercel.md), [Anthropic](docs/setup/anthropic.md) e
+[ambiente local](docs/setup/ambiente-local.md).
 
 ## Publicação (Vercel)
 
-1. Em https://vercel.com/new, importe este repositório (framework detectado: Next.js).
-2. Antes do primeiro deploy, cadastre as variáveis marcadas "sim" na tabela acima.
-3. Cada push na `main` publica. Depois do primeiro deploy, coloque o domínio no Supabase (passo 2 acima) e em
-   `NEXT_PUBLIC_SITE_URL`.
+Projeto `concursos-cheatsheet`, ligado a este repositório: cada push na `main` publica em
+https://concursos-cheatsheet.vercel.app. Variáveis marcadas "sim" na tabela acima precisam estar na Vercel antes do
+deploy que as usa. Detalhes em [docs/setup/vercel.md](docs/setup/vercel.md).
 
 ## Limites dos planos gratuitos
 

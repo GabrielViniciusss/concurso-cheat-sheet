@@ -1,0 +1,48 @@
+# Ambiente local
+
+## Rodar
+
+```bash
+npm install
+cp .env.example .env.local   # preencher
+npm run dev                  # http://localhost:3100
+```
+
+Node 22 ou mais novo (a máquina de desenvolvimento usa 24). A porta é **3100** porque a 3000 costuma estar ocupada
+por outro projeto nesta máquina; não mate processos que você não iniciou.
+
+## Variáveis de ambiente
+
+| Variável | Para quê | Onde pegar | Vercel |
+|---|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | cliente Supabase | Supabase → Project Settings → API Keys → Project URL, **sem** `/rest/v1` | sim |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | cliente Supabase (navegador e servidor) | mesma tela, `sb_publishable_…` | sim |
+| `SUPABASE_SECRET_KEY` | ações de admin no servidor (ignora RLS) | mesma tela, `sb_secret_…` | sim, sensível |
+| `NEXT_PUBLIC_SITE_URL` | origem dos links quando a requisição não traz `Origin` | domínio publicado | sim |
+| `SUPABASE_DB_PASSWORD` | migrations e testes de integração | senha definida ao criar o projeto | não |
+| `SUPABASE_DB_POOLER_HOST` | idem | Supabase → Connect → Session pooler (padrão no script) | não |
+| `ANTHROPIC_API_KEY` | IA (etapa 5) | ver [anthropic.md](anthropic.md) | sim, sensível |
+| `VERCEL_OIDC_TOKEN` | escrito pela CLI da Vercel ao ligar o projeto; o app não usa | automático | não |
+
+`.env.local` é ignorado pelo git. Para conferir o arquivo sem expor valores, mostre só nomes e tamanhos
+(`grep -oE '^[A-Z_]+=' .env.local`). Formato: `NOME=valor`, sem espaço no fim, uma variável por linha; linha solta
+sem `=` quebra a CLI do Supabase.
+
+## Scripts
+
+| Comando | O que faz |
+|---|---|
+| `npm run dev` / `build` / `start` | Next.js |
+| `npm run typecheck` / `lint` | TypeScript e ESLint |
+| `npm test` | Vitest, unitários (`src/**/*.test.ts`) |
+| `npm run test:integration` | Vitest contra o Supabase real (`tests/integration/`), cria e apaga contas `@example.com` |
+| `npm run db:push` / `db:types` | migrations e tipos (ver [supabase.md](supabase.md)) |
+| `npm run admin:grant -- email` | torna uma conta administradora |
+| `node scripts/screenshots.mjs --dark` | prints 390/1280 px, claro e escuro, com conta temporária |
+
+## Particularidades do WSL
+
+- Sem IPv6: o host direto do banco não conecta; use o pooler (ver [supabase.md](supabase.md)).
+- `git push` por HTTPS não tem credencial salva; o `gh` está logado. Para um push sem mudar a configuração global:
+  `git -c credential.helper= -c credential.helper='!gh auth git-credential' push`.
+- Playwright: o Chromium headless já está instalado em `~/.cache/ms-playwright`.
