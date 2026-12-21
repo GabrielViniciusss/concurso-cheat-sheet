@@ -31,4 +31,3 @@ exclui.
 ## Limitações
 
 - Sem leitura automática do edital ainda (etapa 5): matérias e regras são digitadas.
-- PDF enviado e formulário abandonado deixa um arquivo órfão no Storage (sem limpeza automática por enquanto).

@@ -23,6 +23,7 @@ por outro projeto nesta máquina; não mate processos que você não iniciou.
 | `SUPABASE_DB_POOLER_HOST` | idem | Supabase → Connect → Session pooler (padrão no script) | não |
 | `SUPABASE_ACCESS_TOKEN` | configuração do Auth pela Management API | https://supabase.com/dashboard/account/tokens (acesso total) | **nunca** |
 | `ANTHROPIC_API_KEY` | IA (etapa 5) | ver [anthropic.md](anthropic.md) | sim, sensível |
+| `CRON_SECRET` | autentica as tarefas agendadas ([vercel.md](vercel.md#tarefas-agendadas-vercel-cron)) | gerado aleatório direto na Vercel | só lá, sensível |
 | `VERCEL_OIDC_TOKEN` | escrito pela CLI da Vercel ao ligar o projeto; o app não usa | automático | não |
 
 `.env.local` é ignorado pelo git. Para conferir o arquivo sem expor valores, mostre só nomes e tamanhos

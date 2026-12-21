@@ -33,6 +33,8 @@ npm run dev                  # http://localhost:3100
 | `SUPABASE_DB_PASSWORD` | senha do banco, definida ao criar o projeto | não (só migrations e testes) |
 | `SUPABASE_DB_POOLER_HOST` | Supabase → Connect → Session pooler | não |
 | `ANTHROPIC_API_KEY` | Console da Anthropic → API Keys (etapa 5) | sim, quando existir |
+| `CRON_SECRET` | valor aleatório (`openssl rand -hex 32`), protege as tarefas agendadas | só na Vercel |
+| `SUPABASE_ACCESS_TOKEN` | token pessoal do Supabase, para `scripts/supabase-auth.mjs` | nunca |
 
 `.env.local` nunca vai para o git. Sem `ANTHROPIC_API_KEY`, o site funciona sem IA.
 

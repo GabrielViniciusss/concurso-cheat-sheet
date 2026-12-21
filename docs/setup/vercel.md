@@ -10,7 +10,8 @@
 ## Variáveis (produção e preview)
 
 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` (sensível),
-`NEXT_PUBLIC_SITE_URL` (= domínio). Variável nova precisa entrar aqui **antes** do push que a usa.
+`NEXT_PUBLIC_SITE_URL` (= domínio), `CRON_SECRET` (sensível, só produção; gerado aleatório, não existe no
+`.env.local`). Variável nova precisa entrar aqui **antes** do push que a usa.
 
 Para cadastrar a partir do `.env.local` sem expor o valor, rode a CLI com `--value` lendo do arquivo dentro de um
 script (nunca digite o valor na linha de comando visível):
@@ -21,6 +22,19 @@ npx vercel env ls
 ```
 
 Variáveis `NEXT_PUBLIC_*` entram no bundle no build: mudou, precisa de novo deploy.
+
+## Tarefas agendadas (Vercel Cron)
+
+Definidas em [vercel.json](../../vercel.json); no plano Hobby rodam no máximo uma vez por dia (o horário exato varia
+dentro da hora). A Vercel chama a rota com `Authorization: Bearer $CRON_SECRET`; a rota recusa (401) sem o segredo.
+Rotas de cron ficam em `src/app/api/cron/` (prefixo público no proxy, autenticação pelo segredo).
+
+| Rota | Quando (UTC) | O que faz |
+|---|---|---|
+| `/api/cron/limpar-uploads` | 07:00 | apaga PDFs com mais de 24 h que nenhum material ou concurso usa ([pdf_upload](../features/materials/pdf_upload.md)) |
+
+Para rodar na mão: Vercel → projeto → Settings → Cron Jobs → "Run". Para trocar o segredo, gere outro direto no
+comando, sem exibir: `openssl rand -hex 32 | tr -d '\n' | npx vercel env add CRON_SECRET production --sensitive --force`.
 
 ## Particularidades
 

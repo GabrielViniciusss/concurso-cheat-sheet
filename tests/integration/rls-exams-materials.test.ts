@@ -214,3 +214,25 @@ describe("storage", () => {
     }
   });
 });
+
+describe("orphan upload cleanup", () => {
+  it("lists only unreferenced files and only to the service role", async () => {
+    const orphan = `${a.id}/${randomUUID()}.pdf`;
+    const used = `${a.id}/${randomUUID()}.pdf`;
+    await a.client.storage.from("materials").upload(orphan, pdf);
+    await a.client.storage.from("materials").upload(used, pdf);
+    await a.client.from("materials").insert({ kind: "pdf", title: "Usado", file_path: used });
+
+    const listed = await adminClient().rpc("orphan_uploads", { min_age: "0 seconds", max_rows: 1000 });
+    expect(listed.error).toBeNull();
+    const names = (listed.data ?? []).map((row) => row.name);
+    expect(names).toContain(orphan);
+    expect(names).not.toContain(used);
+
+    const young = await adminClient().rpc("orphan_uploads", { min_age: "24 hours", max_rows: 1000 });
+    expect((young.data ?? []).map((row) => row.name)).not.toContain(orphan);
+
+    const asUser = await a.client.rpc("orphan_uploads", { min_age: "0 seconds", max_rows: 10 });
+    expect(asUser.error).not.toBeNull();
+  });
+});

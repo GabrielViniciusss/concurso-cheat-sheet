@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { FileUp, Loader2, Paperclip, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -27,7 +27,9 @@ type Props = {
 };
 
 // Sends the PDF from the browser straight to Supabase Storage (never through the
-// Vercel server), then hands the path to the surrounding form.
+// Vercel server), then hands the path to the surrounding form. A file uploaded here
+// and then removed, replaced or left behind (leaving the page without saving) is
+// deleted right away; the daily cleanup (api/cron/limpar-uploads) catches the rest.
 export function PdfUpload({ bucket, userId, name, sizeName, label, hint, required, current, onUploaded, errors }: Props) {
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -36,6 +38,26 @@ export function PdfUpload({ bucket, userId, name, sizeName, label, hint, require
   const [fileName, setFileName] = useState<string | null>(null);
   const [status, setStatus] = useState<"idle" | "uploading" | "error">("idle");
   const [message, setMessage] = useState<string | null>(null);
+  const pending = useRef<string | null>(null); // uploaded here and not saved yet
+  const submitted = useRef(false);
+
+  const discard = (target: string | null) => {
+    if (target) void createClient().storage.from(bucket).remove([target]);
+  };
+
+  useEffect(() => {
+    const form = inputRef.current?.form;
+    const onSubmit = () => {
+      submitted.current = true;
+    };
+    form?.addEventListener("submit", onSubmit);
+    return () => {
+      form?.removeEventListener("submit", onSubmit);
+      // Unmounted without the form being sent: nobody will ever point at this file.
+      if (!submitted.current) discard(pending.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function upload(file: File) {
     setMessage(null);
@@ -59,6 +81,9 @@ export function PdfUpload({ bucket, userId, name, sizeName, label, hint, require
       setMessage("Não foi possível enviar o arquivo. Confira a conexão e tente de novo.");
       return;
     }
+    discard(pending.current);
+    pending.current = target;
+    submitted.current = false;
     setPath(target);
     setSize(file.size);
     setFileName(file.name);
@@ -116,6 +141,8 @@ export function PdfUpload({ bucket, userId, name, sizeName, label, hint, require
               size="icon"
               aria-label="Tirar arquivo"
               onClick={() => {
+                discard(pending.current);
+                pending.current = null;
                 setPath("");
                 setSize(null);
                 setFileName(null);

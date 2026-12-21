@@ -164,6 +164,18 @@ try {
     await expect(page.getByRole("link", { name: "Abrir PDF" })).toBeVisible();
   });
 
+  await step("PDF enviado e abandonado é apagado", async () => {
+    await page.goto(`${base}/materiais/novo?tipo=pdf`, { waitUntil: "networkidle" });
+    await expect(page.getByRole("button", { name: "Escolher PDF" })).toBeVisible();
+    const before = (await admin.storage.from("materials").list(userId)).data?.length ?? 0;
+    await page.locator('input[type="file"]').setInputFiles(pdfPath);
+    await expect(page.getByText(/smoke-.*\.pdf/)).toBeVisible();
+    await expect.poll(async () => (await admin.storage.from("materials").list(userId)).data?.length ?? 0).toBe(before + 1);
+    await page.getByRole("link", { name: "Cancelar" }).click();
+    await page.waitForURL(/\/materiais$/);
+    await expect.poll(async () => (await admin.storage.from("materials").list(userId)).data?.length ?? 0).toBe(before);
+  });
+
   await step("biblioteca lista e filtra", async () => {
     await page.goto(`${base}/materiais?tipo=pdf`);
     await expect(page.getByText("1 material")).toBeVisible();

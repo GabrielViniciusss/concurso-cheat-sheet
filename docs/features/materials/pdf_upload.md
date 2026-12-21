@@ -20,4 +20,10 @@ de concurso; conferência no servidor em [src/lib/storage.ts](../../../src/lib/s
 
 - Policies do Storage: só se envia para a própria pasta; o bucket só aceita `application/pdf` até 50 MB (limite do
   plano gratuito por arquivo).
+- **Arquivo enviado e não salvo é apagado.** No navegador, na hora: ao tirar o arquivo, trocar por outro ou sair do
+  formulário sem enviá-lo (o componente marca o envio pelo evento `submit` do formulário e apaga no desmonte). O que
+  escapa (aba fechada, envio que falhou e foi abandonado) sai na limpeza diária `/api/cron/limpar-uploads`: a função
+  `orphan_uploads()` (só `service_role`, migration `20261222000000_orphan_uploads.sql`) lista PDFs com mais de 24 h
+  sem material ou concurso apontando, e a rota os remove pela API do Storage
+  ([src/lib/storage-cleanup.ts](../../../src/lib/storage-cleanup.ts)).
 - Contas excluídas levam os arquivos junto ([../account/delete_account.md](../account/delete_account.md)).

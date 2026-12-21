@@ -234,6 +234,11 @@ isOneToOne: false
 "is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"orphan_uploads":
+{ Args: { "max_rows"?: number,"min_age"?: string }; Returns: {
+              "bucket_id": string,"name": string
+            }[]
+                           },
 "role_exam":
 { Args: { "target": string }; Returns: string
                            },

@@ -28,13 +28,13 @@ describe("safeNextPath", () => {
 
 describe("route access", () => {
   it("treats auth pages and email links as public", () => {
-    for (const path of ["/", "/entrar", "/cadastrar", "/recuperar-senha", "/auth/confirm"]) {
+    for (const path of ["/", "/entrar", "/cadastrar", "/recuperar-senha", "/auth/confirm", "/api/cron/limpar-uploads"]) {
       expect(isPublicPath(path)).toBe(true);
     }
   });
 
   it("protects everything else, including password reset", () => {
-    for (const path of ["/inicio", "/conta", "/redefinir-senha", "/entrar-falso", "/concursos/1"]) {
+    for (const path of ["/inicio", "/conta", "/redefinir-senha", "/entrar-falso", "/concursos/1", "/api/outra"]) {
       expect(isPublicPath(path)).toBe(false);
     }
   });

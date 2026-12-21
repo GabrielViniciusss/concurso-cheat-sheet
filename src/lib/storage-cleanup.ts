@@ -1,0 +1,23 @@
+import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/lib/supabase/database.types";
+
+// Removes PDFs that were uploaded from a form that was never saved (nothing references them)
+// and are older than a day, so a form being filled right now is never touched.
+export async function removeOrphanUploads(admin: SupabaseClient<Database>): Promise<{ removed: number }> {
+  const { data, error } = await admin.rpc("orphan_uploads", { min_age: "24 hours", max_rows: 1000 });
+  if (error) throw error;
+
+  const byBucket = new Map<string, string[]>();
+  for (const row of data ?? []) byBucket.set(row.bucket_id, [...(byBucket.get(row.bucket_id) ?? []), row.name]);
+
+  let removed = 0;
+  for (const [bucket, names] of byBucket) {
+    for (let i = 0; i < names.length; i += 100) {
+      const { data: gone, error: removeError } = await admin.storage.from(bucket).remove(names.slice(i, i + 100));
+      if (removeError) throw removeError;
+      removed += gone?.length ?? 0;
+    }
+  }
+  return { removed };
+}

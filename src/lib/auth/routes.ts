@@ -3,7 +3,8 @@ export const SIGN_IN_PATH = "/entrar";
 
 // Pages anyone can open. Everything else requires a session.
 const PUBLIC_PATHS = ["/", "/entrar", "/cadastrar", "/recuperar-senha"];
-const PUBLIC_PREFIXES = ["/auth/"];
+// /api/cron/ checks its own secret (CRON_SECRET) instead of a session.
+const PUBLIC_PREFIXES = ["/auth/", "/api/cron/"];
 
 // Signed-in users skip these and land on the home screen.
 const GUEST_ONLY_PATHS = ["/", "/entrar", "/cadastrar"];
