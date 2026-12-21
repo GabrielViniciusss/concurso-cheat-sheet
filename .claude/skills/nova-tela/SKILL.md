@@ -1,0 +1,72 @@
+---
+name: nova-tela
+description: Padrão para criar uma tela (rota) nova no app deste projeto — página logada com Suspense, estados vazio/carregando/erro, navegação no celular e no computador, texto em pt-BR e Server Actions. Use ao criar ou reestruturar uma página.
+---
+
+# Nova tela
+
+## Estrutura da rota
+
+Telas logadas ficam em `src/app/(app)/<rota>/`. Com Cache Components, a página não pode ler sessão fora de
+`<Suspense>`:
+
+```tsx
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { requireUser } from "@/lib/auth/session";
+import { PageHeader } from "@/components/page-header";
+
+export const metadata: Metadata = { title: "Materiais" };
+
+export default function Page() {
+  return (
+    <div className="mx-auto max-w-page">          {/* max-w-reading para texto longo */}
+      <PageHeader title="Materiais" description="…" />
+      <Suspense fallback={<Skeleton… />}>
+        <Content />
+      </Suspense>
+    </div>
+  );
+}
+
+async function Content() {
+  const user = await requireUser();
+  // dados via createClient() de @/lib/supabase/server (RLS faz o resto)
+}
+```
+
+- Parâmetros de rota e `searchParams` também só dentro do `<Suspense>` (leia `params` no filho async ou use
+  `useSearchParams` num client component dentro do boundary).
+- `new Date()` em Server Component: depois de `await io()` (já coberto se veio depois de `requireUser()`).
+- Rota pública nova: inclua em `PUBLIC_PATHS` de `src/lib/auth/routes.ts` e no teste `routes.test.ts`.
+
+## Estados obrigatórios
+
+- **Carregando:** `fallback` com `Skeleton` no formato do conteúdo.
+- **Vazio:** `EmptyState` (`src/components/empty-state.tsx`) dizendo o que falta e com a ação principal.
+- **Erro:** `error.tsx` já cobre o app; para erro esperado (ex.: sem permissão), mostre mensagem própria ou
+  `notFound()`.
+
+## Navegação
+
+- Seção de primeiro nível: entrada em `MAIN_NAV` (`src/components/app-shell/nav-items.ts`) — aparece no menu lateral
+  e na barra inferior. A barra inferior comporta no máximo 5 itens.
+- Dentro de um concurso (a partir da etapa 2): barra inferior **Hoje, Materiais, Questões, Chat, Mais**; no
+  computador, menu lateral com todas as seções (ver docs/prompt.md §7).
+- No computador, aproveite a largura (lista + detalhe, material ao lado do chat), não estique a tela do celular.
+
+## Formulários
+
+Server Action em `actions.ts` ao lado da página (`"use server"`), começando por `requireUser()`, validando com zod e
+devolvendo `FormState`. No cliente, `useActionState` + `Field`, `FormMessage` e `SubmitButton` de
+`src/components/forms.tsx`. Mensagens de erro em português, acionáveis.
+
+## Texto e visual
+
+- Português do Brasil, direto, sem jargão técnico. Uma ação principal por tela.
+- Só tokens do tema (`bg-card`, `text-muted-foreground`, `bg-highlight`, `text-primary`…), nunca cor literal.
+- Ícones `lucide-react` com `aria-hidden` quando decorativos; botões só com ícone levam `aria-label`.
+
+## Conferir
+
+Rode a skill `conferir-telas` com a rota nova antes de dizer que está pronto.

@@ -1,0 +1,42 @@
+---
+name: fechar-etapa
+description: Checklist para fechar uma etapa (ou um pedaço de trabalho) deste projeto — testes, build, prints, docs/status.md, README, mensagem de commit sugerida e publicação na Vercel. Use quando o trabalho pedido estiver pronto, antes do resumo final ao usuário.
+---
+
+# Fechar etapa
+
+## 1. Verificar (tudo precisa passar; se algo falhar, diga com a saída)
+
+```bash
+npm run typecheck && npm run lint && npm test && npm run test:integration && npm run build
+```
+
+Depois a skill `conferir-telas` com as rotas que mudaram. Não diga que algo funciona se não foi testado de verdade
+(ex.: integração com IA ou PCI sem chave/rede): diga o que ficou sem teste.
+
+## 2. Documentar
+
+- `docs/status.md`: situação da etapa, o que existe, pendências do dono do projeto, decisões e o porquê.
+- `CLAUDE.md`: só se surgiu regra ou armadilha nova que vale para qualquer tarefa futura.
+- `references.md`: links e limites conferidos (com data).
+- `README.md`: variáveis de ambiente novas (também em `.env.example`), passos de publicação, limites dos planos.
+- Processo novo que vai se repetir: crie ou ajuste uma skill em `.claude/skills/`.
+
+## 3. Commit e publicação
+
+Não faça commit nem push sem o usuário pedir. Sugira a mensagem pronta (inglês, assunto curto no imperativo, corpo
+com o porquê), apontando se deveria virar mais de um commit e o que ficou de fora.
+
+Com o ok do usuário: commit na `main` e push. A Vercel publica sozinha a `main`. Se a etapa trouxe variável de
+ambiente nova, ela precisa estar na Vercel **antes** do push (Settings → Environment Variables), senão o build ou a
+tela quebram. Depois do deploy, abra o link publicado e confira login e a tela nova.
+
+## 4. Resumo para o usuário (em pt-BR)
+
+Link publicado, o que foi feito, como testar (passo a passo curto), o que ficou pendente e a lógica das partes
+importantes — sem listar arquivo por arquivo.
+
+## 5. claude-sync
+
+Se a memória do projeto mudou, commit e push em `~/claude-sync` (a memória deste projeto mora em
+`~/claude-sync/memory-concursos/`).

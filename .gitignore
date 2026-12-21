@@ -1,0 +1,37 @@
+# env files (never commit secrets)
+.env
+.env.*
+!.env.example
+
+# dependencies
+node_modules/
+
+# next.js
+.next/
+out/
+next-env.d.ts
+
+# build / test output
+build/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+
+# vercel
+.vercel/
+
+# supabase local
+supabase/.temp/
+supabase/.branches/
+
+# misc
+.DS_Store
+*.pem
+npm-debug.log*
+
+# screenshots from scripts/screenshots.mjs
+.screenshots/
+
+# local Claude Code permissions (per machine)
+.claude/settings.local.json
