@@ -9,7 +9,7 @@ edital, materiais, cronograma, questões, simulados e discursiva, com uma IA que
   [docs/README.md](docs/README.md). A documentação é organizada para agentes:
   - [docs/spec/](docs/spec/) — especificação do produto (fonte da verdade) e modelagem de dados;
   - [docs/features/](docs/features/) — o que está construído: uma pasta por área (`auth/`, `account/`…), com um README da área e uma página por fluxo;
-  - [docs/setup/](docs/setup/) — Supabase, Vercel, Anthropic e ambiente local;
+  - [docs/setup/](docs/setup/) — Supabase, Vercel, Anthropic, Gemini e ambiente local;
   - [docs/decisions/](docs/decisions/) — decisões com o porquê; não desfaça uma sem ler;
   - [docs/references.md](docs/references.md) — links externos e limites dos planos.
 - **Processos repetidos têm skill** em [.claude/skills/](.claude/skills/): `nova-migration`, `nova-tela`,
@@ -77,11 +77,15 @@ edital, materiais, cronograma, questões, simulados e discursiva, com uma IA que
 
 ## IA (etapa 5 em diante)
 
-- API da Anthropic só no servidor; chave e modelos em variáveis de ambiente ([docs/setup/anthropic.md](docs/setup/anthropic.md)).
-- **Tarefas pesadas** (ler edital, montar cronograma, gerar material/artefato, corrigir discursiva):
+- **Provisório:** sem chave do Claude, a IA roda no **Gemini** só para testes ([0008](docs/decisions/0008-gemini-provisorio.md),
+  [docs/setup/gemini.md](docs/setup/gemini.md)). O destino é o Claude: toda chamada passa por `src/lib/ai/` com o
+  provedor em `AI_PROVIDER` e os modelos em `AI_MODEL_HEAVY`/`AI_MODEL_LIGHT`; nada fora desse módulo conhece o
+  provedor. Nome de modelo do Gemini só da documentação do Google, nunca de memória.
+- IA só no servidor; chave e modelos em variáveis de ambiente ([docs/setup/anthropic.md](docs/setup/anthropic.md)).
+- **Com o Claude** (destino final) — **tarefas pesadas** (ler edital, montar cronograma, gerar material/artefato, corrigir discursiva):
   `claude-opus-5-5` com esforço `high`. **Tarefas leves** (classificar questão, chat, dicas): `claude-sonnet-5-5`
   com esforço `high`. Decisão do dono ([0004](docs/decisions/0004-modelos-de-ia.md)); não troque sem perguntar.
-- Antes de escrever código de IA, carregue a skill `claude-api` (formato atual da API muda rápido).
+- Antes de escrever o adaptador da Anthropic, carregue a skill `claude-api` (formato atual da API muda rápido).
 - Tarefa longa = etapas com progresso salvo no banco. Cota mensal por usuário e teto global em variáveis de ambiente;
   ao estourar, só a IA para.
 

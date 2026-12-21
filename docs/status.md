@@ -9,7 +9,7 @@ agente começa por aqui.
 | 2. Concurso na mão e biblioteca de materiais (leitor e editor) | **feita** e publicada |
 | 3. Cronograma manual e tela "Hoje" | **feita** e publicada |
 | 4. Banco de questões, envio de prova em PDF, listas, marcações, caderno de erros | **próxima** |
-| 5. IA: edital, chat, propostas, cronograma conversado, materiais, classificação, perfil da banca, inéditas, dúvidas | não começada; depende da chave ([setup/anthropic.md](setup/anthropic.md)) |
+| 5. IA: edital, chat, propostas, cronograma conversado, materiais, classificação, perfil da banca, inéditas, dúvidas | não começada; depende da chave (provisório: Gemini, [setup/gemini.md](setup/gemini.md)) |
 | 6. Simulados e discursiva | não começada |
 | 7. Radar (PCI) e busca automática de provas | não começada |
 | 8. Fórum, desempenho, compartilhamento, avisos | não começada |
@@ -18,7 +18,9 @@ Construído até agora: [features/](features/README.md). Publicado em https://co
 
 ## Pendências do dono do projeto
 
-- [ ] Chave da API do Claude ([setup/anthropic.md](setup/anthropic.md)).
+- [ ] Chave da API do Gemini para testar a etapa 5 ([setup/gemini.md](setup/gemini.md)); ligar o faturamento antes de
+  amigos usarem.
+- [ ] Chave da API do Claude, destino final da IA ([setup/anthropic.md](setup/anthropic.md)).
 - [ ] Ranking do banco de questões: definir critérios, escopo e privacidade (antes da parte da etapa 4 que o usa).
 
 Feito em 2026-12-21: Auth do Supabase em produção (URLs e modelos de e-mail via `scripts/supabase-auth.mjs`), conta
@@ -31,6 +33,9 @@ Pedidos feitos durante o trabalho que complementam a [spec](spec/prompt.md). Val
 - **Cronograma só por conteúdo** (2026-12-22): nada de plano por horas; pessoas levam tempos diferentes para o mesmo
   conteúdo. A conversa da IA (etapa 5) não pergunta "conteúdo ou horas"
   ([decisions/0007](decisions/0007-cronograma-por-conteudo-e-sem-ia.md)).
+- **IA provisória no Gemini** (2026-12-22): até haver chave do Claude, a etapa 5 usa o Gemini só para testes, atrás
+  de uma camada de provedor; o objetivo final é o Claude ([decisions/0008](decisions/0008-gemini-provisorio.md)).
+
 - **Etapa 4 — classificação manual das questões** (2026-12-21): na tela de conferência da prova, selecionar várias
   questões de uma vez e definir matéria, assunto e dificuldade em lote. Na etapa 5 a IA só automatiza essa mesma
   classificação (preenche como sugestão; o fluxo manual continua existindo).

@@ -2,7 +2,8 @@
 
 ## Situação
 
-Sem chave ainda (2026-12-21). O site funciona sem IA; a IA entra na etapa 5.
+Sem chave ainda (2026-12-22). Enquanto isso, a IA da etapa 5 usa o Gemini para testes
+([gemini.md](gemini.md), [decisão 0008](../decisions/0008-gemini-provisorio.md)). O Claude continua sendo o destino final.
 
 Caminho escolhido: créditos mensais de API de um plano Claude **Team** (até US$ 500/mês somados por assento). Quem
 liga os créditos a uma organização do Console é o Primary Owner/Owner do Team, e a ligação é permanente. O dono do

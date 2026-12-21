@@ -32,11 +32,14 @@ npm run dev                  # http://localhost:3100
 | `NEXT_PUBLIC_SITE_URL` | endereço público do site | sim (domínio da Vercel) |
 | `SUPABASE_DB_PASSWORD` | senha do banco, definida ao criar o projeto | não (só migrations e testes) |
 | `SUPABASE_DB_POOLER_HOST` | Supabase → Connect → Session pooler | não |
-| `ANTHROPIC_API_KEY` | Console da Anthropic → API Keys (etapa 5) | sim, quando existir |
+| `AI_PROVIDER` | `gemini` (provisório, ver `docs/setup/gemini.md`) ou `anthropic` | sim, na etapa 5 |
+| `GEMINI_API_KEY` | Google AI Studio → Get API key (provisório, etapa 5) | sim, quando existir |
+| `AI_MODEL_HEAVY` / `AI_MODEL_LIGHT` | modelos de tarefas pesadas e leves (`docs/setup/gemini.md`) | sim, na etapa 5 |
+| `ANTHROPIC_API_KEY` | Console da Anthropic → API Keys (destino final da IA) | quando existir |
 | `CRON_SECRET` | valor aleatório (`openssl rand -hex 32`), protege as tarefas agendadas | só na Vercel |
 | `SUPABASE_ACCESS_TOKEN` | token pessoal do Supabase, para `scripts/supabase-auth.mjs` | nunca |
 
-`.env.local` nunca vai para o git. Sem `ANTHROPIC_API_KEY`, o site funciona sem IA.
+`.env.local` nunca vai para o git. Sem chave de IA, o site funciona sem IA.
 
 ## Banco de dados
 
