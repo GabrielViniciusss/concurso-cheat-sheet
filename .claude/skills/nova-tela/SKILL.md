@@ -70,3 +70,8 @@ devolvendo `FormState`. No cliente, `useActionState` + `Field`, `FormMessage` e 
 ## Conferir
 
 Rode a skill `conferir-telas` com a rota nova antes de dizer que está pronto.
+
+## Documentar
+
+No mesmo trabalho, crie ou atualize `docs/features/<funcionalidade>.md` (rota, fluxo, dados, regras, testes) e a
+linha no `docs/features/README.md`. Mexeu numa tela que já existe? A página dela muda junto.

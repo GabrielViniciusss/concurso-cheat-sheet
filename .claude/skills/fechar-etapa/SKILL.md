@@ -16,6 +16,10 @@ Depois a skill `conferir-telas` com as rotas que mudaram. Não diga que algo fun
 
 ## 2. Documentar
 
+Regra do CLAUDE.md: mudança sem doc não está pronta. Passe por `git status` arquivo a arquivo e pergunte, para cada
+um, "o próximo agente precisa saber disso?". Rota, fluxo, regra, tabela, script, variável, config de serviço e comando
+novos ou alterados sempre precisam. Confira também que nenhuma doc ficou dizendo o contrário do código.
+
 - `docs/status.md`: situação da etapa, pendências do dono do projeto, próximo passo.
 - `docs/features/<funcionalidade>.md` (formato no índice da pasta) e a linha no `docs/features/README.md`.
 - `docs/setup/<serviço>.md`: qualquer configuração feita em Supabase, Vercel, Anthropic ou no ambiente.

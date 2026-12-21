@@ -99,13 +99,24 @@ edital, materiais, cronograma, questões, simulados e discursiva, com uma IA que
 | `npm run db:push` | aplica migrations (o agente usa o script com `--yes`, ver skill) |
 | `npm run db:types` | regenera [src/lib/supabase/database.types.ts](src/lib/supabase/database.types.ts) |
 | `npm run admin:grant -- email` | torna uma conta administradora |
+| `node scripts/supabase-auth.mjs [--apply]` | URLs e modelos de e-mail do Auth como código (nunca edite pelo painel) |
 | `node scripts/screenshots.mjs --dark` | prints em 390 px e 1280 px, claro e escuro (skill `conferir-telas`) |
 
-## Documentação
+## Documentação (obrigatória)
 
-Ao fechar trabalho, mantenha `docs/` em dia (skill `fechar-etapa`): funcionalidade → `docs/features/`, configuração →
-`docs/setup/`, escolha questionável → `docs/decisions/`, andamento → `docs/status.md`. O repositório é **público**:
-nada de segredo, e-mail pessoal ou dado de terceiros nos arquivos.
+Este repositório é agent-first: o próximo agente só sabe o que está em `docs/`, neste arquivo e nas skills. **Toda
+mudança em algo que já existe e todo fluxo novo, de implementação ou de infra, sai com a documentação atualizada no
+mesmo trabalho**, não "depois". Vale para tela, regra, action, tabela, policy, script, variável de ambiente, config
+de Supabase/Vercel/Anthropic feita pelo painel, pela API ou pela CLI, e para comando novo.
+
+- Funcionalidade (rotas, fluxos, dados, regras, testes) → `docs/features/<funcionalidade>.md`.
+- Configuração de serviço, variável, script, comando → `docs/setup/` (e a tabela de comandos abaixo, se for comando).
+- Escolha que alguém poderia questionar → `docs/decisions/NNNN-*.md`, com as alternativas descartadas.
+- Andamento e pendências → `docs/status.md`; processo que vai se repetir → skill em `.claude/skills/`.
+- Doc que ficou errada é bug: corrija ao encontrar, mesmo fora da tarefa.
+
+Trabalho sem a doc correspondente não está pronto (skill `fechar-etapa` confere). O repositório é **público**: nada de
+segredo, e-mail pessoal ou dado de terceiros nos arquivos.
 
 ## Git
 
