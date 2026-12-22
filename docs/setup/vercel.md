@@ -13,6 +13,11 @@
 `NEXT_PUBLIC_SITE_URL` (= domínio), `CRON_SECRET` (sensível, só produção; gerado aleatório, não existe no
 `.env.local`). Variável nova precisa entrar aqui **antes** do push que a usa.
 
+Radar (etapa 7), quando houver: `INLABS_EMAIL` e `INLABS_PASSWORD` (sensíveis, conta do Diário Oficial,
+[inlabs.md](inlabs.md)); `PCI_AUTHORIZED=on` só depois da autorização por escrito da PCI
+([decisão 0011](../decisions/0011-radar-pci-depende-de-autorizacao.md)); `AI_WEB_SEARCH=on` só com IA paga que busca
+na web.
+
 Para cadastrar a partir do `.env.local` sem expor o valor, rode a CLI com `--value` lendo do arquivo dentro de um
 script (nunca digite o valor na linha de comando visível):
 
@@ -25,13 +30,16 @@ Variáveis `NEXT_PUBLIC_*` entram no bundle no build: mudou, precisa de novo dep
 
 ## Tarefas agendadas (Vercel Cron)
 
-Definidas em [vercel.json](../../vercel.json); no plano Hobby rodam no máximo uma vez por dia (o horário exato varia
-dentro da hora). A Vercel chama a rota com `Authorization: Bearer $CRON_SECRET`; a rota recusa (401) sem o segredo.
+Definidas em [vercel.json](../../vercel.json). No plano Hobby (conferido na documentação da Vercel em 2026-12-22):
+até 100 por projeto, no máximo uma vez por dia (expressão mais frequente falha no deploy) e o horário exato varia
+dentro da hora marcada (UTC): `0 14 * * *` roda entre 14:00 e 14:59. A Vercel chama os Cron Jobs de recurso legado,
+a ser migrado para "Schedules". A Vercel chama a rota com `Authorization: Bearer $CRON_SECRET`; a rota recusa (401) sem o segredo.
 Rotas de cron ficam em `src/app/api/cron/` (prefixo público no proxy, autenticação pelo segredo).
 
 | Rota | Quando (UTC) | O que faz |
 |---|---|---|
 | `/api/cron/limpar-uploads` | 07:00 | apaga PDFs com mais de 24 h que nenhum material ou concurso usa ([pdf_upload](../features/materials/pdf_upload.md)) |
+| `/api/cron/radar` | 14:00 (11h em Brasília, depois de o DOU sair às 10h) | sincroniza as fontes do Radar: catálogo, Diário Oficial, PCI ([sync](../features/radar/sync.md)); `maxDuration` 300 s |
 
 Para rodar na mão: Vercel → projeto → Settings → Cron Jobs → "Run". Para trocar o segredo, gere outro direto no
 comando, sem exibir: `openssl rand -hex 32 | tr -d '\n' | npx vercel env add CRON_SECRET production --sensitive --force`.

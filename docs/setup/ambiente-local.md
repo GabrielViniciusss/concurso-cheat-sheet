@@ -26,6 +26,9 @@ por outro projeto nesta máquina; não mate processos que você não iniciou.
 | `GEMINI_API_KEY` | IA provisória (etapa 5) | ver [gemini.md](gemini.md) | sim, sensível |
 | `AI_USER_MONTHLY_TOKENS`, `AI_GLOBAL_MONTHLY_TOKENS` | cota de IA (opcional; padrão 2 e 20 milhões de tokens/mês) | — | não |
 | `ANTHROPIC_API_KEY` | IA, destino final | ver [anthropic.md](anthropic.md) | sim, sensível |
+| `INLABS_EMAIL`, `INLABS_PASSWORD` | fonte Diário Oficial do Radar; sem elas, desligada | conta gratuita em https://inlabs.in.gov.br ([inlabs.md](inlabs.md)) | sim, sensíveis |
+| `PCI_AUTHORIZED` | `on` liga a PCI (Radar e busca de provas); só com autorização por escrito ([decisão 0011](../decisions/0011-radar-pci-depende-de-autorizacao.md)) | — | só quando autorizado |
+| `AI_WEB_SEARCH` | `on` liga a busca na web da IA (Radar, busca de provas); precisa de plano pago | — | só com plano pago |
 | `CRON_SECRET` | autentica as tarefas agendadas ([vercel.md](vercel.md#tarefas-agendadas-vercel-cron)) | gerado aleatório direto na Vercel | só lá, sensível |
 | `VERCEL_OIDC_TOKEN` | escrito pela CLI da Vercel ao ligar o projeto; o app não usa | automático | não |
 

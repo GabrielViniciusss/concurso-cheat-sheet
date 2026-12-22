@@ -16,5 +16,6 @@ catálogo passa pelo admin" desde já.
 outro formato); catálogo aberto a edição de todos (contraria a spec).
 
 **Consequências.** Ao excluir a conta, concursos privados criados pela pessoa saem junto (`deletePrivateExams`); os
-públicos ficam, com `created_by` nulo. Falta, para etapas futuras, a tela de admin para publicar e o fluxo de
-sugestão de correção.
+públicos ficam, com `created_by` nulo. Na etapa 7 entrou o pedido para o catálogo (quem criou sugere, o admin aprova
+em `/radar/pedidos`: [../features/radar/catalog_requests.md](../features/radar/catalog_requests.md)); falta o fluxo de
+sugestão de correção de um concurso já público.

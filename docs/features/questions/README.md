@@ -17,6 +17,7 @@ Três origens de questão, sempre identificadas na tela:
 |---|---|
 | Extração de prova e gabarito em PDF (por código) | [extraction.md](extraction.md) |
 | Enviar prova, conferir, classificar em lote e publicar | [upload_and_review.md](upload_and_review.md) |
+| Provas anteriores do concurso: procurar na web, importar PDF público, pedido de ajuda; ponto de encaixe da busca diária | [prior_search.md](prior_search.md) |
 | Classificar a prova com IA (sugestão; divergência do gabarito) | [ai_classification.md](ai_classification.md) |
 | Banco com filtros, aba do concurso, filtros salvos | [bank.md](bank.md) |
 | Resolver, marcar, anotar, reportar; questões próprias | [solving.md](solving.md) |
@@ -35,14 +36,16 @@ Três origens de questão, sempre identificadas na tela:
 | `/questoes/listas`, `/questoes/listas/[id]` | listas |
 | `/questoes/erros` | caderno de erros |
 | `/questoes/duvidas` | minhas dúvidas (respostas da IA salvas), com busca e filtro por matéria |
-| `/questoes/provas`, `/questoes/provas/nova`, `/questoes/provas/[id]` | provas anteriores, envio, conferência |
+| `/questoes/provas`, `/questoes/provas/nova`, `/questoes/provas/[id]` | provas anteriores, envio (aceita dados e PDFs já baixados pela URL), conferência |
 | `/questoes/ranking` | ranking |
 | `/questoes/bancas/[id]` | perfil da banca (`?cargo=`, `?concurso=`) |
-| `/concursos/[id]/questoes` | aba do concurso (matérias do edital, banca do concurso; "Perfil da banca"; "Gerar questões inéditas") |
+| `/concursos/[id]/questoes` | aba do concurso (matérias do edital, banca do concurso; "Perfil da banca"; "Gerar questões inéditas"; "Provas anteriores") |
+| `/concursos/[id]/questoes/provas` | provas da banca no banco, procurar na web, importar PDF público, pedido de ajuda ([prior_search.md](prior_search.md)) |
 
 Código: `src/lib/questions/` (`model.ts` puro: rótulos, filtros, Markdown escapado, contagem; `queries.ts`;
 `import.ts` grava a extração; `schemas.ts`; `profile.ts` e `profile-queries.ts` o perfil da banca; `ineditas.ts`,
-`inedita-prompts.ts` e `similarity.ts` as inéditas), `src/components/questions/`, `src/app/(app)/questoes/`.
+`inedita-prompts.ts` e `similarity.ts` as inéditas), `src/lib/prior-search/` (busca, download e pedido de ajuda das
+provas anteriores), `src/components/questions/`, `src/app/(app)/questoes/`.
 
 ## Dados
 
@@ -134,11 +137,15 @@ Questões, Mais e Início (Cronograma foi para "Mais"). Ver [../ui/navigation.md
   [doubts.md](doubts.md).
 - `src/lib/questions/ai-classify.test.ts` e `tests/integration/ai-classify.test.ts`: classificação com IA, ver
   [ai_classification.md](ai_classification.md).
+- `src/lib/prior-search/*.test.ts`: `robots.txt`, guarda contra endereço privado, PDF e limite de tamanho, termos
+  da busca diária; ver [prior_search.md](prior_search.md).
 - `scripts/smoke.mjs`: questão própria, caderno de erros, aba do concurso com lista no cronograma, envio e
   conferência de prova real, ranking.
 - Extração: ver [extraction.md](extraction.md).
 
 ## Limitações
 
+- Busca de provas na web não testada ao vivo (plano gratuito do Gemini sem busca); busca diária só com a PCI
+  autorizada e ainda sem cron; avisos na etapa 8. Ver [prior_search.md](prior_search.md).
 - OCR de PDF digitalizado, revisão das questões propostas ao banco e das denúncias (etapa 8) ainda não existem.
 - Simulado a partir do filtro, na etapa 6. Publicar uma dúvida salva no fórum, na etapa 8.

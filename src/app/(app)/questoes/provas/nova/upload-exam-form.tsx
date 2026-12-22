@@ -1,25 +1,64 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState, useState, type ComponentProps } from "react";
+import { FileUp, Paperclip } from "lucide-react";
 import { Field, FormMessage, SubmitButton } from "@/components/forms";
 import { PdfUpload } from "@/components/pdf-upload";
 import { Button } from "@/components/ui/button";
 import type { FormState } from "@/lib/auth/schemas";
+import type { UploadPrefill } from "@/lib/prior-search/model";
 import { uploadExam } from "../actions";
 
-export function UploadExamForm({ userId }: { userId: string }) {
+/**
+ * A PDF the server already downloaded into the person's folder (search for prior exams). "Trocar PDF" falls back to
+ * the normal upload; the downloaded file, then unused, goes with the daily cleanup of orphan uploads.
+ */
+function StoredOrUpload({ storedPath, storedName, ...upload }: ComponentProps<typeof PdfUpload> & { storedPath?: string; storedName?: string }) {
+  const [replacing, setReplacing] = useState(false);
+  if (!storedPath || replacing) return <PdfUpload {...upload} />;
+  return (
+    <div className="grid gap-1.5">
+      <p className="text-sm leading-none font-medium">{upload.label}</p>
+      <input type="hidden" name={upload.name} value={storedPath} />
+      <div className="flex min-h-14 flex-wrap items-center gap-3 rounded-lg border border-dashed bg-card px-3 py-2">
+        <p className="flex min-w-0 flex-1 items-center gap-2 text-sm">
+          <Paperclip className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+          <span className="truncate">{storedName || "PDF baixado"}</span>
+          <span className="shrink-0 text-muted-foreground">baixado do link</span>
+        </p>
+        <Button type="button" variant="outline" onClick={() => setReplacing(true)}>
+          <FileUp aria-hidden /> Trocar PDF
+        </Button>
+      </div>
+      {upload.errors?.[0] && (
+        <p className="text-sm text-destructive" role="alert">
+          {upload.errors[0]}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function UploadExamForm({ userId, prefill = {} }: { userId: string; prefill?: UploadPrefill }) {
   const [state, formAction] = useActionState<FormState, FormData>(uploadExam, {});
-  const [bookletName, setBookletName] = useState("");
-  const [answerKeyName, setAnswerKeyName] = useState("");
+  const [bookletName, setBookletName] = useState(prefill.bookletPath ? (prefill.bookletName ?? "") : "");
+  const [answerKeyName, setAnswerKeyName] = useState(prefill.answerKeyPath ? (prefill.answerKeyName ?? "") : "");
   const errors = state.fieldErrors ?? {};
-  const values = state.values ?? {};
+  const values = { ...prefill, ...state.values };
 
   return (
     <form action={formAction} className="grid gap-5 rounded-xl border bg-card p-4 sm:p-6" noValidate>
       <input type="hidden" name="bookletName" value={bookletName} />
       <input type="hidden" name="answerKeyName" value={answerKeyName} />
-      <PdfUpload
+      {prefill.bookletPath && (
+        <p className="rounded-lg bg-muted px-3 py-2 text-sm" role="status">
+          Baixamos o PDF do link que você escolheu. Confira os dados abaixo e envie para extrair as questões.
+        </p>
+      )}
+      <StoredOrUpload
+        storedPath={prefill.bookletPath}
+        storedName={prefill.bookletName}
         bucket="provas"
         userId={userId}
         name="bookletPath"
@@ -29,7 +68,9 @@ export function UploadExamForm({ userId }: { userId: string }) {
         errors={errors.bookletPath}
         onUploaded={(file) => setBookletName(file.name)}
       />
-      <PdfUpload
+      <StoredOrUpload
+        storedPath={prefill.answerKeyPath}
+        storedName={prefill.answerKeyName}
         bucket="provas"
         userId={userId}
         name="answerKeyPath"

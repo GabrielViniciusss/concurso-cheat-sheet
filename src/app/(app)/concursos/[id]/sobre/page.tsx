@@ -10,6 +10,7 @@ import { countdownLabel, daysBetween, formatDate, todayIn } from "@/lib/dates";
 import { signedPdfUrl } from "@/lib/materials/queries";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { CatalogRequestSection } from "@/components/radar/catalog-request-section";
 import { loadExam } from "../exam-header";
 
 export const metadata: Metadata = { title: "Sobre o concurso" };
@@ -137,6 +138,8 @@ async function Overview({ params }: { params: Promise<{ id: string }> }) {
           </ul>
         </Card>
       </div>
+
+      {!exam.isPublic && <CatalogRequestSection userExamId={myExam.id} examId={exam.id} userId={user.id} timezone={user.timezone} />}
     </div>
   );
 }

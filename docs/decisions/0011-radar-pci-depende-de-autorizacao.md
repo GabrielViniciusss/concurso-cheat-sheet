@@ -22,12 +22,25 @@ MCP não devolve link direto de PDF (só a página da prova).
 
 O texto do pedido de autorização fica com o dono (e-mail para contato@pciconcursos.com.br).
 
+**Fontes escolhidas pelo dono (2026-12-22)**, depois de descartada a busca do Google (abaixo):
+
+- **Diário Oficial da União** pelos dados abertos da Imprensa Nacional (INlabs, XML gratuito, exige conta): fonte
+  oficial e de domínio público, mas só concursos federais ([setup/inlabs.md](../setup/inlabs.md));
+- **catálogo do site + usuários**: quem cadastrou um concurso pode sugerir que ele entre no catálogo; o admin aprova;
+- **busca sob demanda**: a IA procura na web na hora e mostra o resultado só a quem pediu, sem guardar
+  (`webSearch` em `src/lib/ai`, ligada por `AI_WEB_SEARCH=on`).
+
 **Alternativas descartadas.**
 
 - *Usar mesmo assim:* contraria os termos; a PCI pode bloquear o acesso e há risco jurídico.
 - *Só links para a busca no site da PCI:* permitido, mas o Radar ficaria sem dados próprios (filtros, prazos, "vou
   fazer esse"); continua possível como complemento.
 - *Raspar as páginas da PCI ou das bancas:* proibido pelos termos e pela própria spec.
+- *Busca do Google pelo Gemini ("grounding with Google Search") para alimentar o Radar:* os termos (versão de
+  23/3/2026) proíbem guardar os resultados para "create a database" e fazer cache; só permitem mostrá-los, sem
+  alteração e com as "Search Suggestions", a quem fez a pergunta. Também não existe no plano gratuito do Gemini 3
+  (sonda de 2026-12-22: 429). Serve só para a busca sob demanda, e só no plano pago.
+- *API de busca do Google (Custom Search JSON API):* fechada para clientes novos e desligada em 1º/1/2027.
 
 **Consequências.** Quando a autorização chegar, basta ligar a fonte (variável) e conferir os limites que a PCI pedir.
 Se ela recusar, a interface aceita outra fonte (outro agregador com API permitida ou cadastro pelos usuários).

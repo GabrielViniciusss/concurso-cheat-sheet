@@ -24,6 +24,10 @@ exclui.
 
 ## Regras e detalhes
 
+- Vindo do Radar ("vou fazer esse" num item que não está no catálogo), `/concursos/novo?radar=<id>` abre o formulário
+  com nome, órgão, banca, link oficial e fim das inscrições do item (cargo, vagas e salário só se o item tem um cargo)
+  e um aviso para conferir ([../radar/radar_page.md](../radar/radar_page.md)). Sem o parâmetro, nada muda.
+
 - Concurso público: o formulário de edição não abre (redireciona para o resumo).
 - Ao excluir a conta, concursos privados criados pela pessoa também saem
   ([../account/delete_account.md](../account/delete_account.md)).

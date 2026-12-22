@@ -13,11 +13,12 @@ import {
   type Tier,
   type ToolCall,
   type ToolSpec,
+  type Grounding,
 } from "./types";
 import { assertQuota, recordUsage } from "./usage";
 
 export { AiError, aiErrorMessage, AI_ERROR_MESSAGES } from "./errors";
-export type { AiTurn, Tier, ToolCall, ToolSpec } from "./types";
+export type { AiTurn, Grounding, Tier, ToolCall, ToolSpec, WebSource } from "./types";
 
 // The Anthropic adapter is written when its key exists (decision 0008): AI_PROVIDER=anthropic until then reads
 // as "not configured", and the site keeps working without AI.
@@ -32,6 +33,25 @@ function provider() {
 
 export function aiAvailable() {
   return provider() !== null;
+}
+
+/** Web search on: provider able to search, and AI_WEB_SEARCH=on (it costs per query). */
+export function webSearchAvailable() {
+  const found = provider();
+  return Boolean(found && found.config.webSearch && found.provider.webSearch);
+}
+
+export type WebSearchResult = { text: string; grounding: Grounding };
+
+/**
+ * One answer grounded on a web search, for the person who asked. With Gemini, the terms forbid storing the
+ * grounded result in a database or changing it: show `text`, the sources and `grounding.suggestionsHtml` as they
+ * are, and keep nothing.
+ */
+export async function webSearch(options: Omit<CallOptions, "tools" | "json" | "onText" | "webSearch">): Promise<WebSearchResult> {
+  if (!webSearchAvailable()) throw new AiError("not_configured");
+  const result = await callAi({ ...options, webSearch: true });
+  return { text: result.text, grounding: result.grounding ?? { sources: [], queries: [], suggestionsHtml: null } };
 }
 
 export function aiProviderName() {
@@ -50,6 +70,7 @@ export type CallOptions = {
   // Time left for the whole call, retries and fallback included; stays below the route's maxDuration.
   budgetMs?: number;
   onText?: (delta: string) => void;
+  webSearch?: boolean;
 };
 
 export type CallResult = ProviderResult & { model: string; provider: string };
@@ -86,6 +107,7 @@ export async function callAi(options: CallOptions): Promise<CallResult> {
           maxOutputTokens: options.maxOutputTokens ?? 8_192,
           effort: options.effort ?? (options.tier === "heavy" ? "medium" : "low"),
           signal: controller.signal,
+          webSearch: options.webSearch,
         } as const;
         const onText = options.onText;
         const result =
@@ -95,7 +117,9 @@ export async function callAi(options: CallOptions): Promise<CallResult> {
                 onText(delta);
               })
             : await p.generate(request);
-        await recordUsage(options.userId, result.usage);
+        // A web search is billed per query: each one weighs on the quota like a long answer.
+        const searchTokens = (result.grounding?.queries.length ?? 0) * config.webSearchQueryTokens;
+        await recordUsage(options.userId, { input: result.usage.input + searchTokens, output: result.usage.output });
         if (result.finish === "blocked") throw new AiError("blocked");
         return { ...result, model, provider: p.name };
       } catch (error) {

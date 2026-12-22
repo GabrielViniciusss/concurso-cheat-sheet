@@ -435,6 +435,30 @@ try {
     await shot("discursiva-enviada");
   });
 
+  // Stage 7 ---------------------------------------------------------------------------
+  await step("radar abre com filtros e fontes", async () => {
+    await page.goto(`${base}/radar`);
+    await expect(page.locator("#radar-results")).toBeVisible();
+    await expect(page.getByLabel("Fontes do Radar").getByText("Catálogo do site")).toBeVisible();
+    await shot("radar");
+  });
+
+  await step("sugerir o concurso para o catálogo e retirar", async () => {
+    await page.goto(`${examUrl}/sobre`, { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: "Sugerir para o catálogo" }).click();
+    await expect(page.getByText("Pedido enviado")).toBeVisible();
+    await page.getByRole("button", { name: "Retirar o pedido" }).click();
+    await expect(page.getByRole("button", { name: "Sugerir para o catálogo" })).toBeVisible();
+  });
+
+  await step("provas anteriores: pedido de ajuda abre o envio preenchido", async () => {
+    await page.goto(`${examUrl}/questoes/provas`);
+    await expect(page.getByRole("heading", { name: "Provas anteriores" })).toBeVisible();
+    await shot("provas-anteriores");
+    await page.getByRole("link", { name: "Enviar os arquivos" }).first().click();
+    await page.waitForURL(/\/questoes\/provas\/nova\?.*banca/);
+  });
+
   await step("início mostra o concurso com contagem e o resumo do “Hoje”", async () => {
     await page.goto(`${base}/inicio`);
     await expect(page.getByRole("link", { name: "TRT Teste 2027" })).toBeVisible();

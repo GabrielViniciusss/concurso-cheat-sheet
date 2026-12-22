@@ -18,5 +18,8 @@ export function aiConfig() {
     // Tokens in + out per person and month, and for the whole site.
     userMonthlyTokens: positiveInt(process.env.AI_USER_MONTHLY_TOKENS, DEFAULT_USER_TOKENS),
     globalMonthlyTokens: positiveInt(process.env.AI_GLOBAL_MONTHLY_TOKENS, DEFAULT_GLOBAL_TOKENS),
+    // Web search is billed per query by the provider: off unless asked for, and each query weighs on the quota.
+    webSearch: (process.env.AI_WEB_SEARCH ?? "").trim().toLowerCase() === "on",
+    webSearchQueryTokens: positiveInt(process.env.AI_WEB_SEARCH_QUERY_TOKENS, 25_000),
   };
 }

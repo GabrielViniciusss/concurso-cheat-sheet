@@ -15,8 +15,13 @@ type Part = {
   functionResponse?: unknown;
 };
 type Content = { role: "user" | "model"; parts: Part[] };
+type GroundingMetadata = {
+  webSearchQueries?: string[];
+  groundingChunks?: { web?: { uri?: string; title?: string } }[];
+  searchEntryPoint?: { renderedContent?: string };
+};
 type Response = {
-  candidates?: { content?: Content; finishReason?: string }[];
+  candidates?: { content?: Content; finishReason?: string; groundingMetadata?: GroundingMetadata }[];
   promptFeedback?: { blockReason?: string };
   usageMetadata?: {
     promptTokenCount?: number;
@@ -50,7 +55,11 @@ function body(request: ProviderRequest) {
   return {
     ...(request.system ? { systemInstruction: { parts: [{ text: request.system }] } } : {}),
     contents: contents(request.turns),
-    ...(request.tools?.length
+    // Grounding with Google Search (docs read 2026-12-22): the built-in tool, alone; its terms forbid keeping the
+    // grounded results in a database and ask that the Search Suggestions be shown with them.
+    ...(request.webSearch
+      ? { tools: [{ google_search: {} }] }
+      : request.tools?.length
       ? {
           tools: [
             {
@@ -78,6 +87,15 @@ function finishOf(response: Response): Finish {
   if (!reason || reason === "STOP") return "stop";
   if (reason === "MAX_TOKENS") return "length";
   return BLOCKED.has(reason) ? "blocked" : "other";
+}
+
+function groundingOf(response: Response) {
+  const meta = response.candidates?.[0]?.groundingMetadata;
+  if (!meta) return undefined;
+  const sources = (meta.groundingChunks ?? [])
+    .map((chunk) => ({ title: chunk.web?.title ?? "", url: chunk.web?.uri ?? "" }))
+    .filter((s) => /^https?:\/\//.test(s.url));
+  return { sources, queries: meta.webSearchQueries ?? [], suggestionsHtml: meta.searchEntryPoint?.renderedContent ?? null };
 }
 
 function usageOf(response: Response) {
@@ -128,6 +146,8 @@ async function post(url: string, request: ProviderRequest) {
 export const gemini: Provider = {
   name: "gemini",
 
+  webSearch: true,
+
   configured() {
     return Boolean(process.env.GEMINI_API_KEY);
   },
@@ -136,7 +156,7 @@ export const gemini: Provider = {
     const res = await post(`${BASE}/${encodeURIComponent(request.model)}:generateContent`, request);
     const json = (await res.json()) as Response;
     const content = json.candidates?.[0]?.content ?? { role: "model", parts: [] };
-    return { ...collect(content.parts ?? []), raw: content, usage: usageOf(json), finish: finishOf(json) };
+    return { ...collect(content.parts ?? []), raw: content, usage: usageOf(json), finish: finishOf(json), grounding: groundingOf(json) };
   },
 
   async stream(request, onText): Promise<ProviderResult> {

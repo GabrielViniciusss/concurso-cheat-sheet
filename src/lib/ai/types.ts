@@ -24,7 +24,14 @@ export type ProviderRequest = {
   maxOutputTokens: number;
   effort: Effort;
   signal: AbortSignal;
+  /** The provider's own web search (only with a provider whose `webSearch` is true). */
+  webSearch?: boolean;
 };
+
+export type WebSource = { title: string; url: string };
+
+/** What a web search grounded the answer on. `suggestionsHtml` is the provider's widget that must be shown with it. */
+export type Grounding = { sources: WebSource[]; queries: string[]; suggestionsHtml: string | null };
 
 export type Finish = "stop" | "length" | "blocked" | "other";
 
@@ -34,11 +41,14 @@ export type ProviderResult = {
   raw: unknown;
   usage: { input: number; output: number };
   finish: Finish;
+  grounding?: Grounding;
 };
 
 export type Provider = {
   name: string;
   configured(): boolean;
+  /** Can search the web inside a call (request.webSearch). */
+  webSearch?: boolean;
   generate(request: ProviderRequest): Promise<ProviderResult>;
   stream?(request: ProviderRequest, onText: (delta: string) => void): Promise<ProviderResult>;
 };

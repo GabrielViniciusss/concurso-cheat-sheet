@@ -18,10 +18,10 @@ URLs `/concursos/[id]/…`.
 | Rota | O que é |
 |---|---|
 | `/inicio` | lista dos meus concursos (ordenados pela data da prova) ou estado vazio |
-| `/concursos/novo` | ler o edital com IA (se configurada) ou cadastro na mão |
+| `/concursos/novo` | ler o edital com IA (se configurada) ou cadastro na mão; `?radar=<id>` pré-preenche com um item do Radar ([../radar/radar_page.md](../radar/radar_page.md)) |
 | `/concursos/novo/edital/[jobId]` | andamento da leitura, escolha do cargo e revisão ([edital_reading.md](edital_reading.md)) |
 | `/concursos/[id]` | "Hoje" do cronograma ([../schedule/](../schedule/README.md)) |
-| `/concursos/[id]/sobre` | sobre o concurso: edital, materiais, prova, datas, botões de editar e PDF |
+| `/concursos/[id]/sobre` | sobre o concurso: edital, materiais, prova, datas, botões de editar e PDF; para quem criou um concurso privado, "Sugerir para o catálogo" ([../radar/catalog_requests.md](../radar/catalog_requests.md)) |
 | `/concursos/[id]/mais` | menu "Mais" do celular |
 | `/concursos/[id]/cronograma…` | ver [../schedule/](../schedule/README.md) |
 | `/concursos/[id]/edital` | conteúdo programático com cobertura e regras; `?editar=conteudo`, `?editar=regras`, `?cobertura=sem-material` |
@@ -52,7 +52,8 @@ Migration `supabase/migrations/20261221100000_exams_and_materials.sql`.
 
 ## Regras gerais
 
-- **Concurso cadastrado na mão é privado de quem criou** (`is_public = false`) até um administrador publicar:
+- **Concurso cadastrado na mão é privado de quem criou** (`is_public = false`) até um administrador publicar (a
+  pessoa sugere em "Sobre o concurso", o admin aprova em `/radar/pedidos`; [../radar/catalog_requests.md](../radar/catalog_requests.md)):
   [../../decisions/0006-concurso-manual-privado.md](../../decisions/0006-concurso-manual-privado.md). Público, só o
   admin edita; o usuário vê e entra nele.
 - `canEdit` (no `MyExam`) = admin, ou criador com o concurso ainda privado. A interface esconde os botões de edição

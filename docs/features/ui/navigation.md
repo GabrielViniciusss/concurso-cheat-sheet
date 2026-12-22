@@ -14,8 +14,8 @@ Estrutura comum das páginas logadas.
 
 ## Regras e detalhes
 
-- Item novo de navegação entra em `MAIN_NAV` (Início, Materiais, Questões, Conta); a barra inferior comporta no
-  máximo 5.
+- Item novo de navegação entra em `MAIN_NAV` (Início, Radar, Materiais, Questões, Conta); a barra inferior comporta no
+  máximo 5 e está cheia: a próxima seção geral precisa de uma página "Mais" também fora do concurso.
 - Dentro de um concurso (`/concursos/<uuid>/…`, detectado por `examIdFromPath`) a navegação troca para `examNav(id)`:
   menu lateral com Hoje, Materiais, Questões, Chat, Preparar com IA, Cronograma, Simulados, Discursiva, Edital e Sobre o
   concurso; barra inferior com Hoje,

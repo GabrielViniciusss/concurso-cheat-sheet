@@ -11,7 +11,7 @@ agente começa por aqui.
 | 4. Banco de questões, envio de prova em PDF, listas, marcações, caderno de erros | **feita** e publicada |
 | 5. IA: edital, chat, propostas, cronograma conversado, materiais, classificação, perfil da banca, inéditas, dúvidas | **feita** (Gemini provisório), falta só o adaptador do Claude, que depende da chave |
 | 6. Simulados e discursiva | **feita** e publicada |
-| 7. Radar (PCI) e busca automática de provas | não começada |
+| 7. Radar e busca automática de provas | **feita** e publicada; Diário Oficial espera a conta do INlabs, PCI espera autorização |
 | 8. Fórum, desempenho, compartilhamento, avisos | não começada |
 
 Construído até agora: [features/](features/README.md). Publicado em https://concursos-cheatsheet.vercel.app.
@@ -21,6 +21,11 @@ Construído até agora: [features/](features/README.md). Publicado em https://co
 - [x] Chave do Gemini na Vercel (2026-12-21, sensível, com `AI_PROVIDER` e os modelos). IA no plano gratuito = só
   testes com conteúdo próprio ([setup/gemini.md](setup/gemini.md)).
 - [ ] Chave da API do Claude, destino final da IA ([setup/anthropic.md](setup/anthropic.md)).
+- [ ] Conta gratuita no INlabs e `INLABS_EMAIL`/`INLABS_PASSWORD` (sensíveis) no `.env.local` e na Vercel, para o
+  Radar ler o Diário Oficial ([setup/inlabs.md](setup/inlabs.md)). Depois, rodar o cron uma vez e conferir o parser
+  com editais reais.
+- [ ] Pedido de autorização à PCI Concursos (contato@pciconcursos.com.br); com a resposta por escrito, `PCI_AUTHORIZED=on`
+  ([decisions/0011](decisions/0011-radar-pci-depende-de-autorizacao.md)).
 
 Feito em 2026-12-21: Auth do Supabase em produção (URLs e modelos de e-mail via `scripts/supabase-auth.mjs`), conta
 do dono criada e promovida a administradora.
@@ -58,8 +63,19 @@ Pedidos feitos durante o trabalho que complementam a [spec](spec/prompt.md). Val
 
 1. **Adaptador da Anthropic** quando houver chave (carregar a skill `claude-api` antes; modelos da decisão 0004).
    Hoje `AI_PROVIDER=anthropic` conta como "IA não configurada".
-2. **Etapa 7:** Radar e busca automática de provas, com a PCI desligada ([decisions/0011](decisions/0011-radar-pci-depende-de-autorizacao.md)).
-3. **Etapa 8:** fórum, desempenho, compartilhamento, avisos.
+2. **Etapa 8:** fórum, desempenho, compartilhamento, avisos.
+
+Etapa 7 entregue ([decisions/0011](decisions/0011-radar-pci-depende-de-autorizacao.md)):
+- **Radar** ([features/radar/](features/radar/README.md)): fontes atrás de uma interface, sincronizadas todo dia
+  pelo cron `/api/cron/radar`: catálogo do site (ligada), Diário Oficial pelo INlabs (escrita, desligada até haver a
+  conta; parser testado só com XML de exemplo) e PCI (desligada). Filtros, prazo, "vou fazer esse", pedidos para o
+  catálogo com aprovação do admin em `/radar/pedidos`;
+- **provas anteriores** ([features/questions/prior_search.md](features/questions/prior_search.md)): provas da banca no
+  banco, importação de PDF público (robots.txt, contra endereço privado, 50 MB) e pedido de ajuda com o envio
+  preenchido;
+- **busca na web sob demanda** (`webSearch` em `src/lib/ai`, `AI_WEB_SEARCH=on`) no Radar e nas provas anteriores:
+  mostrada só a quem pediu e nada guardado (termos do Google). Escondida hoje: o Gemini gratuito não tem busca (429);
+  não testada ao vivo.
 
 Etapa 6 entregue:
 - **simulados** ([features/mocks/](features/mocks/README.md)): do banco pelas regras do edital (matérias por bloco,
@@ -106,6 +122,8 @@ Pendências técnicas conhecidas (não bloqueiam):
 - Publicar dúvida no fórum (etapa 8).
 - Simulado: a pessoa pode abrir uma questão do simulado em outra aba, pelo banco, e ver o gabarito lá (limitação
   aceita, documentada em [features/mocks/](features/mocks/README.md)).
+- "Manter atualizado" das provas (busca diária de provas novas) só tem o ponto de encaixe (`checkNewProvas`), que
+  depende da PCI; os avisos de prova nova entram na etapa 8.
 - Smoke do navegador: rodar contra `next start`, não `next dev`. Nesta máquina (7,5 GB, com outros serviços) o
   `next dev` com o Chromium derrubou o WSL duas vezes.
 - Retificação do edital (spec §4.3: nova versão, mostrar o que mudou e avisar quem está no concurso) ainda não existe;

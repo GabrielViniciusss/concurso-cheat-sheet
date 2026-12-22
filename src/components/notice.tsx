@@ -10,6 +10,8 @@ const NOTICES: Record<string, string> = {
   "concurso-criado": "Concurso criado. Agora cadastre as matérias e os tópicos do edital.",
   "edital-lido": "Concurso criado a partir do edital. Confira o conteúdo e as regras; depois, “Preparar com IA” gera materiais e o cronograma.",
   "concurso-salvo": "Concurso salvo.",
+  "concurso-adicionado": "Concurso adicionado aos seus. O conteúdo e as regras vêm do catálogo.",
+  "concurso-ja-adicionado": "Você já tinha este concurso com este cargo: abrimos o que existe.",
   "concurso-excluido": "Concurso excluído. Seus materiais continuam na biblioteca.",
   "material-criado": "Material criado.",
   "material-salvo": "Material salvo.",

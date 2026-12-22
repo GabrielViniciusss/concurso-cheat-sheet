@@ -11,7 +11,7 @@ classifica em lote e publica. Só depois de publicada a prova entra no banco par
 | Rota | O que mostra |
 |---|---|
 | `/questoes/provas` | provas em conferência (as minhas) e provas no banco |
-| `/questoes/provas/nova` | envio: caderno (obrigatório), gabarito (opcional), banca, ano, órgão, cargo, link oficial |
+| `/questoes/provas/nova` | envio: caderno (obrigatório), gabarito (opcional), banca, ano, órgão, cargo, link oficial. Aceita tudo isso preenchido pela URL (`banca`, `ano`, `orgao`, `cargo`, `link`, e `caderno`/`gabarito` com os PDFs que o servidor já baixou para a pasta da pessoa), vindo das provas anteriores do concurso ([prior_search.md](prior_search.md)) |
 | `/questoes/provas/[id]` | conferência, se a prova está em `review` e é minha (ou sou admin); senão, resumo com "Resolver as questões desta prova" e os controles de admin |
 
 Actions em [src/app/(app)/questoes/provas/actions.ts](../../../src/app/%28app%29/questoes/provas/actions.ts);
@@ -19,7 +19,8 @@ gravação da extração em [src/lib/questions/import.ts](../../../src/lib/quest
 
 ## Fluxo
 
-1. Os PDFs vão do navegador direto para o bucket `provas` (`<meu id>/<uuid>.pdf`, componente `PdfUpload`).
+1. Os PDFs vão do navegador direto para o bucket `provas` (`<meu id>/<uuid>.pdf`, componente `PdfUpload`), ou já
+   chegam lá pela importação de PDF público, no mesmo caminho; aí aparecem como "baixado do link", com "Trocar PDF".
 2. `uploadExam` baixa o caderno do Storage e calcula o **SHA-256**. Arquivo já enviado não é processado de novo:
    abre a prova que existe (`?aviso=prova-repetida`) e apaga a cópia; se outra pessoa ainda está conferindo a mesma
    prova, avisa.

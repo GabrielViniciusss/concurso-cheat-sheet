@@ -77,3 +77,14 @@ Para conferir de novo sem mostrar a chave, um `fetch` em Node lendo `.env.local`
 - `gemini-3.6-flash`: 10–25 s. `gemini-3.5-flash-lite`: 1–8 s.
 - Por isso o modelo pesado cai para o leve após 2 tentativas, o chat usa o leve, e a leitura do edital roda em
   etapas, uma por requisição ([../decisions/0010-ia-cota-e-tarefas-em-etapas.md](../decisions/0010-ia-cota-e-tarefas-em-etapas.md)).
+
+## Busca na web (etapa 7)
+
+`webSearch` ([src/lib/ai/index.ts](../../src/lib/ai/index.ts)) usa o "grounding with Google Search" do Gemini
+(ferramenta `google_search`). Sonda de 2026-12-22: no plano gratuito ela responde **429**, como diz a tabela de
+preços (no Gemini 3 o recurso só existe no pago: 5 mil buscas por mês grátis, depois cobrado por busca). Por isso fica
+desligada (`AI_WEB_SEARCH` vazio) e as telas escondem o botão.
+
+Os termos do grounding (versão de 23/3/2026) também mandam: mostrar o resultado só a quem perguntou, sem alterar, junto
+com as "Search Suggestions" (`suggestionsHtml`, num iframe sem scripts), e **não guardar** os resultados numa base
+nem fazer cache. Cada consulta pesa `AI_WEB_SEARCH_QUERY_TOKENS` (padrão 25 mil) na cota da pessoa.

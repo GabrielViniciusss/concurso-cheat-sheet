@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { BarChart3, FileUp, ListChecks, Repeat, Trophy } from "lucide-react";
+import { BarChart3, FileStack, ListChecks, Repeat, Trophy } from "lucide-react";
 import { Bank } from "@/components/questions/bank";
 import { BankSkeleton } from "@/components/questions/skeletons";
 import { Button } from "@/components/ui/button";
@@ -68,8 +68,8 @@ async function ExamQuestions({ params, searchParams }: { params: Promise<{ id: s
             </Link>
           </Button>
           <Button asChild>
-            <Link href="/questoes/provas/nova">
-              <FileUp aria-hidden /> Enviar prova
+            <Link href={`/concursos/${myExam.id}/questoes/provas`}>
+              <FileStack aria-hidden /> Provas anteriores
             </Link>
           </Button>
         </div>

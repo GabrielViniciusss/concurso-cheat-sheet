@@ -1,10 +1,11 @@
-import { BookOpen, CalendarDays, CalendarRange, Ellipsis, FileText, Info, House, Library, ListChecks, MessageCircle, PenLine, Sparkles, Timer, UserRound, type LucideIcon } from "lucide-react";
+import { BookOpen, CalendarDays, CalendarRange, Ellipsis, FileText, Info, House, Library, ListChecks, MessageCircle, PenLine, Radar, Sparkles, Timer, UserRound, type LucideIcon } from "lucide-react";
 
 export type NavItem = { href: string; label: string; icon: LucideIcon; exact?: boolean };
 
 // Top-level sections.
 export const MAIN_NAV: NavItem[] = [
   { href: "/inicio", label: "Início", icon: House },
+  { href: "/radar", label: "Radar", icon: Radar },
   { href: "/materiais", label: "Materiais", icon: Library },
   { href: "/questoes", label: "Questões", icon: ListChecks },
   { href: "/conta", label: "Conta", icon: UserRound },

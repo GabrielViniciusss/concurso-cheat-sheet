@@ -187,6 +187,26 @@ isOneToOne: false
       referencedColumns: ["id","user_id"]
     }
                   ]
+                },"exam_publication_requests": {
+                  Row: {
+                    "created_at": string,"decided_at": string | null,"decision_note": string,"exam_id": string,"id": string,"note": string,"requested_by": string | null,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"decided_at"?: string | null,"decision_note"?: string,"exam_id": string,"id"?: string,"note"?: string,"requested_by"?: string | null,"status"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"decided_at"?: string | null,"decision_note"?: string,"exam_id"?: string,"id"?: string,"note"?: string,"requested_by"?: string | null,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "exam_publication_requests_exam_id_fkey"
+      columns: ["exam_id"]
+isOneToOne: false
+      referencedRelation: "exams"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"exam_roles": {
                   Row: {
                     "created_at": string,"exam_id": string,"id": string,"name": string,"position": number,"rules": NonNullable<Json>,"salary": string | null,"updated_at": string,"vacancies": string | null
@@ -620,6 +640,46 @@ isOneToOne: false
       referencedRelation: "subject_topics"
       referencedColumns: ["id"]
     }
+                  ]
+                },"radar_items": {
+                  Row: {
+                    "area": string | null,"banca": string | null,"closes_at": string | null,"edital_url": string | null,"education": (string)[],"exam_id": string | null,"external_id": string,"first_seen_at": string,"hidden": boolean,"id": string,"opens_at": string | null,"organization": string | null,"page_url": string | null,"published_on": string | null,"region": string | null,"roles": (string)[],"salary_max": number | null,"salary_text": string | null,"source": string,"summary": string | null,"title": string,"uf": string | null,"updated_at": string,"vacancies": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "area"?: string | null,"banca"?: string | null,"closes_at"?: string | null,"edital_url"?: string | null,"education"?: (string)[],"exam_id"?: string | null,"external_id": string,"first_seen_at"?: string,"hidden"?: boolean,"id"?: string,"opens_at"?: string | null,"organization"?: string | null,"page_url"?: string | null,"published_on"?: string | null,"region"?: string | null,"roles"?: (string)[],"salary_max"?: number | null,"salary_text"?: string | null,"source": string,"summary"?: string | null,"title": string,"uf"?: string | null,"updated_at"?: string,"vacancies"?: string | null
+                  }
+                  Update: {
+                    "area"?: string | null,"banca"?: string | null,"closes_at"?: string | null,"edital_url"?: string | null,"education"?: (string)[],"exam_id"?: string | null,"external_id"?: string,"first_seen_at"?: string,"hidden"?: boolean,"id"?: string,"opens_at"?: string | null,"organization"?: string | null,"page_url"?: string | null,"published_on"?: string | null,"region"?: string | null,"roles"?: (string)[],"salary_max"?: number | null,"salary_text"?: string | null,"source"?: string,"summary"?: string | null,"title"?: string,"uf"?: string | null,"updated_at"?: string,"vacancies"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "radar_items_exam_id_fkey"
+      columns: ["exam_id"]
+isOneToOne: false
+      referencedRelation: "exams"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "radar_items_source_fkey"
+      columns: ["source"]
+isOneToOne: false
+      referencedRelation: "radar_sources"
+      referencedColumns: ["source"]
+    }
+                  ]
+                },"radar_sources": {
+                  Row: {
+                    "item_count": number,"label": string,"last_error": string | null,"last_ok_at": string | null,"last_run_at": string | null,"source": string,"url": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "item_count"?: number,"label": string,"last_error"?: string | null,"last_ok_at"?: string | null,"last_run_at"?: string | null,"source": string,"url"?: string | null
+                  }
+                  Update: {
+                    "item_count"?: number,"label"?: string,"last_error"?: string | null,"last_ok_at"?: string | null,"last_run_at"?: string | null,"source"?: string,"url"?: string | null
+                  }
+                  Relationships: [
+                    
                   ]
                 },"saved_doubts": {
                   Row: {
