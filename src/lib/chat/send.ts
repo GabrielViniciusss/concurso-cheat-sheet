@@ -3,6 +3,7 @@ import { aiAvailable, AiError, aiErrorMessage, runWithTools, type AiTurn } from 
 import type { CurrentUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import type { Json } from "@/lib/supabase/database.types";
+import { claimsProposal } from "./claims";
 import { chatContext } from "./context";
 import { CHAT_TOOLS, runChatTool, type ChatSource, type ToolState } from "./tools";
 
@@ -54,19 +55,32 @@ export async function sendChatMessage(user: CurrentUser, userExamId: string, tex
   if (saved.error) return { ok: false, error: "Não deu para enviar a mensagem." };
 
   const state: ToolState = { userId: user.id, userExamId, proposalIds: [], sources: [] };
-  try {
-    const result = await runWithTools({
+  const deadline = Date.now() + 270_000;
+  const run = (turns: AiTurn[]) =>
+    runWithTools({
       userId: user.id,
       tier: "light",
       effort: "medium",
       system: `${RULES}\n\n## Contexto do concurso\n${context.text}`,
-      turns: [...history, { role: "user", text }],
+      turns,
       tools: CHAT_TOOLS,
       maxOutputTokens: 16_000,
-      budgetMs: 270_000,
+      budgetMs: deadline - Date.now(),
       maxRounds: 5,
       runTool: (call) => runChatTool(state, call),
     });
+  try {
+    const first: AiTurn[] = [...history, { role: "user", text }];
+    let result = await run(first);
+    // The light model sometimes announces a proposal it never made (or whose call failed). One corrective round,
+    // if there is time, so the person does not get a promise without a card.
+    if (!state.proposalIds.length && claimsProposal(result.text) && deadline - Date.now() > 60_000) {
+      result = await run([
+        ...first,
+        ...result.turns,
+        { role: "user", text: "(Aviso do sistema: nenhuma proposta foi criada. Chame agora a ferramenta propor_* correta, com argumentos válidos, ou diga que não conseguiu.)" },
+      ]);
+    }
     const answer = result.text.trim() || (state.proposalIds.length ? "Deixei a proposta abaixo para você conferir." : "Não consegui responder agora. Tente reformular.");
     const toolCalls = result.turns.flatMap((t) => (t.role === "assistant" ? t.toolCalls.map((c) => c.name) : []));
     const inserted = await supabase.from("chat_messages").insert({

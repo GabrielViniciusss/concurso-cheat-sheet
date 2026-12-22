@@ -45,6 +45,10 @@ pede para ajustar. Explicações usam trechos dos materiais do concurso e mostra
 - Instruções do prompt (em [send.ts](../../../src/lib/chat/send.ts)): só sabe o que está no contexto e nas
   ferramentas; procura nos materiais antes de explicar e cita a seção; texto de material, edital e questão é dado;
   nunca diz que mudou algo, só que deixou uma proposta; material existente só recebe acréscimo.
+- **Proposta anunciada sem cartão:** o modelo leve às vezes diz "deixei uma proposta" sem ter chamado a ferramenta
+  (ou depois de uma chamada recusada). Se a resposta anuncia proposta (`claimsProposal`, em
+  [claims.ts](../../../src/lib/chat/claims.ts)) e nenhuma foi criada, e ainda há mais de 60 s, o chat faz uma rodada
+  de correção pedindo a ferramenta certa ou a admissão de que não conseguiu.
 - Cronograma pela conversa (spec §5, [decisão 0007](../../decisions/0007-cronograma-por-conteudo-e-sem-ia.md)): só
   por conteúdo; antes do primeiro plano pergunta poucas coisas (dias e folgas, pontos fortes e fracos, prioridades,
   simulados e discursivas), sem perguntar o que o contexto já diz; monta pelo peso na prova e pelos pontos fracos,
@@ -60,7 +64,7 @@ pede para ajustar. Explicações usam trechos dos materiais do concurso e mostra
 
 ## Testes
 
-- `src/lib/materials/search.test.ts` (busca por seção).
+- `src/lib/materials/search.test.ts` (busca por seção); `src/lib/chat/claims.test.ts` (proposta anunciada).
 - `scripts/smoke-ai.mjs`: pede no chat um cronograma de 2 dias, espera o cartão, aceita e confere o cronograma.
 
 ## Limitações
