@@ -11,8 +11,8 @@ agente começa por aqui.
 | 4. Banco de questões, envio de prova em PDF, listas, marcações, caderno de erros | **feita** e publicada |
 | 5. IA: edital, chat, propostas, cronograma conversado, materiais, classificação, perfil da banca, inéditas, dúvidas | **feita** (Gemini provisório), falta só o adaptador do Claude, que depende da chave |
 | 6. Simulados e discursiva | **feita** e publicada |
-| 7. Radar e busca automática de provas | **feita** e publicada; Diário Oficial espera a conta do INlabs, PCI espera autorização |
-| 8. Fórum, desempenho, compartilhamento, avisos | não começada |
+| 7. Radar e busca automática de provas | **feita** e publicada; PCI espera autorização |
+| 8. Fórum, desempenho, compartilhamento, avisos | **feita** e publicada |
 
 Construído até agora: [features/](features/README.md). Publicado em https://concursos-cheatsheet.vercel.app.
 
@@ -21,11 +21,10 @@ Construído até agora: [features/](features/README.md). Publicado em https://co
 - [x] Chave do Gemini na Vercel (2026-12-21, sensível, com `AI_PROVIDER` e os modelos). IA no plano gratuito = só
   testes com conteúdo próprio ([setup/gemini.md](setup/gemini.md)).
 - [ ] Chave da API do Claude, destino final da IA ([setup/anthropic.md](setup/anthropic.md)).
-- [ ] Conta gratuita no INlabs e `INLABS_EMAIL`/`INLABS_PASSWORD` (sensíveis) no `.env.local` e na Vercel, para o
-  Radar ler o Diário Oficial ([setup/inlabs.md](setup/inlabs.md)). Depois, rodar o cron uma vez e conferir o parser
-  com editais reais.
-- [ ] Pedido de autorização à PCI Concursos (contato@pciconcursos.com.br); com a resposta por escrito, `PCI_AUTHORIZED=on`
-  ([decisions/0011](decisions/0011-radar-pci-depende-de-autorizacao.md)).
+- [x] Conta no INlabs (2026-12-22): `INLABS_EMAIL`/`INLABS_PASSWORD` no `.env.local` e na Vercel (sensíveis, só
+  produção). Login e download conferidos; parser calibrado em 3 dias reais ([setup/inlabs.md](setup/inlabs.md)).
+- [x] Pedido de autorização à PCI Concursos enviado pelo dono (2026-12-22). Aguardando resposta; com a autorização por
+  escrito, `PCI_AUTHORIZED=on` ([decisions/0011](decisions/0011-radar-pci-depende-de-autorizacao.md)).
 
 Feito em 2026-12-21: Auth do Supabase em produção (URLs e modelos de e-mail via `scripts/supabase-auth.mjs`), conta
 do dono criada e promovida a administradora.
@@ -63,12 +62,28 @@ Pedidos feitos durante o trabalho que complementam a [spec](spec/prompt.md). Val
 
 1. **Adaptador da Anthropic** quando houver chave (carregar a skill `claude-api` antes; modelos da decisão 0004).
    Hoje `AI_PROVIDER=anthropic` conta como "IA não configurada".
-2. **Etapa 8:** fórum, desempenho, compartilhamento, avisos.
+2. **Resposta da PCI:** se autorizar, ligar `PCI_AUTHORIZED=on` e conferir os limites pedidos; o `checkNewProvas`
+   (provas novas por dia) passa a ter fonte.
+3. **Conferir o Radar** nas primeiras semanas: o parser do Diário Oficial foi calibrado em 3 dias, quase só concursos
+   federais de professor; prefeituras e conselhos podem pedir regras novas ([features/radar/sync.md](features/radar/sync.md)).
+
+Etapa 8 entregue (todas as etapas da spec construídas; falta só o adaptador do Claude):
+- **fórum** ([features/forum/](features/forum/README.md)): da questão (escondido até responder) e do concurso do
+  catálogo com filtro por cargo, publicar dúvida da IA, útil, denúncia, Markdown seguro, limite de 5 por minuto;
+  **moderação** em `/admin/moderacao` (denúncias do fórum e das questões, ocultar, fixar, bloquear);
+- **desempenho** ([features/performance/](features/performance/README.md)): por matéria e assunto (primeira
+  tentativa, 12 meses), evolução semanal, simulados × mínimos, cobertura do edital, pontos fracos com "Propor ajuste no
+  cronograma" (abre o chat preenchido);
+- **compartilhar materiais** ([features/materials/sharing.md](features/materials/sharing.md)): por e-mail com
+  resposta neutra; quem recebe lê, faz a própria cópia ou sai; consultas de materiais auditadas para filtrar o dono;
+- **avisos** ([features/notifications/](features/notifications/README.md)): sino com contagem, `/avisos`, gatilhos no
+  banco (resposta no fórum, retificação, prova nova, decisão do catálogo, compartilhamento) e cron diário (prazos de
+  inscrição e prova, concurso novo nos filtros salvos do Radar).
 
 Etapa 7 entregue ([decisions/0011](decisions/0011-radar-pci-depende-de-autorizacao.md)):
 - **Radar** ([features/radar/](features/radar/README.md)): fontes atrás de uma interface, sincronizadas todo dia
-  pelo cron `/api/cron/radar`: catálogo do site (ligada), Diário Oficial pelo INlabs (escrita, desligada até haver a
-  conta; parser testado só com XML de exemplo) e PCI (desligada). Filtros, prazo, "vou fazer esse", pedidos para o
+  pelo cron `/api/cron/radar`: catálogo do site, Diário Oficial pelo INlabs (seção 3; calibrado em 3 dias reais:
+  7 aberturas, nenhum falso) e PCI (desligada). Filtros, prazo, "vou fazer esse", pedidos para o
   catálogo com aprovação do admin em `/radar/pedidos`;
 - **provas anteriores** ([features/questions/prior_search.md](features/questions/prior_search.md)): provas da banca no
   banco, importação de PDF público (robots.txt, contra endereço privado, 50 MB) e pedido de ajuda com o envio
@@ -117,20 +132,23 @@ Pendências técnicas conhecidas (não bloqueiam):
 - OCR para prova em PDF digitalizado (hoje a extração recusa com aviso); o mesmo vale para PDF escaneado em
   "transformar em material".
 - Perfil da banca recalculado a cada abertura (até 6000 questões por banca); pôr cache se ficar lento.
-- Inéditas entram direto no banco compartilhado (só com as duas conferências da spec), sem revisão do admin; a revisão
-  das questões entra com a da etapa 8.
-- Publicar dúvida no fórum (etapa 8).
+- Inéditas entram direto no banco compartilhado (só com as duas conferências da spec), sem revisão do admin; a
+  moderação cobre denúncias, não uma fila de revisão de questões novas.
+- Fórum: a marca "resposta da IA" (`ai_answer`) é posta pela tela de publicar dúvida, mas o banco aceita o campo de
+  qualquer publicação; paginação acima de 500 publicações por fórum.
+- Radar: retificação ou prorrogação de inscrições no Diário Oficial não atualiza o prazo do item já listado; edital
+  com cronograma só em anexo fica sem prazo.
 - Simulado: a pessoa pode abrir uma questão do simulado em outra aba, pelo banco, e ver o gabarito lá (limitação
   aceita, documentada em [features/mocks/](features/mocks/README.md)).
 - "Manter atualizado" das provas (busca diária de provas novas) só tem o ponto de encaixe (`checkNewProvas`), que
-  depende da PCI; os avisos de prova nova entram na etapa 8.
+  depende da PCI; o aviso de prova nova já sai quando uma prova é publicada no banco.
 - Smoke do navegador: rodar contra `next start`, não `next dev`. Nesta máquina (7,5 GB, com outros serviços) o
   `next dev` com o Chromium derrubou o WSL duas vezes.
-- Retificação do edital (spec §4.3: nova versão, mostrar o que mudou e avisar quem está no concurso) ainda não existe;
-  o aviso depende das notificações da etapa 8.
+- Retificação do edital (spec §4.3: nova versão, mostrar o que mudou) ainda não tem tela; o aviso a quem está no
+  concurso já sai quando `edital_version` sobe.
 - Conferência com 70 questões renderiza 70 formulários de correção: ~2 s em produção; classificar recarrega tudo.
   Se ficar lento com provas maiores, abrir o formulário só ao clicar.
-- Revisão pelo admin das questões propostas ao banco e das denúncias (etapa 8).
+- Revisão pelo admin das questões próprias propostas ao banco (as denúncias já estão em `/admin/moderacao`).
 - 404 intermitente no console do smoke em 390 px (`/inicio`, `/materiais/novo`); o smoke agora registra a URL que
   falhou. Suspeita: prefetch de link para um dia excluído numa página escondida (Activity).
 - Erro de hidratação no menu inferior visto só no `next dev` durante compilação sob demanda (servidor renderiza o

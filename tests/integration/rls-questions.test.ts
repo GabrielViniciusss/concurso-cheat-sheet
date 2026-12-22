@@ -62,6 +62,11 @@ beforeAll(async () => {
 afterAll(async () => {
   await deleteTestUser(a);
   await deleteTestUser(b);
+  // The banca outlives the accounts: remove it with whatever still points to it.
+  if (bancaId) {
+    await adminClient().from("prior_exams").delete().eq("banca_id", bancaId);
+    await adminClient().from("bancas").delete().eq("id", bancaId);
+  }
 });
 
 describe("prior exams and questions", () => {

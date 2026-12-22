@@ -39,9 +39,12 @@ edital (quando houver) e **vou fazer esse**.
        cargo. Depois de criar, a pessoa cai no edital, como no cadastro normal ([../exams/manage_exam.md](../exams/manage_exam.md));
    - **Página do concurso** (`page_url`; no DOU, **Ver no Diário Oficial**);
    - **Baixar edital** (`edital_url`; no catálogo, link temporário para o PDF do bucket `editais`).
-6. Rodapé: cada fonte ligada com link e "atualizado em …"; para admin, o último erro da fonte. Admin vê ainda o link
+6. **Filtros salvos** no painel lateral, abaixo dos filtros: salvar o filtro atual com nome e aviso de concurso novo,
+   aplicar, ligar/desligar o aviso e apagar ([../notifications/saved_filters.md](../notifications/saved_filters.md)).
+   O painel lateral deixou de ser fixo na rolagem (com os filtros salvos ficaria mais alto que a tela).
+7. Rodapé: cada fonte ligada com link e "atualizado em …"; para admin, o último erro da fonte. Admin vê ainda o link
    **Pedidos para o catálogo (N aguardando)**.
-7. Vazio: explica as fontes (o catálogo cresce quando alguém sugere um concurso; o Diário Oficial aparece quando for
+8. Vazio: explica as fontes (o catálogo cresce quando alguém sugere um concurso; o Diário Oficial aparece quando for
    configurado). Com filtros, "Nenhum concurso com esses filtros" e "Limpar filtros".
 
 ## Regras e detalhes
@@ -52,9 +55,10 @@ edital (quando houver) e **vou fazer esse**.
 ## Arquivos
 
 `src/app/(app)/radar/page.tsx`, `src/app/(app)/radar/entrar/[examId]/page.tsx`, `src/app/(app)/radar/actions.ts`
-(`joinPublicExam`), `src/components/radar/radar-card.tsx`, `join-form.tsx`, `src/lib/radar/queries.ts`, `filter.ts`;
+(`joinPublicExam`, filtros salvos), `src/components/radar/radar-card.tsx`, `join-form.tsx`, `saved-filters.tsx`,
+`save-filter-form.tsx`, `src/lib/radar/queries.ts`, `filter.ts`;
 `src/app/(app)/concursos/novo/page.tsx` (pré-preenchimento).
 
 ## Testes
 
-`src/lib/radar/filter.test.ts` (parâmetros, texto sem acento, prazo). A tela ainda não está no `scripts/smoke.mjs`.
+`src/lib/radar/filter.test.ts` (parâmetros, texto sem acento, prazo, cláusulas do banco, filtro salvo). A tela ainda não está no `scripts/smoke.mjs`.

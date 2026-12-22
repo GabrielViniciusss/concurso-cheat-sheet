@@ -36,14 +36,22 @@ export function ChatView({
   items,
   available,
   usage,
+  initialMessage,
 }: {
   userExamId: string;
   examTitle: string;
   items: ChatItem[];
   available: boolean;
   usage: { percent: number; blocked: boolean } | null;
+  /** From ?mensagem= (e.g. Desempenho's "Propor ajuste no cronograma"): fills the box, never sends by itself. */
+  initialMessage?: string;
 }) {
-  const [text, setText] = useState("");
+  const [text, setText] = useState(initialMessage ?? "");
+  const [prefill, setPrefill] = useState(initialMessage);
+  if (initialMessage !== prefill) {
+    setPrefill(initialMessage);
+    if (initialMessage) setText(initialMessage);
+  }
   const textarea = useRef<HTMLTextAreaElement>(null);
   const bottom = useRef<HTMLDivElement>(null);
   const [optimistic, addOptimistic] = useOptimistic<string | null, string>(null, (_, next) => next);
@@ -57,6 +65,16 @@ export function ChatView({
   useEffect(() => {
     bottom.current?.scrollIntoView({ block: "end" });
   }, [items.length, pending]);
+
+  // The prefilled text is in the box now: drop it from the URL so a reload or a later refresh does not bring it back.
+  useEffect(() => {
+    if (!initialMessage) return;
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("mensagem")) return;
+    url.searchParams.delete("mensagem");
+    window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+    textarea.current?.focus();
+  }, [initialMessage]);
 
   const fill = (value: string) => {
     setText(value);

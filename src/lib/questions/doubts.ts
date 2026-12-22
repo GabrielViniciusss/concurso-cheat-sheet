@@ -137,7 +137,7 @@ export type DoubtListItem = {
   question: string;
   answer: string;
   createdAt: string;
-  target: { id: string; label: string; statement: string; subject: { id: string; name: string } | null } | null;
+  target: { id: string; label: string; statement: string; shared: boolean; subject: { id: string; name: string } | null } | null;
 };
 
 /** Every saved doubt of the person, newest first, with the question it hangs from. */
@@ -147,7 +147,7 @@ export async function listSavedDoubts(): Promise<DoubtListItem[]> {
     .from("saved_doubts")
     .select(
       `id, question, answer, created_at,
-       target:questions ( id, number, origin, statement, subject:subjects ( id, name ),
+       target:questions ( id, owner_id, number, origin, statement, subject:subjects ( id, name ),
          exam:prior_exams ( year, organization, banca:bancas ( name ) ) )`,
     )
     .order("created_at", { ascending: false })
@@ -155,6 +155,7 @@ export async function listSavedDoubts(): Promise<DoubtListItem[]> {
   if (error) throw error;
   type Target = {
     id: string;
+    owner_id: string | null;
     number: number | null;
     origin: "original" | "ai" | "manual";
     statement: string;
@@ -177,6 +178,7 @@ export async function listSavedDoubts(): Promise<DoubtListItem[]> {
                 ? "Questão inédita"
                 : "Minha questão",
             statement: t.statement,
+            shared: t.owner_id === null,
             subject: t.subject,
           }
         : null,

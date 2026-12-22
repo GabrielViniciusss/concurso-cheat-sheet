@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
+import { Inbox, ShieldCheck } from "lucide-react";
 import { requireUser } from "@/lib/auth/session";
 import { PageHeader } from "@/components/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -50,6 +52,22 @@ async function AccountContent() {
       <Section id="ranking" title="Ranking de questões" description="Seu nome de exibição aparece no ranking da temporada. Você pode sair a qualquer momento.">
         <RankingChoice />
       </Section>
+      {user.isAdmin && (
+        <Section id="admin" title="Administração" description="Só administradores veem esta seção.">
+          <ul className="grid gap-1">
+            <li>
+              <Link href="/admin/moderacao" className="inline-flex min-h-10 items-center gap-2 text-primary hover:underline">
+                <ShieldCheck className="size-4" aria-hidden /> Moderação: denúncias do fórum e questões reportadas
+              </Link>
+            </li>
+            <li>
+              <Link href="/radar/pedidos" className="inline-flex min-h-10 items-center gap-2 text-primary hover:underline">
+                <Inbox className="size-4" aria-hidden /> Pedidos para o catálogo
+              </Link>
+            </li>
+          </ul>
+        </Section>
+      )}
       <Section id="senha" title="Senha">
         <PasswordForm />
       </Section>

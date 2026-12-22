@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ArrowLeft, ExternalLink, EyeOff, Flag, ListPlus, NotebookPen, Pencil, Send, Trash2 } from "lucide-react";
+import { ArrowLeft, ChevronRight, ExternalLink, EyeOff, Flag, ListPlus, MessagesSquare, NotebookPen, Pencil, Send, ShieldCheck, Trash2 } from "lucide-react";
 import { ConfirmAction } from "@/components/confirm-action";
 import { SubmitButton } from "@/components/forms";
 import { QuestionCard } from "@/components/questions/question-card";
@@ -11,6 +11,7 @@ import { ListSkeleton } from "@/components/questions/skeletons";
 import { Button } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth/session";
 import { isUuid } from "@/lib/exams/queries";
+import { questionForumCount } from "@/lib/forum/queries";
 import { bookletUrls, getQuestion, listMyLists } from "@/lib/questions/queries";
 import { deleteManualQuestion, proposeQuestion, setHidden } from "../actions";
 
@@ -42,7 +43,11 @@ async function QuestionContent({ params }: { params: Promise<{ id: string }> }) 
   if (!isUuid(id)) notFound();
   const question = await getQuestion(id);
   if (!question) notFound();
-  const [urls, lists] = await Promise.all([bookletUrls([question]), listMyLists()]);
+  const [urls, lists, forumCount] = await Promise.all([
+    bookletUrls([question]),
+    listMyLists(),
+    question.shared ? questionForumCount(question.id) : Promise.resolve(0),
+  ]);
   const own = question.origin === "manual" && question.isMine;
 
   return (
@@ -58,6 +63,21 @@ async function QuestionContent({ params }: { params: Promise<{ id: string }> }) 
             link={false}
             headingLevel="h1"
           />
+          {question.shared && (
+            <Link
+              href={`/questoes/${question.id}/forum`}
+              className="flex min-h-12 items-center gap-3 rounded-xl border bg-card px-4 py-3 hover:bg-muted"
+            >
+              <MessagesSquare className="size-4.5 text-primary" aria-hidden />
+              <span className="grid flex-1">
+                <span className="font-medium">Fórum ({forumCount})</span>
+                <span className="text-sm text-muted-foreground">
+                  {question.mine.answers > 0 ? "Veja o que os outros discutiram sobre esta questão." : "Fica escondido até você responder."}
+                </span>
+              </span>
+              <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
+            </Link>
+          )}
           {question.exam?.officialUrl && (
             <a
               href={question.exam.officialUrl}
@@ -122,11 +142,16 @@ async function QuestionContent({ params }: { params: Promise<{ id: string }> }) 
             </section>
           )}
           {user.isAdmin && !own && (
-            <form action={setHidden.bind(null, "question", question.id, !question.hidden)} className="rounded-xl border border-dashed p-4">
-              <SubmitButton variant="outline" pendingText="Salvando…">
-                <EyeOff aria-hidden /> {question.hidden ? "Mostrar no banco" : "Ocultar do banco"}
-              </SubmitButton>
-            </form>
+            <div className="grid gap-2 rounded-xl border border-dashed p-4">
+              <form action={setHidden.bind(null, "question", question.id, !question.hidden)}>
+                <SubmitButton variant="outline" pendingText="Salvando…">
+                  <EyeOff aria-hidden /> {question.hidden ? "Mostrar no banco" : "Ocultar do banco"}
+                </SubmitButton>
+              </form>
+              <Link href="/admin/moderacao?aba=questoes" className="inline-flex min-h-10 items-center gap-1.5 text-sm text-primary hover:underline">
+                <ShieldCheck className="size-4" aria-hidden /> Moderação
+              </Link>
+            </div>
           )}
         </aside>
       </div>

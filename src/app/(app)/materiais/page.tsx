@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Globe, Library, Search } from "lucide-react";
+import { Globe, Library, Search, Share2 } from "lucide-react";
 import { requireUser } from "@/lib/auth/session";
 import { listMaterials, MATERIAL_KINDS, type MaterialKind } from "@/lib/materials/queries";
+import { listSharedWithMe } from "@/lib/materials/sharing";
 import { MaterialList, NewMaterialLinks } from "@/components/materials/material-list";
 import { EmptyState } from "@/components/empty-state";
 import { Notice } from "@/components/notice";
@@ -50,7 +51,7 @@ async function Library_({ searchParams }: { searchParams: Promise<Record<string,
   const query = first(params.q).trim().slice(0, 100);
   const kindParam = first(params.tipo);
   const kind = kindParam in MATERIAL_KINDS ? (kindParam as MaterialKind) : undefined;
-  const items = await listMaterials({ query, kind });
+  const [items, shared] = await Promise.all([listMaterials({ query, kind }), listSharedWithMe({ query, kind })]);
   const filtered = Boolean(query || kind);
 
   return (
@@ -94,6 +95,21 @@ async function Library_({ searchParams }: { searchParams: Promise<Record<string,
           </p>
           <MaterialList items={items} timezone={user.timezone} />
         </>
+      )}
+
+      {shared.length > 0 && (
+        <section aria-labelledby="compartilhados" className="grid gap-3 border-t pt-5">
+          <div className="grid gap-1">
+            <h2 id="compartilhados" className="flex items-center gap-2 font-sans text-lg font-semibold">
+              <Share2 className="size-4.5 text-primary" aria-hidden /> Compartilhados comigo
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Materiais de amigos: você lê a versão atual e pode fazer a sua cópia. Eles não entram nos seus concursos nem no
+              cronograma.
+            </p>
+          </div>
+          <MaterialList items={shared} timezone={user.timezone} />
+        </section>
       )}
     </div>
   );

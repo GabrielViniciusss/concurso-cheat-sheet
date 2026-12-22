@@ -1,0 +1,54 @@
+# Moderação
+
+## O que faz
+
+Onde o administrador cuida das denúncias do fórum e das questões reportadas (spec §4.9 e §4.5 "Manter atualizado:
+denúncia").
+
+## Onde
+
+| Rota / componente | O que mostra |
+|---|---|
+| `/admin/moderacao` | só admin (os demais recebem 404); abas `?aba=forum` (padrão), `questoes`, `ocultas`, `bloqueios`, com a contagem de abertas |
+| `/conta` | seção "Administração" (só admin) com os links para a moderação e para os pedidos do catálogo |
+| `/questoes/[id]` | para o admin, "Moderação" ao lado de "Ocultar do banco" |
+| Publicações no fórum | para o admin, **Ocultar/Mostrar** e **Fixar/Desafixar** direto na publicação |
+
+Página e actions em `src/app/(app)/admin/moderacao/`; leituras em `src/lib/forum/moderation.ts`; formulário de
+bloqueio em `src/components/forum/block-form.tsx`.
+
+## Fluxo
+
+1. **Denúncias do fórum**: uma linha por publicação com denúncia aberta (mais denunciadas primeiro): autor, data,
+   tipo (questão/concurso, resposta), selos, o começo do texto (abre o texto inteiro), **Ver no fórum**, as denúncias
+   (até 5 motivos com data). Ações:
+   - **Marcar resolvida**: fecha todas as denúncias abertas daquela publicação;
+   - **Ocultar / Mostrar**: ocultar também fecha as denúncias abertas;
+   - **Fixar / Desafixar** (só raiz);
+   - **Apagar** (de vez, com confirmação): leva respostas, votos e denúncias;
+   - **Bloquear autor**, com motivo opcional (ou o selo "Autor bloqueado").
+2. **Publicações ocultas**: as 100 mais recentes, para **Mostrar** de novo ou **Apagar**.
+3. **Bloqueios**: quem está bloqueado, quando e por quê; **Desbloquear**.
+4. **Questões reportadas**: uma linha por questão com denúncia aberta (`question_reports`): fonte, começo do enunciado,
+   **Abrir a questão**, os motivos. Ações: **Marcar resolvida** e, em questão do banco compartilhado,
+   **Ocultar do banco / Mostrar no banco** (`questions.hidden`).
+
+## Regras e detalhes
+
+- Cada action confere `isAdmin` de novo. Fórum e denúncias usam o cliente da sessão: o RLS (`is_admin()`) deixa o
+  admin ler e resolver `forum_reports` e `question_reports`, mudar `status`/`pinned`, apagar publicações e mexer em
+  `forum_blocks`; o trigger de `forum_posts` também confere. Só ocultar uma questão usa `createAdminClient()` (como o
+  botão que já existia na página da questão).
+- O admin não bloqueia a própria conta.
+- Resolver uma denúncia de questão não muda o ranking: a questão continua fora dos números de quem a denunciou.
+- A pessoa bloqueada continua lendo; ao tentar publicar vê "Sua conta está bloqueada no fórum…".
+
+## Testes
+
+Permissões em `tests/integration/rls-forum-sharing.test.ts` (só o admin oculta; bloqueio) e
+`tests/integration/rls-questions.test.ts` (denúncia de questão). A tela não tem teste automático.
+
+## Limitações
+
+- Sem histórico das denúncias resolvidas nem registro de quem resolveu.
+- A revisão das questões **propostas** ao banco (questão própria com "Propor ao banco") ainda não tem tela.

@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState, useTransition } from "react";
-import { BookPlus, Check, Loader2, MessageCircleQuestion, Trash2, X } from "lucide-react";
+import { BookPlus, Check, Loader2, MessageCircleQuestion, MessagesSquare, Trash2, X } from "lucide-react";
 import { ConfirmAction } from "@/components/confirm-action";
+import { PublishDoubtForm } from "@/components/forum/post-forms";
 import { MarkdownView } from "@/components/materials/markdown-view";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -17,13 +18,14 @@ import {
   type AddToMaterialResult,
   type DecideResult,
 } from "@/app/(app)/questoes/doubt-actions";
+import { doubtPostBody } from "@/lib/forum/model";
 import type { DoubtMaterial } from "@/lib/questions/doubts";
 import type { SavedDoubt } from "@/lib/questions/queries";
 
 const dateFormat = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "short", year: "numeric", timeZone: "America/Sao_Paulo" });
 
 /** "Suas dúvidas salvas (N)" under a question: they come back every time the person redoes it. */
-export function QuestionDoubts({ doubts }: { doubts: SavedDoubt[] }) {
+export function QuestionDoubts({ doubts, shared }: { doubts: SavedDoubt[]; shared: boolean }) {
   if (!doubts.length) return null;
   return (
     <details className="rounded-lg border bg-muted/40 [&[open]>summary]:border-b">
@@ -33,7 +35,7 @@ export function QuestionDoubts({ doubts }: { doubts: SavedDoubt[] }) {
       <ul className="grid divide-y">
         {doubts.map((doubt) => (
           <li key={doubt.id} className="p-4">
-            <DoubtItem doubt={doubt} />
+            <DoubtItem doubt={doubt} publishable={shared} />
           </li>
         ))}
       </ul>
@@ -41,10 +43,14 @@ export function QuestionDoubts({ doubts }: { doubts: SavedDoubt[] }) {
   );
 }
 
-/** One saved doubt: what was asked, the AI's answer, add to a material, delete. */
-export function DoubtItem({ doubt, collapsed = false }: { doubt: SavedDoubt; collapsed?: boolean }) {
+/**
+ * One saved doubt: what was asked, the AI's answer, add to a material, publish in the question's forum (only
+ * questions of the shared bank have one), delete.
+ */
+export function DoubtItem({ doubt, collapsed = false, publishable = false }: { doubt: SavedDoubt; collapsed?: boolean; publishable?: boolean }) {
   const router = useRouter();
   const [adding, setAdding] = useState(false);
+  const [publishing, setPublishing] = useState(false);
   const answer = <MarkdownView content={doubt.answer} className="text-[0.95rem]" />;
   return (
     <article className="grid gap-3">
@@ -64,6 +70,11 @@ export function DoubtItem({ doubt, collapsed = false }: { doubt: SavedDoubt; col
         <Button type="button" variant="outline" onClick={() => setAdding((v) => !v)} aria-expanded={adding}>
           <BookPlus aria-hidden /> Adicionar a um material
         </Button>
+        {publishable && (
+          <Button type="button" variant="outline" onClick={() => setPublishing((v) => !v)} aria-expanded={publishing}>
+            <MessagesSquare aria-hidden /> Publicar no fórum da questão
+          </Button>
+        )}
         <ConfirmAction
           action={async () => {
             const result = await deleteDoubt(doubt.id);
@@ -81,6 +92,7 @@ export function DoubtItem({ doubt, collapsed = false }: { doubt: SavedDoubt; col
         />
       </div>
       {adding && <AddToMaterial doubtId={doubt.id} onClose={() => setAdding(false)} />}
+      {publishing && <PublishDoubtForm doubtId={doubt.id} defaultBody={doubtPostBody(doubt)} onClose={() => setPublishing(false)} />}
     </article>
   );
 }

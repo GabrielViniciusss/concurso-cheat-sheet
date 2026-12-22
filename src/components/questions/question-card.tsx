@@ -98,7 +98,7 @@ export function QuestionCard({ question, bookletUrl, listId, initial, heading, l
               />
             </div>
           )}
-          <QuestionDoubts doubts={question.doubts} />
+          <QuestionDoubts doubts={question.doubts} shared={question.shared} />
         </div>
       )}
 

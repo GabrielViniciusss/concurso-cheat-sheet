@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
-import { getMaterial } from "@/lib/materials/queries";
+import { getOwnMaterial } from "@/lib/materials/queries";
 import { PageHeader } from "@/components/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { updateMaterial } from "../../actions";
@@ -21,7 +21,7 @@ export default function EditMaterialPage({ params }: PageProps<"/materiais/[id]/
 
 async function Edit({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const material = await getMaterial(id);
+  const material = await getOwnMaterial(id);
   if (!material) notFound();
   // A global material is changed only by the admin; the person makes an adapted copy instead.
   if (material.global) redirect(`/materiais/${material.id}`);

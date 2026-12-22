@@ -12,12 +12,13 @@ compartilhado (e daí no Radar), e a busca na web sob demanda.
 | Tela do Radar: filtros, cartões, "vou fazer esse" | [radar_page.md](radar_page.md) |
 | Sugerir um concurso para o catálogo; pedidos do admin | [catalog_requests.md](catalog_requests.md) |
 | Procurar na web (IA, só para quem pediu, nada guardado) | [web_search.md](web_search.md) |
+| Filtros salvos e aviso de concurso novo (etapa 8) | [../notifications/saved_filters.md](../notifications/saved_filters.md) |
 
 ## Rotas
 
 | Rota | O que é |
 |---|---|
-| `/radar` | lista com filtros (`?busca`, `uf`, `regiao`, `cargo`, `escolaridade`, `salario`, `inscricoes=todas`, `pagina`), fontes e "Procurar na web" |
+| `/radar` | lista com filtros (`?busca`, `uf`, `regiao`, `cargo`, `escolaridade`, `salario`, `inscricoes=todas`, `pagina`), filtros salvos, fontes e "Procurar na web" |
 | `/radar/entrar/[examId]` | "vou fazer esse" num concurso do catálogo: escolher o cargo e criar o meu concurso |
 | `/radar/pedidos` | só admin: pedidos para o catálogo (404 para os demais) |
 | `/concursos/novo?radar=<id do item>` | "vou fazer esse" num item que não está no catálogo: cadastro na mão pré-preenchido |
@@ -35,6 +36,9 @@ Migration `supabase/migrations/20261226100000_radar_and_catalog_requests.sql`.
   área, `opens_at`/`closes_at` (inscrições), `page_url`, `edital_url`, `published_on`, `summary`, `exam_id` (quando
   vem do catálogo) e `hidden`. Só o servidor (`service_role`) insere e atualiza; quem tem login lê os não escondidos;
   admin pode mudar `hidden` (ainda sem tela).
+- `radar_saved_filters` (migration da etapa 8, `20261227100000_forum_sharing_notifications.sql`): filtros salvos de cada
+  pessoa, com nome e o sino de aviso ([../notifications/saved_filters.md](../notifications/saved_filters.md)).
+  `first_seen_at` de `radar_items` é o que a rotina de avisos usa para saber o que é novo.
 - `exam_publication_requests`: pedido de quem criou um concurso **privado** para ele entrar no catálogo
   ([catalog_requests.md](catalog_requests.md)). Um pendente por concurso (índice único parcial).
 
@@ -53,9 +57,11 @@ Migration `supabase/migrations/20261226100000_radar_and_catalog_requests.sql`.
 - [src/lib/radar/](../../../src/lib/radar/): `text.ts` (UF → região, dinheiro, escolaridade, datas, período de
   inscrição, "concurso público", cargos, vagas, banca, HTML → texto), `item.ts` (validação e corte nos limites do
   banco), `dou-xml.ts` (XML do INlabs), `catalog-map.ts`, `pci-map.ts`, `filter.ts` (filtros e rótulos),
-  `source.ts`, `sources/` (catálogo, DOU, PCI), `sync.ts` (`syncRadar`), `queries.ts`.
+  `source.ts`, `sources/` (catálogo, DOU, PCI), `sync.ts` (`syncRadar`), `queries.ts`. `filter.ts` também tem
+  `radarFilterClauses` (a parte do filtro que roda no banco, usada pela tela e pelos avisos) e as funções do filtro
+  salvo (`radarFilterToStored`, `radarFilterFromStored`, `describeRadarFilter`).
 - [src/app/(app)/radar/](../../../src/app/%28app%29/radar/): página, `actions.ts`, `entrar/[examId]`, `pedidos`.
-- [src/components/radar/](../../../src/components/radar/): cartão, busca na web, formulários.
+- [src/components/radar/](../../../src/components/radar/): cartão, busca na web, formulários, filtros salvos.
 - [src/app/api/cron/radar/route.ts](../../../src/app/api/cron/radar/route.ts).
 
 ## Testes
@@ -69,9 +75,9 @@ Migration `supabase/migrations/20261226100000_radar_and_catalog_requests.sql`.
 
 ## Limitações
 
-- **Diário Oficial não testado contra o serviço real:** a conta do INlabs ainda não existe
-  ([../../setup/inlabs.md](../../setup/inlabs.md)). O formato do XML foi confirmado por fontes públicas
-  ([sync.md](sync.md#diário-oficial-da-união-dou)), mas o login e a resposta para arquivo inexistente não.
+- **Diário Oficial:** login, download e leitura conferidos contra o INlabs em 2026-12-22, e a extração calibrada em
+  três dias reais (precisão e revocação 7/7, [sync.md](sync.md#medição-nos-arquivos-reais-17-18-e-21122026-seção-3));
+  ainda é regex: prazo, vagas e cargos em tabela às vezes faltam, e uma retificação não atualiza o prazo já listado.
 - **PCI** nunca chamada (termos de uso); só o mapeamento é testado.
 - **Busca na web** não testada ao vivo: o plano gratuito do Gemini não tem busca (429).
 - Sem tela para o admin esconder um item (a permissão existe).

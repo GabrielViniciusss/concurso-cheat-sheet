@@ -6,6 +6,8 @@ import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { FilterPanel } from "@/components/questions/filter-panel";
 import { RadarCard } from "@/components/radar/radar-card";
+import { SaveFilterForm } from "@/components/radar/save-filter-form";
+import { SavedFilters } from "@/components/radar/saved-filters";
 import { WebSearch } from "@/components/radar/web-search";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,11 +17,28 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { webSearchAvailable } from "@/lib/ai";
 import { requireUser, type CurrentUser } from "@/lib/auth/session";
 import { formatDateTime, todayIn } from "@/lib/dates";
-import { EDUCATION_LABELS, RADAR_KEYS, RADAR_PAGE_SIZE, REGION_LABELS, parseRadarFilter, radarHref, type RadarFilter } from "@/lib/radar/filter";
-import { listRadar, listRadarSources, pendingCatalogRequestCount, type RadarSourceState } from "@/lib/radar/queries";
+import {
+  EDUCATION_LABELS,
+  RADAR_KEYS,
+  RADAR_PAGE_SIZE,
+  REGION_LABELS,
+  describeRadarFilter,
+  parseRadarFilter,
+  radarFilterToParams,
+  radarHref,
+  type RadarFilter,
+} from "@/lib/radar/filter";
+import {
+  listRadar,
+  listRadarSources,
+  listSavedRadarFilters,
+  pendingCatalogRequestCount,
+  type RadarSourceState,
+  type SavedRadarFilter,
+} from "@/lib/radar/queries";
 import { enabledSourceIds } from "@/lib/radar/sync";
 import { UFS } from "@/lib/radar/text";
-import { searchWeb } from "./actions";
+import { deleteRadarFilter, saveRadarFilter, searchWeb, setRadarFilterNotify } from "./actions";
 
 export const metadata: Metadata = { title: "Radar de concursos" };
 // "Procurar na web" calls the AI (budget 50 s).
@@ -46,10 +65,11 @@ async function RadarContent({ searchParams }: { searchParams: Promise<Record<str
   const page = Math.max(1, Math.min(200, Number(rawPage) || 1));
   const today = todayIn(user.timezone);
   const enabled = enabledSourceIds();
-  const [{ items, total, capped }, sources, pending] = await Promise.all([
+  const [{ items, total, capped }, sources, pending, saved] = await Promise.all([
     listRadar(filter, page, today),
     listRadarSources(),
     user.isAdmin ? pendingCatalogRequestCount() : Promise.resolve(0),
+    listSavedRadarFilters(),
   ]);
   const pages = Math.max(1, Math.ceil(total / RADAR_PAGE_SIZE));
   const filtered = Object.keys(filter).length > 0;
@@ -66,10 +86,11 @@ async function RadarContent({ searchParams }: { searchParams: Promise<Record<str
       )}
 
       <div className="grid gap-6 lg:grid-cols-[18rem_minmax(0,1fr)] lg:items-start">
-        <aside className="lg:sticky lg:top-6">
+        <aside className="grid gap-4">
           <FilterPanel label={`Filtros${filtered ? ` (${Object.keys(filter).length})` : ""}`}>
             <FilterForm filter={filter} />
           </FilterPanel>
+          <SavedFiltersSection filter={filter} saved={saved} />
         </aside>
 
         <section aria-labelledby="radar-results" className="grid gap-4">
@@ -236,6 +257,38 @@ function FilterForm({ filter }: { filter: RadarFilter }) {
         )}
       </div>
     </form>
+  );
+}
+
+function SavedFiltersSection({ filter, saved }: { filter: RadarFilter; saved: SavedRadarFilter[] }) {
+  const filtered = Object.keys(filter).length > 0;
+  const params = radarFilterToParams(filter).toString();
+  const alreadySaved = saved.some((item) => item.href === radarHref(filter));
+  if (!filtered && saved.length === 0) {
+    return (
+      <p className="px-1 text-sm text-muted-foreground">
+        Filtre e salve o filtro para voltar a ele num toque e receber um aviso quando aparecer concurso novo.
+      </p>
+    );
+  }
+  return (
+    <section aria-labelledby="saved-filters" className="grid gap-3 rounded-xl border bg-card p-4">
+      <h2 id="saved-filters" className="font-medium">
+        Filtros salvos
+      </h2>
+      <SavedFilters filters={saved} currentHref={radarHref(filter)} setNotify={setRadarFilterNotify} remove={deleteRadarFilter} />
+      {saved.length === 0 && <p className="text-sm text-muted-foreground">Nenhum ainda. Salve o filtro atual para voltar a ele depois.</p>}
+      {filtered && !alreadySaved && <SaveFilterForm key={params} action={saveRadarFilter} filterParams={params} suggestedName={describeRadarFilter(filter)} />}
+      {saved.some((item) => item.notify) && (
+        <p className="text-xs text-muted-foreground">
+          O sino ligado manda um aviso por dia quando surge concurso novo no filtro. Veja em{" "}
+          <Link href="/avisos" className="text-primary underline underline-offset-2">
+            Avisos
+          </Link>
+          .
+        </p>
+      )}
+    </section>
   );
 }
 

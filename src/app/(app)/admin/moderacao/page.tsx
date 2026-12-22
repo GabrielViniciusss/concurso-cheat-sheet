@@ -1,0 +1,322 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { Bot, CheckCheck, ExternalLink, Eye, EyeOff, Pin, PinOff, ShieldCheck, Trash2, UserRoundCheck } from "lucide-react";
+import { ConfirmAction } from "@/components/confirm-action";
+import { EmptyState } from "@/components/empty-state";
+import { SubmitButton } from "@/components/forms";
+import { BlockAuthorForm } from "@/components/forum/block-form";
+import { ForumMarkdown } from "@/components/forum/forum-markdown";
+import { PageHeader } from "@/components/page-header";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { requireUser } from "@/lib/auth/session";
+import { formatDateTime } from "@/lib/dates";
+import { excerpt, postHref } from "@/lib/forum/model";
+import { forumBlocks, hiddenPosts, moderationCounts, openForumReports, openQuestionReports } from "@/lib/forum/moderation";
+import type { PostRow } from "@/lib/forum/queries";
+import { cn } from "@/lib/utils";
+import {
+  deletePostForGood,
+  resolveForumReports,
+  resolveQuestionReports,
+  setPostHidden,
+  setPostPinned,
+  setQuestionHidden,
+  unblockAuthor,
+} from "./actions";
+
+export const metadata: Metadata = { title: "Moderação" };
+
+const TABS = [
+  { key: "forum", label: "Denúncias do fórum" },
+  { key: "questoes", label: "Questões reportadas" },
+  { key: "ocultas", label: "Publicações ocultas" },
+  { key: "bloqueios", label: "Bloqueios" },
+] as const;
+type Tab = (typeof TABS)[number]["key"];
+
+export default function ModerationPage({ searchParams }: PageProps<"/admin/moderacao">) {
+  return (
+    <div className="mx-auto max-w-page">
+      <PageHeader title="Moderação" description="Denúncias do fórum e das questões. Só administradores veem esta página." />
+      <Suspense fallback={<ModerationSkeleton />}>
+        <Moderation searchParams={searchParams} />
+      </Suspense>
+    </div>
+  );
+}
+
+function ModerationSkeleton() {
+  return (
+    <div className="grid gap-4" aria-label="Carregando">
+      <Skeleton className="h-11 w-full" />
+      {[0, 1, 2].map((i) => (
+        <Skeleton key={i} className="h-40 rounded-xl" />
+      ))}
+    </div>
+  );
+}
+
+async function Moderation({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const [user, query] = await Promise.all([requireUser(), searchParams]);
+  if (!user.isAdmin) notFound();
+  const tab: Tab = TABS.some((t) => t.key === query.aba) ? (query.aba as Tab) : "forum";
+  const counts = await moderationCounts();
+  const count: Partial<Record<Tab, number>> = { forum: counts.forum, questoes: counts.questions };
+
+  return (
+    <div className="grid gap-6">
+      <nav aria-label="Seções da moderação" className="-mx-4 overflow-x-auto border-b px-4 sm:mx-0 sm:px-0">
+        <ul className="flex min-w-max gap-1">
+          {TABS.map((t) => (
+            <li key={t.key}>
+              <Link
+                href={`/admin/moderacao?aba=${t.key}`}
+                aria-current={tab === t.key ? "page" : undefined}
+                className={cn(
+                  "inline-flex min-h-11 items-center gap-1.5 border-b-2 border-transparent px-3 text-sm font-medium text-muted-foreground hover:text-foreground",
+                  tab === t.key && "border-primary text-foreground",
+                )}
+              >
+                {t.label}
+                {count[t.key] ? <span className="rounded-full bg-highlight px-1.5 text-xs text-highlight-foreground tabular-nums">{count[t.key]}</span> : null}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      {tab === "forum" && <ForumReports timezone={user.timezone} />}
+      {tab === "questoes" && <QuestionReports timezone={user.timezone} />}
+      {tab === "ocultas" && <HiddenPosts timezone={user.timezone} />}
+      {tab === "bloqueios" && <Blocks timezone={user.timezone} />}
+    </div>
+  );
+}
+
+function PostSummary({ post, authorName, timezone }: { post: PostRow; authorName: string; timezone: string }) {
+  const href = postHref({ id: post.id, parentId: post.parent_id, questionId: post.question_id });
+  return (
+    <div className="grid gap-2">
+      <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+        <span className="font-medium text-foreground">{authorName}</span>
+        <span>· {formatDateTime(post.created_at, timezone)}</span>
+        <Badge variant="outline">{post.question_id ? "Fórum de questão" : "Fórum de concurso"}</Badge>
+        {post.parent_id && <Badge variant="outline">Resposta</Badge>}
+        {post.status === "hidden" && (
+          <Badge variant="destructive">
+            <EyeOff aria-hidden /> Oculta
+          </Badge>
+        )}
+        {post.pinned && (
+          <Badge variant="secondary">
+            <Pin aria-hidden /> Fixada
+          </Badge>
+        )}
+        {post.ai_answer && (
+          <Badge variant="outline">
+            <Bot aria-hidden /> Resposta da IA
+          </Badge>
+        )}
+        {post.deleted_at && <Badge variant="outline">Apagada pelo autor</Badge>}
+      </p>
+      {post.title && !post.parent_id && <p className="font-semibold">{post.title}</p>}
+      {post.body ? (
+        <details className="rounded-lg border bg-muted/40 p-3 [&[open]>summary]:mb-2">
+          <summary className="cursor-pointer text-sm">{excerpt(post.body, 220)}</summary>
+          <ForumMarkdown content={post.body} />
+        </details>
+      ) : null}
+      <Link href={href} className="inline-flex min-h-10 items-center gap-1.5 self-start text-sm text-primary hover:underline">
+        Ver no fórum <ExternalLink className="size-4" aria-hidden />
+      </Link>
+    </div>
+  );
+}
+
+function PostActions({ post }: { post: PostRow }) {
+  const hidden = post.status === "hidden";
+  return (
+    <>
+      <form action={setPostHidden.bind(null, post.id, !hidden)}>
+        <SubmitButton variant="outline" pendingText="Salvando…">
+          {hidden ? <Eye aria-hidden /> : <EyeOff aria-hidden />} {hidden ? "Mostrar" : "Ocultar"}
+        </SubmitButton>
+      </form>
+      {!post.parent_id && (
+        <form action={setPostPinned.bind(null, post.id, !post.pinned)}>
+          <SubmitButton variant="ghost" pendingText="Salvando…">
+            {post.pinned ? <PinOff aria-hidden /> : <Pin aria-hidden />} {post.pinned ? "Desafixar" : "Fixar"}
+          </SubmitButton>
+        </form>
+      )}
+      <ConfirmAction
+        action={deletePostForGood.bind(null, post.id)}
+        trigger={
+          <>
+            <Trash2 aria-hidden /> Apagar
+          </>
+        }
+        title="Apagar de vez?"
+        description={post.parent_id ? "A resposta some para todos. Não dá para desfazer." : "A publicação e todas as respostas somem para todos. Não dá para desfazer."}
+        confirm="Apagar de vez"
+        pending="Apagando…"
+      />
+    </>
+  );
+}
+
+function Reasons({ reasons, timezone }: { reasons: { reason: string; createdAt: string }[]; timezone: string }) {
+  return (
+    <div className="grid gap-1.5">
+      <p className="text-sm font-medium">{reasons.length === 1 ? "1 denúncia" : `${reasons.length} denúncias`}</p>
+      <ul className="grid gap-1 text-sm">
+        {reasons.slice(0, 5).map((r, i) => (
+          <li key={i} className="rounded-md bg-highlight/20 px-2 py-1">
+            <span className="whitespace-pre-wrap">{r.reason}</span> <span className="text-muted-foreground">· {formatDateTime(r.createdAt, timezone)}</span>
+          </li>
+        ))}
+        {reasons.length > 5 && <li className="text-muted-foreground">e mais {reasons.length - 5}…</li>}
+      </ul>
+    </div>
+  );
+}
+
+async function ForumReports({ timezone }: { timezone: string }) {
+  const reports = await openForumReports();
+  if (!reports.length) {
+    return (
+      <EmptyState icon={ShieldCheck} title="Nenhuma denúncia aberta">
+        Quando alguém denunciar uma publicação do fórum, ela aparece aqui.
+      </EmptyState>
+    );
+  }
+  return (
+    <ol className="grid gap-4">
+      {reports.map(({ post, authorName, authorBlocked, reasons }) => (
+        <li key={post.id} className="grid gap-4 rounded-xl border bg-card p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          <PostSummary post={post} authorName={authorName} timezone={timezone} />
+          <Reasons reasons={reasons} timezone={timezone} />
+          <div className="flex flex-wrap items-center gap-2 border-t pt-3 lg:col-span-2">
+            <form action={resolveForumReports.bind(null, post.id)}>
+              <SubmitButton pendingText="Salvando…">
+                <CheckCheck aria-hidden /> Marcar resolvida
+              </SubmitButton>
+            </form>
+            <PostActions post={post} />
+            {post.author_id &&
+              (authorBlocked ? (
+                <Badge variant="destructive">Autor bloqueado</Badge>
+              ) : (
+                <BlockAuthorForm userId={post.author_id} authorName={authorName} />
+              ))}
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+async function HiddenPosts({ timezone }: { timezone: string }) {
+  const posts = await hiddenPosts();
+  if (!posts.length) {
+    return (
+      <EmptyState icon={EyeOff} title="Nenhuma publicação oculta">
+        O que você ocultar no fórum aparece aqui, para mostrar de novo ou apagar de vez.
+      </EmptyState>
+    );
+  }
+  return (
+    <ol className="grid gap-4">
+      {posts.map(({ post, authorName }) => (
+        <li key={post.id} className="grid gap-3 rounded-xl border bg-card p-4 sm:p-5">
+          <PostSummary post={post} authorName={authorName} timezone={timezone} />
+          <div className="flex flex-wrap items-center gap-2 border-t pt-3">
+            <PostActions post={post} />
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+async function Blocks({ timezone }: { timezone: string }) {
+  const blocks = await forumBlocks();
+  if (!blocks.length) {
+    return (
+      <EmptyState icon={UserRoundCheck} title="Ninguém bloqueado">
+        Para bloquear alguém, use “Bloquear autor” numa denúncia do fórum.
+      </EmptyState>
+    );
+  }
+  return (
+    <ul className="grid divide-y rounded-xl border bg-card">
+      {blocks.map((block) => (
+        <li key={block.userId} className="flex flex-wrap items-center justify-between gap-3 p-4">
+          <div className="grid gap-0.5">
+            <span className="font-medium">{block.name}</span>
+            <span className="text-sm text-muted-foreground">
+              Bloqueado em {formatDateTime(block.createdAt, timezone)}
+              {block.reason ? ` · ${block.reason}` : ""}
+            </span>
+          </div>
+          <form action={unblockAuthor.bind(null, block.userId)}>
+            <SubmitButton variant="outline" pendingText="Salvando…">
+              <UserRoundCheck aria-hidden /> Desbloquear
+            </SubmitButton>
+          </form>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+async function QuestionReports({ timezone }: { timezone: string }) {
+  const questions = await openQuestionReports();
+  if (!questions.length) {
+    return (
+      <EmptyState icon={ShieldCheck} title="Nenhuma questão reportada">
+        Quando alguém usar “Reportar problema” numa questão, ela aparece aqui.
+      </EmptyState>
+    );
+  }
+  return (
+    <ol className="grid gap-4">
+      {questions.map((q) => (
+        <li key={q.id} className="grid gap-4 rounded-xl border bg-card p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          <div className="grid gap-2">
+            <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+              <span>{q.label}</span>
+              {q.hidden && (
+                <Badge variant="destructive">
+                  <EyeOff aria-hidden /> Oculta do banco
+                </Badge>
+              )}
+              {!q.shared && <Badge variant="outline">Questão de uma pessoa</Badge>}
+            </p>
+            <p className="text-sm">{excerpt(q.statement, 320)}</p>
+            <Link href={`/questoes/${q.id}`} className="inline-flex min-h-10 items-center gap-1.5 self-start text-sm text-primary hover:underline">
+              Abrir a questão <ExternalLink className="size-4" aria-hidden />
+            </Link>
+          </div>
+          <Reasons reasons={q.reasons} timezone={timezone} />
+          <div className="flex flex-wrap items-center gap-2 border-t pt-3 lg:col-span-2">
+            <form action={resolveQuestionReports.bind(null, q.id)}>
+              <SubmitButton pendingText="Salvando…">
+                <CheckCheck aria-hidden /> Marcar resolvida
+              </SubmitButton>
+            </form>
+            {q.shared && (
+              <form action={setQuestionHidden.bind(null, q.id, !q.hidden)}>
+                <SubmitButton variant="outline" pendingText="Salvando…">
+                  {q.hidden ? <Eye aria-hidden /> : <EyeOff aria-hidden />} {q.hidden ? "Mostrar no banco" : "Ocultar do banco"}
+                </SubmitButton>
+              </form>
+            )}
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}

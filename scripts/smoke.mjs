@@ -459,6 +459,36 @@ try {
     await page.waitForURL(/\/questoes\/provas\/nova\?.*banca/);
   });
 
+  // Stage 8 ---------------------------------------------------------------------------
+  await step("desempenho mostra o concurso com o que já foi feito", async () => {
+    await page.goto(`${examUrl}/desempenho`);
+    await expect(page.getByRole("heading", { name: "Desempenho" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Cobertura do edital" })).toBeVisible();
+    await shot("desempenho");
+  });
+
+  await step("fórum do concurso explica que é só para o catálogo", async () => {
+    await page.goto(`${examUrl}/forum`);
+    await expect(page.getByText("Fórum só para concursos do catálogo")).toBeVisible();
+  });
+
+  await step("compartilhar material responde sem revelar contas", async () => {
+    await page.goto(materialUrl, { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: /^Compartilhar/ }).first().click();
+    await page.getByLabel("E-mail da conta do amigo").fill(`ninguem-${Date.now()}@example.com`);
+    await page.locator("#compartilhar").getByRole("button", { name: "Compartilhar" }).click();
+    await expect(page.getByText(/Se existir uma conta com esse e-mail/)).toBeVisible();
+    await shot("compartilhar");
+  });
+
+  await step("avisos abre pelo sino", async () => {
+    await page.goto(`${base}/inicio`);
+    await page.getByRole("link", { name: /^Avisos/ }).filter({ visible: true }).first().click();
+    await page.waitForURL(/\/avisos/);
+    await expect(page.getByText("Nenhum aviso por enquanto")).toBeVisible();
+    await shot("avisos");
+  });
+
   await step("início mostra o concurso com contagem e o resumo do “Hoje”", async () => {
     await page.goto(`${base}/inicio`);
     await expect(page.getByRole("link", { name: "TRT Teste 2027" })).toBeVisible();

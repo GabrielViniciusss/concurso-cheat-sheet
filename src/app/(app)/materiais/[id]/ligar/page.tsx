@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { BookOpenCheck } from "lucide-react";
 import { getTopics, listMyExams } from "@/lib/exams/queries";
 import { groupTopics } from "@/lib/exams/topics";
-import { getMaterial } from "@/lib/materials/queries";
+import { getOwnMaterial } from "@/lib/materials/queries";
 import { parseSections } from "@/lib/materials/sections";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
@@ -28,7 +28,7 @@ export default function MaterialLinksPage({ params }: PageProps<"/materiais/[id]
 
 async function Links({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [material, myExams] = await Promise.all([getMaterial(id), listMyExams()]);
+  const [material, myExams] = await Promise.all([getOwnMaterial(id), listMyExams()]);
   if (!material) notFound();
 
   const linkedExams = new Set(material.exams.map((exam) => exam.id));

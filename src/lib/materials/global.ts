@@ -3,6 +3,7 @@ import { callAi } from "@/lib/ai";
 import { AiError } from "@/lib/ai/errors";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { getCurrentUser } from "@/lib/auth/session";
 import { foldKey, materialFromAi } from "./generate";
 
 // Global materials (decision 0009): written by the AI from a common subject and an edital topic, shared by everyone,
@@ -73,7 +74,10 @@ export async function linkGlobalMaterial(globalId: string, userExamId: string | 
   const supabase = await createClient();
   const { data: global } = await supabase.from("global_materials").select("id, title, reviewed").eq("id", globalId).maybeSingle();
   if (!global) throw new Error("global material not found");
-  let { data: row } = await supabase.from("materials").select("id").eq("global_id", globalId).maybeSingle();
+  const user = await getCurrentUser();
+  if (!user) throw new Error("not signed in");
+  // Own link row only: a link row someone shared with this person is readable too (stage 8).
+  let { data: row } = await supabase.from("materials").select("id").eq("global_id", globalId).eq("owner_id", user.id).maybeSingle();
   if (!row) {
     const created = await supabase
       .from("materials")

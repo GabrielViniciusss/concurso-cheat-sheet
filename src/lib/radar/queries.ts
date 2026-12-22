@@ -1,8 +1,7 @@
 import "server-only";
-import { addDays } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
 import { signedPdfUrl } from "@/lib/materials/queries";
-import { RADAR_PAGE_SIZE, matchesText, type RadarFilter } from "./filter";
+import { RADAR_PAGE_SIZE, hasTextFilter, matchesText, radarFilterClauses, radarFilterFromStored, radarHref, type RadarFilter } from "./filter";
 import type { SourceId } from "./item";
 import type { Education, Region } from "./text";
 
@@ -36,8 +35,6 @@ const SELECT = `id, source, title, organization, banca, roles, vacancies, salary
   opens_at, closes_at, page_url, edital_url, published_on, summary, exam_id, hidden,
   exam:exams!radar_items_exam_id_fkey ( edital_path )`;
 
-// Undated items (no registration end in the notice) count as open for this long after publication.
-const UNDATED_OPEN_DAYS = 60;
 // With a text filter the database cannot apply (inside the roles array), this many rows are read and filtered in code.
 const TEXT_SCAN_LIMIT = 3000;
 
@@ -68,16 +65,9 @@ type Row = {
 
 export async function listRadar(filter: RadarFilter, page: number, today: string): Promise<{ items: RadarItem[]; total: number; capped: boolean }> {
   const supabase = await createClient();
-  const textFilter = Boolean(filter.q || filter.role);
+  const textFilter = hasTextFilter(filter);
   let query = supabase.from("radar_items").select(SELECT, { count: textFilter ? undefined : "exact" }).eq("hidden", false);
-  if (filter.uf) query = query.or(`uf.eq.${filter.uf},region.eq.nacional`);
-  if (filter.region) query = filter.region === "nacional" ? query.eq("region", "nacional") : query.or(`region.eq.${filter.region},region.eq.nacional`);
-  if (filter.education) query = query.or(`education.cs.{${filter.education}},education.eq.{}`);
-  if (filter.minSalary) query = query.gte("salary_max", filter.minSalary);
-  if (!filter.all) {
-    const since = addDays(today, -UNDATED_OPEN_DAYS);
-    query = query.or(`closes_at.gte.${today},and(closes_at.is.null,or(published_on.is.null,published_on.gte.${since}))`);
-  }
+  for (const clause of radarFilterClauses(filter, today)) query = query.or(clause);
   query = query
     .order("closes_at", { ascending: !filter.all, nullsFirst: false })
     .order("published_on", { ascending: false, nullsFirst: false })
@@ -182,4 +172,16 @@ export async function pendingCatalogRequestCount(): Promise<number> {
   const supabase = await createClient();
   const { count } = await supabase.from("exam_publication_requests").select("id", { count: "exact", head: true }).eq("status", "pending");
   return count ?? 0;
+}
+
+export type SavedRadarFilter = { id: string; name: string; notify: boolean; filter: RadarFilter; href: string };
+
+export async function listSavedRadarFilters(): Promise<SavedRadarFilter[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("radar_saved_filters").select("id, name, notify, filter").order("created_at");
+  if (error) throw error;
+  return data.map((row) => {
+    const filter = radarFilterFromStored(row.filter);
+    return { id: row.id, name: row.name, notify: row.notify, filter, href: radarHref(filter) };
+  });
 }

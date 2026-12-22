@@ -8,6 +8,7 @@ import { GENERIC_ERROR } from "@/lib/auth/errors";
 import { fieldErrorsOf, type FormState } from "@/lib/auth/schemas";
 import { requireUser } from "@/lib/auth/session";
 import { getMyExam, isUuid } from "@/lib/exams/queries";
+import { activeFilterCount, parseRadarFilter, radarFilterToStored } from "@/lib/radar/filter";
 import { catalogSource } from "@/lib/radar/sources/catalog";
 import { syncRadar } from "@/lib/radar/sync";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -171,4 +172,60 @@ export async function decideCatalogRequest(requestId: string, _prev: FormState, 
       ? "Concurso publicado no catálogo e já aparece no Radar (se as inscrições ainda estiverem abertas)."
       : "Concurso publicado no catálogo. O Radar atualiza na próxima sincronização.",
   };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Saved filters: the Radar's search params under a name; with "notify", the daily notices run (/api/cron/avisos)
+// tells the person about new concursos that match.
+
+const MAX_SAVED_FILTERS = 20;
+
+const saveFilterSchema = z.object({
+  name: z.string().trim().min(1, "Dê um nome ao filtro.").max(80, "Use até 80 caracteres."),
+  filter: z.string().max(2000),
+  notify: z.boolean(),
+});
+
+export async function saveRadarFilter(_prev: FormState, formData: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const parsed = saveFilterSchema.safeParse({
+    name: formData.get("name")?.toString() ?? "",
+    filter: formData.get("filter")?.toString() ?? "",
+    notify: formData.get("notify") === "on",
+  });
+  if (!parsed.success) return { fieldErrors: fieldErrorsOf(parsed.error), values: { name: formData.get("name")?.toString() ?? "" } };
+  const filter = parseRadarFilter(Object.fromEntries(new URLSearchParams(parsed.data.filter)));
+  if (activeFilterCount(filter) === 0) return { error: "Escolha pelo menos um filtro antes de salvar." };
+
+  const supabase = await createClient();
+  const existing = await supabase.from("radar_saved_filters").select("id", { count: "exact", head: true }).eq("user_id", user.id);
+  if ((existing.count ?? 0) >= MAX_SAVED_FILTERS) {
+    return { error: `Você já tem ${MAX_SAVED_FILTERS} filtros salvos. Apague um para salvar outro.`, values: { name: parsed.data.name } };
+  }
+  const { error } = await supabase
+    .from("radar_saved_filters")
+    .insert({ name: parsed.data.name, filter: radarFilterToStored(filter), notify: parsed.data.notify });
+  if (error) return { error: GENERIC_ERROR, values: { name: parsed.data.name } };
+  revalidatePath("/radar");
+  return {
+    success: parsed.data.notify
+      ? "Filtro salvo. Quando aparecer concurso novo nele, você recebe um aviso."
+      : "Filtro salvo. Ele fica na lista “Filtros salvos”.",
+  };
+}
+
+export async function setRadarFilterNotify(id: string, notify: boolean): Promise<void> {
+  await requireUser();
+  if (!isUuid(id)) return;
+  const supabase = await createClient();
+  await supabase.from("radar_saved_filters").update({ notify }).eq("id", id);
+  revalidatePath("/radar");
+}
+
+export async function deleteRadarFilter(id: string): Promise<void> {
+  await requireUser();
+  if (!isUuid(id)) return;
+  const supabase = await createClient();
+  await supabase.from("radar_saved_filters").delete().eq("id", id);
+  revalidatePath("/radar");
 }

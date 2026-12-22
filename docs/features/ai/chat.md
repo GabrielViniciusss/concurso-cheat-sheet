@@ -43,6 +43,10 @@ pede para ajustar. Explicações usam trechos dos materiais do concurso e mostra
    mostra resposta (Markdown), fontes (links para `/materiais/<id>#s-N`) e cartões.
 6. Cartão de proposta: **Aceitar** aplica e mostra o resultado com link "Abrir"; **Recusar** não muda nada; **Pedir
    ajuste** preenche a caixa com "Sobre a proposta “…”: ".
+7. **Mensagem pronta pela URL:** `/concursos/[id]/chat?mensagem=<texto>` (até 4000 caracteres) só **preenche** a
+   caixa, nunca envia sozinha; depois o parâmetro sai da URL (`history.replaceState`) para um recarregamento não
+   trazê-lo de volta. Usado por "Propor ajuste no cronograma" do Desempenho
+   ([../performance/performance_page.md](../performance/performance_page.md)).
 
 ## Regras e detalhes
 

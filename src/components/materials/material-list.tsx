@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FileText, Link2, NotebookPen, ScrollText, Sparkles, type LucideIcon } from "lucide-react";
+import { FileText, Link2, NotebookPen, ScrollText, Share2, Sparkles, type LucideIcon } from "lucide-react";
 import { MATERIAL_KINDS, type MaterialKind, type MaterialListItem } from "@/lib/materials/queries";
 import { formatDateTime } from "@/lib/dates";
 import { Badge } from "@/components/ui/badge";
@@ -28,8 +28,13 @@ export function MaterialList({ items, timezone, actions }: { items: MaterialList
               <p className="text-sm text-muted-foreground">
                 {MATERIAL_KINDS[item.kind].label} · atualizado {formatDateTime(item.updatedAt, timezone)}
               </p>
-              {(item.exams.length > 0 || !item.reviewed) && (
+              {(item.exams.length > 0 || !item.reviewed || item.sharedBy) && (
                 <div className="flex flex-wrap gap-1.5">
+                  {item.sharedBy && (
+                    <Badge variant="outline">
+                      <Share2 aria-hidden /> De {item.sharedBy}
+                    </Badge>
+                  )}
                   {!item.reviewed && (
                     <Badge className="bg-highlight text-highlight-foreground">
                       <Sparkles aria-hidden /> Gerado por IA, não revisado

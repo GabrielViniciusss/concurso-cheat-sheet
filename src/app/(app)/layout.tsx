@@ -3,6 +3,7 @@ import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { BottomNav, SidebarNav } from "@/components/app-shell/nav-links";
 import { BottomNavFallback, SidebarNavFallback } from "@/components/app-shell/nav-static";
+import { NotificationBell, NotificationBellFallback } from "@/components/app-shell/notification-bell";
 import { UserMenu } from "@/components/app-shell/user-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { HOME_PATH } from "@/lib/auth/routes";
@@ -18,7 +19,12 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       </a>
 
       <aside className="sticky top-0 hidden h-dvh flex-col gap-6 border-r bg-sidebar px-3 py-4 md:flex">
-        <Logo href={HOME_PATH} className="px-2 text-base" />
+        <div className="grid gap-4">
+          <Logo href={HOME_PATH} className="px-2 text-base" />
+          <Suspense fallback={<NotificationBellFallback variant="sidebar" />}>
+            <NotificationBell variant="sidebar" />
+          </Suspense>
+        </div>
         <Suspense fallback={<SidebarNavFallback />}>
           <SidebarNav />
         </Suspense>
@@ -36,6 +42,9 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b bg-background/95 px-4 backdrop-blur md:hidden">
           <Logo href={HOME_PATH} className="text-base" />
           <div className="flex items-center gap-1">
+            <Suspense fallback={<NotificationBellFallback variant="compact" />}>
+              <NotificationBell variant="compact" />
+            </Suspense>
             <ThemeToggle />
             <Suspense fallback={<Skeleton className="size-8 rounded-full" />}>
               <UserMenu variant="compact" />

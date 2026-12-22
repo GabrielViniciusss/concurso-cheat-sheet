@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { ArrowLeft, Bot, RotateCcw, UserRound } from "lucide-react";
 import { requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
-import { getMaterial } from "@/lib/materials/queries";
+import { getOwnMaterial } from "@/lib/materials/queries";
 import { formatDateTime } from "@/lib/dates";
 import { MarkdownView } from "@/components/materials/markdown-view";
 import { SubmitButton } from "@/components/forms";
@@ -29,7 +29,7 @@ export default function HistoryPage({ params, searchParams }: PageProps<"/materi
 
 async function History({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const [{ id }, query, user] = await Promise.all([params, searchParams, requireUser()]);
-  const material = await getMaterial(id);
+  const material = await getOwnMaterial(id);
   if (!material || (material.kind !== "markdown" && material.kind !== "note") || material.global) notFound();
 
   const supabase = await createClient();

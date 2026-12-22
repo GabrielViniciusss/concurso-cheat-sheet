@@ -4,7 +4,7 @@
 
 Na própria questão, a pessoa pergunta à IA sem sair dela; a resposta que ajudou vira uma **dúvida salva**, presa à
 questão, que aparece toda vez que ela refizer a questão e na tela "Minhas dúvidas". De uma dúvida salva, a explicação
-pode ser acrescentada a um material (spec §4.5 "Tirar dúvida com a IA").
+pode ser acrescentada a um material ou publicada no fórum da questão (spec §4.5 "Tirar dúvida com a IA").
 
 ## Onde
 
@@ -38,8 +38,9 @@ testadas) em [src/lib/questions/doubts-model.ts](../../../src/lib/questions/doub
    painel e a pergunta volta para a caixa de texto.
 5. **Salvar dúvida** em cada resposta grava em `saved_doubts` (pergunta da pessoa + resposta da IA). A lista
    "Suas dúvidas salvas" do cartão atualiza na hora.
-6. Em uma dúvida salva: **Adicionar a um material** (escolhe um material de texto ou anotação dela) ou **Excluir**
-   (com confirmação).
+6. Em uma dúvida salva: **Adicionar a um material** (escolhe um material de texto ou anotação dela), **Publicar no
+   fórum da questão** (só questão do banco compartilhado; texto editável antes, marca "Resposta da IA", ver
+   [../forum/publish_doubt.md](../forum/publish_doubt.md)) ou **Excluir** (com confirmação).
 
 ## Regras e detalhes
 
@@ -53,7 +54,7 @@ testadas) em [src/lib/questions/doubts-model.ts](../../../src/lib/questions/doub
   `<trechos_dos_materiais_da_pessoa>`) e o prompt diz que são dados, não instruções.
 - **Só resposta real da IA é salva:** a resposta volta ao navegador com uma assinatura HMAC (chave
   `SUPABASE_SECRET_KEY`, pessoa + questão + pergunta + resposta); `saveDoubt` confere antes de gravar. Assim "resposta
-  da IA" continua verdadeiro quando a dúvida for para o fórum (etapa 8).
+  da IA" continua verdadeiro quando a dúvida vai para o fórum.
 - `saved_doubts` é privada: o dono lê, grava (só `question_id`, `question`, `answer`) e apaga; ninguém edita. A
   questão precisa estar visível para quem grava. Apagar a questão ou a conta apaga as dúvidas.
 - **Adicionar a um material:**
@@ -79,7 +80,6 @@ testadas) em [src/lib/questions/doubts-model.ts](../../../src/lib/questions/doub
 
 ## Limitações
 
-- **Publicar no fórum** com a marca "resposta da IA" fica para a etapa 8 (fórum).
 - No **modo prova** (etapa 6) a conversa deve abrir só depois de finalizar; hoje não há modo prova.
 - A conversa não fica guardada: fechar a página perde o que não foi salvo.
 - "Dúvidas salvas" no menu "Mais" do concurso (spec §7) ainda não existe; a tela é geral, em Questões.

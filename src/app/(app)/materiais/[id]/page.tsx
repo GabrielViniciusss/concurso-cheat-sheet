@@ -2,14 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ArrowLeft, BookMarked, Copy, ExternalLink, FileDown, Globe, History, Link2, ListTree, Pencil, Sparkles } from "lucide-react";
+import { ArrowLeft, BookMarked, CircleAlert, Copy, ExternalLink, FileDown, Globe, History, Link2, ListTree, LogOut, Pencil, Share2, Sparkles } from "lucide-react";
 import { aiAvailable } from "@/lib/ai";
 import { pendingForMaterial } from "@/lib/proposals/apply";
 import { decideProposalAt } from "@/lib/proposals/actions";
 import { ProposalCard } from "@/components/proposals/proposal-card";
 import { ProposalPreview } from "@/components/proposals/proposal-preview";
 import { requireUser } from "@/lib/auth/session";
-import { getMaterial, MATERIAL_KINDS, signedPdfUrl, type MaterialDetail } from "@/lib/materials/queries";
+import { getMaterial, MATERIAL_KINDS, materialPdfUrl, type MaterialDetail } from "@/lib/materials/queries";
+import { listShares, myShareOf } from "@/lib/materials/sharing";
 import { formatSectionList, parseSectionList, parseSections, sectionShare } from "@/lib/materials/sections";
 import { formatDate, formatDateTime } from "@/lib/dates";
 import { isUuid } from "@/lib/exams/queries";
@@ -18,11 +19,23 @@ import { MarkdownView } from "@/components/materials/markdown-view";
 import { KIND_ICONS } from "@/components/materials/material-list";
 import { Notice } from "@/components/notice";
 import { SubmitButton } from "@/components/forms";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { copyMaterial, deleteMaterial, improveWithAi, markGlobalReviewed, markReviewed, materialFromSourceWithAi } from "../actions";
+import {
+  copyMaterial,
+  deleteMaterial,
+  improveWithAi,
+  leaveShare,
+  markGlobalReviewed,
+  markReviewed,
+  materialFromSourceWithAi,
+  shareMaterial,
+  unshareMaterial,
+} from "../actions";
 import { DeleteMaterial } from "./delete-material";
+import { ShareMaterial } from "./share-material";
 import { ImproveWithAi, MaterialFromSource } from "./material-ai";
 
 export const metadata: Metadata = { title: "Material" };
@@ -70,10 +83,7 @@ function Toc({ content }: { content: string }) {
 
 async function Body({ material, focus }: { material: MaterialDetail; focus?: number[] }) {
   if (material.kind === "pdf" && material.file_path) {
-    const [viewUrl, downloadUrl] = await Promise.all([
-      signedPdfUrl("materials", material.file_path),
-      signedPdfUrl("materials", material.file_path, `${material.title}.pdf`),
-    ]);
+    const [viewUrl, downloadUrl] = await Promise.all([materialPdfUrl(material), materialPdfUrl(material, true)]);
     if (!viewUrl) return <p className="text-destructive">Não foi possível abrir o PDF agora. Tente recarregar a página.</p>;
     return (
       <div className="grid gap-3">
@@ -171,6 +181,8 @@ async function Reader({ params, searchParams }: { params: Promise<{ id: string }
   const readingId = typeof query.leitura === "string" && isUuid(query.leitura) ? query.leitura : null;
   const [material, found] = await Promise.all([getMaterial(id), readingId ? getReading(readingId) : null]);
   if (!material) notFound();
+  // Someone else's material shared with this person: read-only (stage 8).
+  if (!material.isOwner) return <SharedReader material={material} copyFailed={query.erro === "copia"} />;
   const reading = found && found.materialId === material.id ? found : null;
   const focus = reading?.sections ? (parseSectionList(reading.sections) ?? undefined) : undefined;
   const Icon = KIND_ICONS[material.kind];
@@ -178,7 +190,7 @@ async function Reader({ params, searchParams }: { params: Promise<{ id: string }
   const topics = (material.topics ?? []).filter((link) => link.topic);
   const global = material.global;
   const withAi = aiAvailable();
-  const proposals = await pendingForMaterial(material.id);
+  const [proposals, shares] = await Promise.all([pendingForMaterial(material.id), listShares(material.id)]);
   const here = `/materiais/${material.id}`;
 
   return (
@@ -276,6 +288,10 @@ async function Reader({ params, searchParams }: { params: Promise<{ id: string }
               <Copy aria-hidden /> Cópia adaptada
             </SubmitButton>
           </form>
+          <ShareMaterial
+            action={shareMaterial.bind(null, material.id)}
+            shares={shares.map((share) => ({ id: share.id, name: share.name, unshare: unshareMaterial.bind(null, material.id, share.id) }))}
+          />
           <DeleteMaterial action={deleteMaterial.bind(null, material.id)} title={material.title} examCount={material.exams.length} />
           {withAi && textual && material.content && <ImproveWithAi action={improveWithAi.bind(null, material.id)} global={Boolean(global)} />}
         </div>
@@ -298,6 +314,61 @@ async function Reader({ params, searchParams }: { params: Promise<{ id: string }
         </section>
       )}
       <Body material={material} focus={focus} />
+    </div>
+  );
+}
+
+// What a recipient sees: the text or file, who shared it, and only "make my copy" and "leave".
+async function SharedReader({ material, copyFailed }: { material: MaterialDetail; copyFailed: boolean }) {
+  const [user, share] = await Promise.all([requireUser(), myShareOf(material.id)]);
+  const Icon = KIND_ICONS[material.kind];
+  const global = material.global;
+  return (
+    <div className="grid gap-6">
+      <header className="grid gap-3 border-b pb-5">
+        <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          <Icon className="size-4" aria-hidden />
+          {MATERIAL_KINDS[material.kind].label}
+          <span>· atualizado {formatDateTime(material.updated_at, user.timezone)}</span>
+        </p>
+        <h1 className="text-3xl font-semibold md:text-4xl">{material.title}</h1>
+        <p className="flex flex-wrap items-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm">
+          <Share2 className="size-4 text-primary" aria-hidden />
+          <span className="flex-1">
+            Compartilhado por <strong>{share?.ownerName ?? "outra pessoa"}</strong>. Você lê a versão atual; para mudar, faça sua
+            própria cópia.
+          </span>
+        </p>
+        {global && (
+          <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            <Globe className="size-4 text-primary" aria-hidden /> Da biblioteca comum: “Adicionar à minha biblioteca” liga o mesmo texto à sua.
+          </p>
+        )}
+        {!material.reviewed && (
+          <p className="flex items-center gap-2 rounded-lg bg-highlight/50 px-3 py-2 text-sm text-highlight-foreground">
+            <Sparkles className="size-4" aria-hidden /> Gerado por IA, não revisado. Confira antes de estudar por ele.
+          </p>
+        )}
+        {copyFailed && (
+          <Alert variant="destructive">
+            <CircleAlert aria-hidden />
+            <AlertDescription>Não deu para fazer a cópia agora. Tente de novo em instantes.</AlertDescription>
+          </Alert>
+        )}
+        <div className="flex flex-wrap gap-2">
+          <form action={copyMaterial.bind(null, material.id, null)}>
+            <SubmitButton pendingText="Copiando…">
+              <Copy aria-hidden /> {global ? "Adicionar à minha biblioteca" : "Fazer minha cópia"}
+            </SubmitButton>
+          </form>
+          <form action={leaveShare.bind(null, material.id)}>
+            <SubmitButton variant="ghost" pendingText="Saindo…">
+              <LogOut aria-hidden /> Sair do compartilhamento
+            </SubmitButton>
+          </form>
+        </div>
+      </header>
+      <Body material={material} />
     </div>
   );
 }

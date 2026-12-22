@@ -9,7 +9,7 @@ reportar, e cadastrar questões próprias (spec §4.5 "Resolver" e "Marcar a que
 
 | Rota | O que mostra |
 |---|---|
-| `/questoes/[id]` | a questão, com anotação, "Adicionar a uma lista", "Reportar problema", link da prova oficial |
+| `/questoes/[id]` | a questão, com anotação, "Adicionar a uma lista", "Reportar problema", link da prova oficial e "Fórum (N)" (só banco compartilhado, ver [../forum/question_forum.md](../forum/question_forum.md)) |
 | `/questoes/nova` | cadastrar questão própria (múltipla escolha ou certo/errado) |
 | `/questoes/[id]/editar` | editar questão própria (o formato não muda: as respostas dependem dele) |
 
@@ -43,7 +43,8 @@ actions em [src/app/(app)/questoes/actions.ts](../../../src/app/%28app%29/questo
 
 - Reportar uma questão (`question_reports`, uma vez por pessoa) tira a questão dos números dessa pessoa no ranking e
   manda para a revisão do admin. Não aparece para quem é dono da própria questão.
-- Admin vê "Ocultar do banco" na página da questão.
+- Admin vê "Ocultar do banco" e o link "Moderação" na página da questão; as denúncias ficam em `/admin/moderacao`
+  ([../forum/moderation.md](../forum/moderation.md)).
 - O texto-base fica recolhido quando é longo; a figura ou formatação aparece como recorte da página da prova.
 - **Divergência da IA:** se a questão tem a flag `ai_divergence` (a classificação com IA discordou do gabarito, ver
   [ai_classification.md](ai_classification.md)), depois de responder aparece "A IA discorda do gabarito oficial:

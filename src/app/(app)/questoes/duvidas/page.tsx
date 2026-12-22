@@ -159,7 +159,7 @@ async function Doubts({ searchParams }: { searchParams: Promise<Record<string, s
               ) : (
                 <p className="rounded-lg border border-dashed p-3 text-sm text-muted-foreground">Esta questão não está mais disponível no banco.</p>
               )}
-              <DoubtItem doubt={{ id: d.id, question: d.question, answer: d.answer, createdAt: d.createdAt }} collapsed />
+              <DoubtItem doubt={{ id: d.id, question: d.question, answer: d.answer, createdAt: d.createdAt }} collapsed publishable={!!d.target?.shared} />
             </li>
           ))}
         </ol>

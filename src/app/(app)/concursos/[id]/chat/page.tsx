@@ -17,10 +17,10 @@ export const metadata: Metadata = { title: "Chat" };
 // One answer may call the AI several times (tools): give it the time the route allows.
 export const maxDuration = 300;
 
-export default function ChatPage({ params }: PageProps<"/concursos/[id]/chat">) {
+export default function ChatPage({ params, searchParams }: PageProps<"/concursos/[id]/chat">) {
   return (
     <Suspense fallback={<ChatSkeleton />}>
-      <Chat params={params} />
+      <Chat params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
@@ -36,8 +36,11 @@ function ChatSkeleton() {
   );
 }
 
-async function Chat({ params }: { params: Promise<{ id: string }> }) {
-  const [user, myExam] = await Promise.all([requireUser(), loadExam(params)]);
+const MAX_PREFILL = 4000;
+
+async function Chat({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const [user, myExam, query] = await Promise.all([requireUser(), loadExam(params), searchParams]);
+  const prefill = typeof query.mensagem === "string" ? query.mensagem.trim().slice(0, MAX_PREFILL) : "";
   const messages = await getChat(myExam.id);
   const proposals = await getProposals(messages.flatMap((m) => m.proposalIds));
   const byId = new Map(proposals.map((p) => [p.id, p]));
@@ -64,6 +67,7 @@ async function Chat({ params }: { params: Promise<{ id: string }> }) {
       examTitle={myExam.exam.title}
       items={items}
       available={available}
+      initialMessage={prefill || undefined}
       usage={usage ? { percent: usagePercent(usage.used, usage.limit), blocked: usage.globalReached || usage.used >= usage.limit } : null}
     />
   );

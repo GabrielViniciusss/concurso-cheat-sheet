@@ -40,6 +40,7 @@ Rotas de cron ficam em `src/app/api/cron/` (prefixo público no proxy, autentica
 |---|---|---|
 | `/api/cron/limpar-uploads` | 07:00 | apaga PDFs com mais de 24 h que nenhum material ou concurso usa ([pdf_upload](../features/materials/pdf_upload.md)) |
 | `/api/cron/radar` | 14:00 (11h em Brasília, depois de o DOU sair às 10h) | sincroniza as fontes do Radar: catálogo, Diário Oficial, PCI ([sync](../features/radar/sync.md)); `maxDuration` 300 s |
+| `/api/cron/avisos` | 15:00 (12h em Brasília, depois do Radar) | lembretes de inscrição e prova, concurso novo nos filtros salvos, apaga avisos lidos com mais de 90 dias ([daily_cron](../features/notifications/daily_cron.md)); `maxDuration` 300 s. A janela de "concurso novo" termina às 15:00 UTC: mudou o horário, mude `radarMatchWindow` |
 
 Para rodar na mão: Vercel → projeto → Settings → Cron Jobs → "Run". Para trocar o segredo, gere outro direto no
 comando, sem exibir: `openssl rand -hex 32 | tr -d '\n' | npx vercel env add CRON_SECRET production --sensitive --force`.

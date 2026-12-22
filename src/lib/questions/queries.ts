@@ -62,6 +62,8 @@ export type Question = {
   id: string;
   origin: QuestionOrigin;
   isMine: boolean;
+  /** In the shared bank (no owner): only these have a forum. */
+  shared: boolean;
   number: number | null;
   format: QuestionFormat;
   statement: string;
@@ -154,6 +156,7 @@ export async function getQuestions(ids: string[], options: { withKey?: boolean }
         id: row.id,
         origin: row.origin,
         isMine: row.owner_id === user.id,
+        shared: row.owner_id === null,
         number: row.number,
         format: row.format,
         statement: row.statement,

@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { deadline, matchesText, parseRadarFilter, radarHref, truncateList } from "./filter";
+import {
+  deadline,
+  describeRadarFilter,
+  matchesText,
+  parseRadarFilter,
+  radarFilterClauses,
+  radarFilterFromStored,
+  radarFilterToStored,
+  radarHref,
+  truncateList,
+} from "./filter";
 
 describe("radar filter", () => {
   it("reads and writes the search params", () => {
@@ -51,5 +61,44 @@ describe("deadline", () => {
 
   it("truncates lists", () => {
     expect(truncateList(["a", "b", "c"], 2)).toEqual({ shown: ["a", "b"], more: 1 });
+  });
+});
+
+describe("database clauses", () => {
+  it("only open registrations by default", () => {
+    expect(radarFilterClauses({}, "2027-03-01")).toEqual([
+      "closes_at.gte.2027-03-01,and(closes_at.is.null,or(published_on.is.null,published_on.gte.2026-12-31))",
+    ]);
+  });
+
+  it("national items match any UF or region; text filters stay out", () => {
+    expect(radarFilterClauses({ q: "ti", uf: "PE", region: "nacional", education: "medio", minSalary: 3000, all: true }, "2027-03-01")).toEqual([
+      "uf.eq.PE,region.eq.nacional",
+      "region.eq.nacional",
+      "education.cs.{medio},education.eq.{}",
+      "salary_max.gte.3000",
+    ]);
+    expect(radarFilterClauses({ region: "sul", all: true }, "2027-03-01")).toEqual(["region.eq.sul,region.eq.nacional"]);
+  });
+});
+
+describe("saved filters", () => {
+  it("round-trips through the stored object", () => {
+    const filter = parseRadarFilter({ busca: "ti", regiao: "nordeste", salario: "4000" });
+    const stored = radarFilterToStored(filter);
+    expect(stored).toEqual({ busca: "ti", regiao: "nordeste", salario: "4000" });
+    expect(radarFilterFromStored(stored)).toEqual(filter);
+  });
+
+  it("drops unknown keys and non-text values", () => {
+    expect(radarFilterFromStored({ uf: "pe", pagina: "3", salario: 5000, extra: "x" })).toEqual({ uf: "PE" });
+    expect(radarFilterFromStored(null)).toEqual({});
+    expect(radarFilterFromStored(["uf"])).toEqual({});
+  });
+
+  it("describes a filter in a few words", () => {
+    expect(describeRadarFilter({ q: "ti", region: "nordeste", education: "superior" })).toBe("“ti” · Nordeste · Superior");
+    expect(describeRadarFilter({})).toBe("Todos os concursos");
+    expect(describeRadarFilter({ q: "x".repeat(100) })).toHaveLength(80);
   });
 });

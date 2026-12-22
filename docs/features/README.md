@@ -23,5 +23,8 @@ página nova na área (e linha na tabela do README dela); área nova vira pasta 
 | [mocks/](mocks/README.md) | 6 | Simulados: do banco pelas regras do edital, prova anterior, folha de respostas com PDF; modo prova com cronômetro, resultado por bloco |
 | [essays/](essays/README.md) | 6 | Discursiva: temas no formato do edital (à mão ou pela IA), escrita com cronômetro e linhas, espelho, correção com IA e histórico |
 | [radar/](radar/README.md) | 7 | Radar de concursos: fontes (catálogo, Diário Oficial, PCI desligada), sincronização diária, filtros, "vou fazer esse", pedidos para o catálogo, busca na web |
+| [forum/](forum/README.md) | 8 | Fórum da questão (escondido até responder) e do concurso do catálogo, publicar dúvida da IA, útil, denúncia, moderação |
+| [performance/](performance/README.md) | 8 | Desempenho por concurso: acertos por matéria e assunto, evolução semanal, simulados × mínimos, cobertura do edital, pontos fracos |
+| [notifications/](notifications/README.md) | 8 | Avisos no site: sino, lista, gatilhos (fórum, edital, prova nova, catálogo, compartilhamento) e cron diário (prazos, filtros salvos do Radar) |
 
-Próximas (ainda não construídas, ver [../status.md](../status.md)): adaptador do Claude (quando houver chave), fórum, desempenho, compartilhamento, avisos.
+Próximas (ainda não construídas, ver [../status.md](../status.md)): adaptador do Claude (quando houver chave).

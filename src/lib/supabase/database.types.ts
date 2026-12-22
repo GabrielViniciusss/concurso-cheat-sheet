@@ -247,6 +247,98 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"forum_blocks": {
+                  Row: {
+                    "blocked_by": string | null,"created_at": string,"reason": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "blocked_by"?: string | null,"created_at"?: string,"reason"?: string,"user_id": string
+                  }
+                  Update: {
+                    "blocked_by"?: string | null,"created_at"?: string,"reason"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"forum_posts": {
+                  Row: {
+                    "ai_answer": boolean,"author_id": string | null,"body": string,"created_at": string,"deleted_at": string | null,"edited_at": string | null,"exam_id": string | null,"id": string,"parent_id": string | null,"pinned": boolean,"question_id": string | null,"reply_count": number,"role_id": string | null,"status": string,"title": string | null,"updated_at": string,"useful_count": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "ai_answer"?: boolean,"author_id"?: string | null,"body": string,"created_at"?: string,"deleted_at"?: string | null,"edited_at"?: string | null,"exam_id"?: string | null,"id"?: string,"parent_id"?: string | null,"pinned"?: boolean,"question_id"?: string | null,"reply_count"?: number,"role_id"?: string | null,"status"?: string,"title"?: string | null,"updated_at"?: string,"useful_count"?: number
+                  }
+                  Update: {
+                    "ai_answer"?: boolean,"author_id"?: string | null,"body"?: string,"created_at"?: string,"deleted_at"?: string | null,"edited_at"?: string | null,"exam_id"?: string | null,"id"?: string,"parent_id"?: string | null,"pinned"?: boolean,"question_id"?: string | null,"reply_count"?: number,"role_id"?: string | null,"status"?: string,"title"?: string | null,"updated_at"?: string,"useful_count"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "forum_posts_exam_id_fkey"
+      columns: ["exam_id"]
+isOneToOne: false
+      referencedRelation: "exams"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "forum_posts_parent_id_fkey"
+      columns: ["parent_id"]
+isOneToOne: false
+      referencedRelation: "forum_posts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "forum_posts_question_id_fkey"
+      columns: ["question_id"]
+isOneToOne: false
+      referencedRelation: "questions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "forum_posts_role_id_fkey"
+      columns: ["role_id"]
+isOneToOne: false
+      referencedRelation: "exam_roles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"forum_reports": {
+                  Row: {
+                    "created_at": string,"id": string,"post_id": string,"reason": string,"reporter_id": string,"resolved_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"post_id": string,"reason": string,"reporter_id"?: string,"resolved_at"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"post_id"?: string,"reason"?: string,"reporter_id"?: string,"resolved_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "forum_reports_post_id_fkey"
+      columns: ["post_id"]
+isOneToOne: false
+      referencedRelation: "forum_posts"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"forum_votes": {
+                  Row: {
+                    "created_at": string,"post_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"post_id": string,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"post_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "forum_votes_post_id_fkey"
+      columns: ["post_id"]
+isOneToOne: false
+      referencedRelation: "forum_posts"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"global_material_requests": {
                   Row: {
                     "after_section": number | null,"created_at": string,"decided_at": string | null,"global_material_id": string,"id": string,"origin": string,"reason": string,"requested_by": string | null,"status": string,"text": string
@@ -285,6 +377,26 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "subjects"
       referencedColumns: ["id"]
+    }
+                  ]
+                },"material_shares": {
+                  Row: {
+                    "created_at": string,"id": string,"material_id": string,"owner_id": string,"recipient_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"material_id": string,"owner_id"?: string,"recipient_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"material_id"?: string,"owner_id"?: string,"recipient_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "material_shares_material_id_owner_id_fkey"
+      columns: ["material_id","owner_id"]
+isOneToOne: false
+      referencedRelation: "materials"
+      referencedColumns: ["id","owner_id"]
     }
                   ]
                 },"material_topics": {
@@ -410,6 +522,20 @@ isOneToOne: false
       referencedRelation: "user_exams"
       referencedColumns: ["id","user_id"]
     }
+                  ]
+                },"notifications": {
+                  Row: {
+                    "body": string,"created_at": string,"dedupe_key": string | null,"href": string | null,"id": string,"kind": string,"read_at": string | null,"title": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body"?: string,"created_at"?: string,"dedupe_key"?: string | null,"href"?: string | null,"id"?: string,"kind": string,"read_at"?: string | null,"title": string,"user_id": string
+                  }
+                  Update: {
+                    "body"?: string,"created_at"?: string,"dedupe_key"?: string | null,"href"?: string | null,"id"?: string,"kind"?: string,"read_at"?: string | null,"title"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
                   ]
                 },"prior_exams": {
                   Row: {
@@ -666,6 +792,20 @@ isOneToOne: false
       referencedRelation: "radar_sources"
       referencedColumns: ["source"]
     }
+                  ]
+                },"radar_saved_filters": {
+                  Row: {
+                    "created_at": string,"filter": NonNullable<Json>,"id": string,"name": string,"notify": boolean,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"filter": NonNullable<Json>,"id"?: string,"name": string,"notify"?: boolean,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"filter"?: NonNullable<Json>,"id"?: string,"name"?: string,"notify"?: boolean,"user_id"?: string
+                  }
+                  Relationships: [
+                    
                   ]
                 },"radar_sources": {
                   Row: {
@@ -982,6 +1122,9 @@ isOneToOne: false
                            },
 "mock_exam_open":
 { Args: { "target": string }; Returns: boolean
+                           },
+"notify":
+{ Args: { "p_body": string,"p_dedupe"?: string,"p_href": string,"p_kind": string,"p_title": string,"p_user": string }; Returns: undefined
                            },
 "orphan_uploads":
 { Args: { "max_rows"?: number,"min_age"?: string }; Returns: {

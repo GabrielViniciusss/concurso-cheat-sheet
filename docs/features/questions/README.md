@@ -26,6 +26,7 @@ Três origens de questão, sempre identificadas na tela:
 | Perfil da banca (por código): o que cai, formato, tamanho e estilo | [banca_profile.md](banca_profile.md) |
 | Questões inéditas da IA no estilo da banca, com conferência | [ineditas.md](ineditas.md) |
 | Tirar dúvida com a IA na questão, dúvidas salvas, "Minhas dúvidas" | [doubts.md](doubts.md) |
+| Fórum da questão, publicar dúvida no fórum, moderação das questões reportadas | [../forum/README.md](../forum/README.md) |
 
 ## Rotas
 
@@ -33,6 +34,7 @@ Três origens de questão, sempre identificadas na tela:
 |---|---|
 | `/questoes` | banco geral (abas: Banco, Listas, Caderno de erros, Minhas dúvidas, Provas, Ranking) |
 | `/questoes/[id]`, `/questoes/[id]/editar`, `/questoes/nova` | questão; questão própria |
+| `/questoes/[id]/forum` | fórum da questão (só banco compartilhado; escondido até responder), ver [../forum/question_forum.md](../forum/question_forum.md) |
 | `/questoes/listas`, `/questoes/listas/[id]` | listas |
 | `/questoes/erros` | caderno de erros |
 | `/questoes/duvidas` | minhas dúvidas (respostas da IA salvas), com busca e filtro por matéria |
@@ -96,7 +98,8 @@ contagens, correções).
   Respostas de simulado entram aqui ao finalizar (`finish_mock_exam`); ver [../mocks/README.md](../mocks/README.md).
 - `question_marks`: difícil, revisar, favorita e anotação.
 - `question_lists` e `question_list_items` (só entram questões que a pessoa vê); `saved_filters`.
-- `question_reports`: denúncia de questão ruim; sai dos números de quem denunciou e vai para o admin.
+- `question_reports`: denúncia de questão ruim; sai dos números de quem denunciou e vai para o admin, que a revisa
+  em `/admin/moderacao?aba=questoes` ([../forum/moderation.md](../forum/moderation.md)).
 - `saved_doubts` (migration `20261224140000_ai_materials_questions.sql`): `question_id`, `question` (o que a pessoa
   perguntou), `answer` (resposta da IA), `created_at`. Só o dono lê, grava e apaga; ninguém edita. Ver
   [doubts.md](doubts.md).
@@ -147,5 +150,6 @@ Questões, Mais e Início (Cronograma foi para "Mais"). Ver [../ui/navigation.md
 
 - Busca de provas na web não testada ao vivo (plano gratuito do Gemini sem busca); busca diária só com a PCI
   autorizada e ainda sem cron; avisos na etapa 8. Ver [prior_search.md](prior_search.md).
-- OCR de PDF digitalizado, revisão das questões propostas ao banco e das denúncias (etapa 8) ainda não existem.
-- Simulado a partir do filtro, na etapa 6. Publicar uma dúvida salva no fórum, na etapa 8.
+- OCR de PDF digitalizado e revisão das questões propostas ao banco ainda não existem. As denúncias são revisadas em
+  `/admin/moderacao` ([../forum/moderation.md](../forum/moderation.md)).
+- Simulado a partir do filtro, na etapa 6.

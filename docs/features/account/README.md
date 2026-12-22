@@ -17,7 +17,7 @@ Entrar, cadastro e recuperação de senha estão em [../auth/](../auth/README.md
 
 | Rota | Acesso | O que é |
 |---|---|---|
-| `/conta` | logado | perfil, uso de IA no mês, ranking de questões (sair/voltar), senha e exclusão, em cartões |
+| `/conta` | logado | perfil, uso de IA no mês, ranking de questões (sair/voltar), "Administração" (só admin: links para `/admin/moderacao` e `/radar/pedidos`), senha e exclusão, em cartões |
 | `/inicio` | logado | página inicial (hoje: saudação pelo fuso e estado vazio) |
 
 ## Dados

@@ -7,7 +7,7 @@ import { createProposal } from "@/lib/proposals/apply";
 import { readPdf } from "@/lib/questions/extract/pdf";
 import { createClient } from "@/lib/supabase/server";
 import { materialFromAi } from "./generate";
-import { getMaterial } from "./queries";
+import { getOwnMaterial } from "./queries";
 import { topSectionRanges } from "./sections";
 
 // AI on one material (spec §4.4): "melhorar" proposes additions only (append-only, checked again on accept);
@@ -39,7 +39,7 @@ function numbered(content: string) {
 }
 
 export async function proposeImprovements(userId: string, materialId: string, wish: string) {
-  const material = await getMaterial(materialId);
+  const material = await getOwnMaterial(materialId);
   if (!material || (material.kind !== "markdown" && material.kind !== "note") || !material.content) {
     throw new MaterialAiError("Só materiais de texto podem ser melhorados.");
   }
@@ -92,7 +92,7 @@ async function pdfText(path: string) {
 }
 
 export async function proposeMaterialFromSource(userId: string, materialId: string) {
-  const material = await getMaterial(materialId);
+  const material = await getOwnMaterial(materialId);
   if (!material) throw new MaterialAiError("Material não encontrado.");
   let source: string;
   if (material.kind === "note" && material.content) source = material.content;
