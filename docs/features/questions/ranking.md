@@ -21,7 +21,7 @@ resposta de cada questão. Critérios definidos pelo dono ([../../status.md](../
 
 ## Regras e detalhes
 
-- **Mínimo de 20 questões na temporada para o ranking de acerto** (`RANKING_MIN_ANSWERS`): escolha do agente, para
+- **Mínimo de 10 questões na temporada para o ranking de acerto** (`RANKING_MIN_ANSWERS`): definido pelo dono, para
   que 1 acerto em 1 questão não fique em primeiro. Não vale para o de resolvidas.
 - Temporadas fixas de 2 meses no horário de Brasília (jan–fev, mar–abr…); ao virar, tudo começa do zero.
 - Não contam: questões anuladas e as que a pessoa reportou. Empate no acerto desempata por quantidade.

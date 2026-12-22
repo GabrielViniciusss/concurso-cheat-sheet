@@ -247,7 +247,7 @@ export function countdown(endsAt: Date, now: Date) {
   return plural(mins, "minuto", "minutos");
 }
 
-export const RANKING_MIN_ANSWERS = 20;
+export const RANKING_MIN_ANSWERS = 10;
 
 // Extracted text --------------------------------------------------------------------------------------
 

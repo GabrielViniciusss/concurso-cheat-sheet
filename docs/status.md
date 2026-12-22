@@ -42,7 +42,8 @@ Pedidos feitos durante o trabalho que complementam a [spec](spec/prompt.md). Val
   - dois rankings, ambos **gerais** (todo mundo): **% de acerto** e **quantidade de questões resolvidas**;
   - só a **primeira tentativa** de cada questão conta (refazer não muda nada);
   - **temporadas de 2 meses**, depois tudo zera; a contagem de dias e horas até o reinício fica visível;
-  - **todos aparecem** com o nome de exibição, com opção de sair na conta.
+  - **todos aparecem** com o nome de exibição, com opção de sair na conta;
+  - **mínimo de 10 questões** na temporada para entrar no ranking de acerto (2026-12-21).
 
 ## Próximo passo
 
@@ -54,8 +55,7 @@ banca, questões inéditas e dúvidas. Antes, a segunda chave do Gemini na Verce
 Etapa 4 entregue ([features/questions/](features/questions/README.md)): envio de prova e gabarito em PDF com
 extração por código (FGV e Cebraspe), conferência com classificação em lote, banco com filtros (geral e na aba do
 concurso), questões próprias, marcas, listas, caderno de erros, bloco de questões no cronograma e ranking.
-**Decisão do agente a confirmar com o dono:** o ranking de acerto exige 20 questões na temporada
-(`RANKING_MIN_ANSWERS`).
+O ranking de acerto exige 10 questões na temporada (`RANKING_MIN_ANSWERS`, definido pelo dono).
 
 Pendências técnicas conhecidas (não bloqueiam):
 - OCR para prova em PDF digitalizado (hoje a extração recusa com aviso).

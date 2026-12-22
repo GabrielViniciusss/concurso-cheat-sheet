@@ -95,7 +95,8 @@ contagens, correções).
 - `prior_exam_question_counts(ids)`: questões por prova.
 
 **Ranking** (pedido do dono, ver [../../status.md](../../status.md)): `ranking(kind, max_rows, min_answers)` com
-`kind` = `accuracy` (% de acerto, mínimo de 20 respostas na temporada) ou `answered` (questões resolvidas). Conta só
+`kind` = `accuracy` (% de acerto, mínimo de 10 respostas na temporada; o padrão 20 da
+função não é usado, a página passa `RANKING_MIN_ANSWERS`) ou `answered` (questões resolvidas). Conta só
 a primeira tentativa, sem anuladas e sem questões que a pessoa denunciou. Temporadas de 2 meses (jan–fev, mar–abr…,
 horário de Brasília): `ranking_season()` dá início e fim, para a contagem regressiva. Quem saiu não aparece para os
 outros, mas recebe a própria linha (`listed = false`). Não expõe o id de ninguém.
