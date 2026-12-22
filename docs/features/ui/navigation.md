@@ -17,10 +17,10 @@ Estrutura comum das páginas logadas.
 - Item novo de navegação entra em `MAIN_NAV` (Início, Materiais, Questões, Conta); a barra inferior comporta no
   máximo 5.
 - Dentro de um concurso (`/concursos/<uuid>/…`, detectado por `examIdFromPath`) a navegação troca para `examNav(id)`:
-  menu lateral com Hoje, Materiais, Questões, Chat, Cronograma, Edital e Sobre o concurso; barra inferior com Hoje,
+  menu lateral com Hoje, Materiais, Questões, Chat, Preparar com IA, Cronograma, Edital e Sobre o concurso; barra inferior com Hoje,
   Materiais, Questões, Chat e **Mais** (spec §7; `examBottomNav`, os quatro primeiros de `examNav`). "Mais"
-  (`/concursos/[id]/mais`) lista o que não cabe na barra (Cronograma, Edital, Sobre o concurso, Preferências de
-  estudo e a navegação geral, com Início) e fica marcado nessas páginas (`isInMore`).
+  (`/concursos/[id]/mais`) lista o que não cabe na barra (Preparar com IA, Cronograma, Edital, Sobre o concurso, Preferências de
+  estudo, Dúvidas salvas e a navegação geral, com Início) e fica marcado nessas páginas (`isInMore`).
 - Seções com várias telas usam abas no topo da página, como a área de questões (`QuestionsTabs`: Banco, Listas,
   Caderno de erros, Provas, Ranking), que rolam para o lado no celular.
 - Os menus usam `usePathname()`, então ficam dentro de `<Suspense>` no layout; enquanto isso aparece a versão estática

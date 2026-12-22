@@ -13,7 +13,7 @@ Modelo: **cronograma → sessões (uma por dia) → blocos (temas do dia, até 3
 
 | Fluxo | Página |
 |---|---|
-| Montar o cronograma (vazio ou preenchido pelo edital) e preferências | [build_schedule.md](build_schedule.md) |
+| Montar o cronograma (vazio, preenchido pelo edital ou proposto pela IA) e preferências | [build_schedule.md](build_schedule.md) |
 | Tela "Hoje" e resumo no início | [today.md](today.md) |
 | Editar um dia: título, tipo, blocos, leituras, tópicos | [edit_day.md](edit_day.md) |
 | Atraso e reorganização (empurrar ou encaixar) | [reorganize.md](reorganize.md) |

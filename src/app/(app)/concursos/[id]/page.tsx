@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { setBlockDone } from "./cronograma/actions";
+import { aiAvailable } from "@/lib/ai";
 import { loadExam } from "./exam-header";
 
 export const metadata: Metadata = { title: "Hoje" };
@@ -66,14 +67,21 @@ async function Today({ params, searchParams }: { params: Promise<{ id: string }>
         icon={CalendarPlus}
         title={schedule ? "Seu cronograma não tem nenhum dia" : "Monte seu cronograma"}
         action={
-          <Button asChild>
-            <Link href={`${base}/cronograma`}>{schedule ? "Abrir cronograma" : "Montar cronograma"}</Link>
-          </Button>
+          <div className="flex flex-wrap justify-center gap-2">
+            <Button asChild>
+              <Link href={`${base}/cronograma`}>{schedule ? "Abrir cronograma" : "Montar cronograma"}</Link>
+            </Button>
+            {aiAvailable() && !schedule && (
+              <Button variant="outline" asChild>
+                <Link href={`${base}/preparar`}>Preparar com IA</Link>
+              </Button>
+            )}
+          </div>
         }
       >
         <p>
           O “Hoje” mostra o que estudar em cada dia: matérias, leituras com as seções exatas e o que já foi feito. Escolha seus dias de
-          estudo e comece vazio ou já preenchido com os tópicos do edital.
+          estudo e comece vazio, já preenchido com os tópicos do edital ou com um plano proposto pela IA.
         </p>
       </EmptyState>
     );

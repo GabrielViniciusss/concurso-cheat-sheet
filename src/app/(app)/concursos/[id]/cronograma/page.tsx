@@ -11,11 +11,15 @@ import { getPreferences, getSchedule, toPlan } from "@/lib/schedule/queries";
 import { ScheduleList } from "@/components/schedule/schedule-list";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { aiAvailable } from "@/lib/ai";
 import { loadExam } from "../exam-header";
 import { addSession, createSchedule } from "./actions";
 import { AddSessionForm, NewScheduleForm } from "./schedule-forms";
 
 export const metadata: Metadata = { title: "Cronograma" };
+
+// "Montar com a IA" waits for the AI inside the action.
+export const maxDuration = 300;
 
 export default function SchedulePage({ params }: PageProps<"/concursos/[id]/cronograma">) {
   return (
@@ -50,6 +54,7 @@ async function ScheduleContent({ params }: { params: Promise<{ id: string }> }) 
           start={today}
           end={span > 365 ? addDays(today, 365) : end}
           topicCount={topics.length}
+          withAi={aiAvailable()}
           defaults={{
             weekdays: preferences.weekdays,
             daysOff: formatDaysOff(preferences.daysOff),
@@ -69,7 +74,7 @@ async function ScheduleContent({ params }: { params: Promise<{ id: string }> }) 
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-x-8">
-      <div className="grid gap-5">
+      <div className="grid min-w-0 gap-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-2xl font-semibold">Cronograma</h2>

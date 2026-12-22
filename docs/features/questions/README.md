@@ -4,38 +4,45 @@
 
 Spec §4.5, etapa 4: provas anteriores enviadas em PDF e extraídas **por código**, conferência antes de entrar no
 banco, banco com filtros, listas, respostas, marcações, caderno de erros, ranking e o botão de questões nos blocos
-do cronograma. Sem IA: a classificação (matéria, assunto, dificuldade) é manual e em lote; na etapa 5 a IA só
-preenche a mesma classificação como sugestão.
+do cronograma. Sem IA: a classificação (matéria, assunto, dificuldade) é manual e em lote; com IA (etapa 5) ela
+pode preencher a mesma classificação como sugestão, sem mexer no gabarito ([ai_classification.md](ai_classification.md)).
 
 Três origens de questão, sempre identificadas na tela:
 
 - **original**: saiu de uma prova real (`prior_exam_id`), com banca, ano, órgão, cargo e número;
-- **ai** (inédita): criada pela IA na etapa 5;
+- **ai** (inédita): criada pela IA no estilo de uma banca e conferida antes de entrar ([ineditas.md](ineditas.md));
 - **manual**: cadastrada à mão, **privada** de quem cadastrou (`owner_id`), que pode propor a entrada no banco.
 
 | Fluxo | Página |
 |---|---|
 | Extração de prova e gabarito em PDF (por código) | [extraction.md](extraction.md) |
 | Enviar prova, conferir, classificar em lote e publicar | [upload_and_review.md](upload_and_review.md) |
+| Classificar a prova com IA (sugestão; divergência do gabarito) | [ai_classification.md](ai_classification.md) |
 | Banco com filtros, aba do concurso, filtros salvos | [bank.md](bank.md) |
 | Resolver, marcar, anotar, reportar; questões próprias | [solving.md](solving.md) |
 | Listas, caderno de erros, questões no cronograma | [lists_and_errors.md](lists_and_errors.md) |
 | Ranking por temporada | [ranking.md](ranking.md) |
+| Perfil da banca (por código): o que cai, formato, tamanho e estilo | [banca_profile.md](banca_profile.md) |
+| Questões inéditas da IA no estilo da banca, com conferência | [ineditas.md](ineditas.md) |
+| Tirar dúvida com a IA na questão, dúvidas salvas, "Minhas dúvidas" | [doubts.md](doubts.md) |
 
 ## Rotas
 
 | Rota | Página |
 |---|---|
-| `/questoes` | banco geral (abas: Banco, Listas, Caderno de erros, Provas, Ranking) |
+| `/questoes` | banco geral (abas: Banco, Listas, Caderno de erros, Minhas dúvidas, Provas, Ranking) |
 | `/questoes/[id]`, `/questoes/[id]/editar`, `/questoes/nova` | questão; questão própria |
 | `/questoes/listas`, `/questoes/listas/[id]` | listas |
 | `/questoes/erros` | caderno de erros |
+| `/questoes/duvidas` | minhas dúvidas (respostas da IA salvas), com busca e filtro por matéria |
 | `/questoes/provas`, `/questoes/provas/nova`, `/questoes/provas/[id]` | provas anteriores, envio, conferência |
 | `/questoes/ranking` | ranking |
-| `/concursos/[id]/questoes` | aba do concurso (matérias do edital, banca do concurso) |
+| `/questoes/bancas/[id]` | perfil da banca (`?cargo=`, `?concurso=`) |
+| `/concursos/[id]/questoes` | aba do concurso (matérias do edital, banca do concurso; "Perfil da banca"; "Gerar questões inéditas") |
 
 Código: `src/lib/questions/` (`model.ts` puro: rótulos, filtros, Markdown escapado, contagem; `queries.ts`;
-`import.ts` grava a extração; `schemas.ts`), `src/components/questions/`, `src/app/(app)/questoes/`.
+`import.ts` grava a extração; `schemas.ts`; `profile.ts` e `profile-queries.ts` o perfil da banca; `ineditas.ts`,
+`inedita-prompts.ts` e `similarity.ts` as inéditas), `src/components/questions/`, `src/app/(app)/questoes/`.
 
 ## Dados
 
@@ -61,7 +68,9 @@ contagens, correções).
   `true_false`), `statement` (Markdown), `options` (`[{letter, text}]`), `answer` (A–E ou C/E), `status` (`valid`,
   `annulled`, `outdated` + `status_note`), `subject_id`, `subject_topic_id`, `difficulty` (1–3), `explanation`,
   `page` e `region` (recorte da página), `has_figure`, `flags` (o que a extração achou duvidoso), `hidden`,
-  `proposed_at`, `search` (texto completo em português).
+  `proposed_at`, `search` (texto completo em português). Inéditas (migration `20261224140000`): `banca_id` (banca
+  de estilo; a busca filtra por ela quando não há prova) e `ai_basis` (≤ 500, tópico, banca, base do perfil e em
+  que se inspirou); só o servidor (service role) grava inédita.
   - **O gabarito não é legível pela API antes de responder**: `answer` e `explanation` ficam fora do `grant select`.
     `question_answer_key(ids)` devolve gabarito e explicação só das questões que a pessoa já respondeu (ou dela, ou
     de prova que ela está conferindo, ou para o admin). Por isso consultas em `questions` listam as colunas, nunca
@@ -84,6 +93,9 @@ contagens, correções).
 - `question_marks`: difícil, revisar, favorita e anotação.
 - `question_lists` e `question_list_items` (só entram questões que a pessoa vê); `saved_filters`.
 - `question_reports`: denúncia de questão ruim; sai dos números de quem denunciou e vai para o admin.
+- `saved_doubts` (migration `20261224140000_ai_materials_questions.sql`): `question_id`, `question` (o que a pessoa
+  perguntou), `answer` (resposta da IA), `created_at`. Só o dono lê, grava e apaga; ninguém edita. Ver
+  [doubts.md](doubts.md).
 - `schedule_blocks.list_id`: a lista de questões do bloco ("Resolver 10 questões").
 - `profiles.ranking_opt_out`.
 
@@ -114,6 +126,13 @@ Questões, Mais e Início (Cronograma foi para "Mais"). Ver [../ui/navigation.md
   pelo servidor, sem forjar `correct`; C/E em certo/errado; números anônimos; marcações e listas privadas; ranking
   com saída e denúncia; busca e caderno de erros; exclusão de conta com questão própria marcada.
 - `src/lib/questions/model.test.ts`: filtros, Markdown escapado, títulos de seção, contagem, gabarito por número.
+- `src/lib/questions/profile.test.ts`, `similarity.test.ts`, `inedita-prompts.test.ts` e
+  `tests/integration/ineditas.test.ts`: perfil da banca e inéditas, ver [banca_profile.md](banca_profile.md) e
+  [ineditas.md](ineditas.md).
+- `src/lib/questions/doubts-model.test.ts` e `tests/integration/rls-doubts.test.ts`: dúvidas com a IA, ver
+  [doubts.md](doubts.md).
+- `src/lib/questions/ai-classify.test.ts` e `tests/integration/ai-classify.test.ts`: classificação com IA, ver
+  [ai_classification.md](ai_classification.md).
 - `scripts/smoke.mjs`: questão própria, caderno de erros, aba do concurso com lista no cronograma, envio e
   conferência de prova real, ranking.
 - Extração: ver [extraction.md](extraction.md).
@@ -121,5 +140,4 @@ Questões, Mais e Início (Cronograma foi para "Mais"). Ver [../ui/navigation.md
 ## Limitações
 
 - OCR de PDF digitalizado, revisão das questões propostas ao banco e das denúncias (etapa 8) ainda não existem.
-- "Com dúvida salva" (filtro de situação) chega com as dúvidas da IA (etapa 5); simulado a partir do filtro, na
-  etapa 6.
+- Simulado a partir do filtro, na etapa 6. Publicar uma dúvida salva no fórum, na etapa 8.

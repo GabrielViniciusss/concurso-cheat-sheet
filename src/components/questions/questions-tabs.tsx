@@ -8,6 +8,7 @@ const TABS = [
   { href: "/questoes", label: "Banco", exact: true },
   { href: "/questoes/listas", label: "Listas" },
   { href: "/questoes/erros", label: "Caderno de erros" },
+  { href: "/questoes/duvidas", label: "Minhas dúvidas" },
   { href: "/questoes/provas", label: "Provas" },
   { href: "/questoes/ranking", label: "Ranking" },
 ];

@@ -17,11 +17,13 @@ edital, e guarda as preferências de estudo.
    (padrão: segunda a sábado), folgas em datas específicas ("25/12, 1/1"; dia/mês sem ano vale para a próxima
    ocorrência) e observações (pontos fortes, fracos, prioridades; guardadas para a IA da etapa 5).
 2. "Como começar": **preencher com os tópicos do edital** (padrão quando há tópicos; escolhe temas por dia, 1 a 3, e
-   dias de revisão no fim) ou **começar vazio**.
+   dias de revisão no fim), **montar com a IA** (só com IA configurada; a IA decide a ordem pelas observações e propõe
+   o plano, com simulado semanal opcional; ver [../ai/prepare.md](../ai/prepare.md)) ou **começar vazio**.
 3. `skeletonDays` cria uma sessão por dia do período: dias de estudo como Estudo, os outros e as folgas como Folga.
 4. Preenchido: `fillFromTopics` distribui os tópicos (ver regras abaixo); blocos, leituras e ligações com tópicos são
    inseridos. Se algo falha, o cronograma é apagado (nada fica pela metade).
-5. Vai para a lista do cronograma com o aviso "Cronograma criado".
+5. Vai para a lista do cronograma com o aviso "Cronograma criado". Com a IA, nada é criado ainda: vai para
+   `/concursos/[id]/preparar#cronograma` com a proposta para aceitar (a página tem `maxDuration` 300).
 
 ## Regras e detalhes
 

@@ -59,7 +59,8 @@ export async function getMaterial(id: string) {
   const { data, error } = await supabase
     .from("materials")
     .select(
-      `id, kind, title, content, url, file_path, file_size, ai_generated, reviewed, current_version, updated_at,
+      `id, kind, title, content, url, file_path, file_size, ai_generated, reviewed, current_version, updated_at, global_id,
+       global:global_materials ( id, title, content, version, reviewed, updated_at ),
        source:source_material_id ( id, title ),
        links:user_exam_materials ( user_exam_id, user_exam:user_exams ( exam:exams!user_exams_exam_id_fkey ( title ) ) ),
        topics:material_topics ( sections, topic:edital_topics ( id, text, discipline ) )`,
@@ -70,8 +71,14 @@ export async function getMaterial(id: string) {
   if (!data) return null;
   type Link = { user_exam_id: string; user_exam: { exam: { title: string } | null } | null };
   const source = data.source as unknown as { id: string; title: string } | { id: string; title: string }[] | null;
+  // A link to a global material reads the global text, version and review mark (decision 0009).
+  const global = data.global as { id: string; title: string; content: string; version: number; reviewed: boolean; updated_at: string } | null;
   return {
     ...data,
+    ...(global
+      ? { content: global.content, current_version: global.version, reviewed: global.reviewed, updated_at: global.updated_at }
+      : {}),
+    global: global ? { id: global.id, title: global.title } : null,
     source: Array.isArray(source) ? (source[0] ?? null) : source,
     exams: ((data.links ?? []) as unknown as Link[]).map((link) => ({
       id: link.user_exam_id,
@@ -86,4 +93,18 @@ export async function signedPdfUrl(bucket: "materials" | "editais", path: string
   const supabase = await createClient();
   const { data } = await supabase.storage.from(bucket).createSignedUrl(path, 60 * 60, download ? { download } : undefined);
   return data?.signedUrl ?? null;
+}
+
+export async function getGlobalMaterial(id: string) {
+  if (!isUuid(id)) return null;
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("global_materials")
+    .select("id, title, content, version, reviewed, updated_at, subject:subjects ( name )")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  const { data: link } = await supabase.from("materials").select("id").eq("global_id", id).maybeSingle();
+  return { ...data, subject: (data.subject as { name: string } | null)?.name ?? null, myMaterialId: link?.id ?? null };
 }

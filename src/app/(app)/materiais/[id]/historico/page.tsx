@@ -30,7 +30,7 @@ export default function HistoryPage({ params, searchParams }: PageProps<"/materi
 async function History({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const [{ id }, query, user] = await Promise.all([params, searchParams, requireUser()]);
   const material = await getMaterial(id);
-  if (!material || (material.kind !== "markdown" && material.kind !== "note")) notFound();
+  if (!material || (material.kind !== "markdown" && material.kind !== "note") || material.global) notFound();
 
   const supabase = await createClient();
   const { data: versions } = await supabase

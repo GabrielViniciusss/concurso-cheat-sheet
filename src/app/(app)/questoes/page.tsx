@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth/session";
 
 export const metadata: Metadata = { title: "Questões" };
+// Server actions here include "Perguntar à IA" on each question (AI call budget 50 s).
+export const maxDuration = 60;
 
 export default function BankPage({ searchParams }: PageProps<"/questoes">) {
   return (

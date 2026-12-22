@@ -6,6 +6,7 @@ import { CircleCheck, ExternalLink, EyeOff, ListChecks, Trash2, Upload } from "l
 import { ConfirmAction } from "@/components/confirm-action";
 import { SubmitButton } from "@/components/forms";
 import { MarkdownView } from "@/components/materials/markdown-view";
+import { AiClassifyPanel } from "@/components/questions/ai-classify-panel";
 import { ClassifyForm, CLASSIFY_FORM } from "@/components/questions/classify-form";
 import { EditQuestionForm } from "@/components/questions/edit-question-form";
 import { QuestionText } from "@/components/questions/question-body";
@@ -14,15 +15,21 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
 import { setHidden } from "@/app/(app)/questoes/actions";
+import { aiAvailable } from "@/lib/ai";
 import { requireUser } from "@/lib/auth/session";
 import { isUuid } from "@/lib/exams/queries";
+import { AI_DIVERGENCE_FLAG, AI_DIVERGENCE_LABEL, CLASSIFY_CHUNK } from "@/lib/questions/ai-classify";
+import { latestClassification } from "@/lib/questions/ai-classify-job";
 import { DIFFICULTY_LABELS, FLAG_LABELS, FORMAT_LABELS, answerLabel, sourceLine, unescapeMarkdown } from "@/lib/questions/model";
 import { bookletUrl, examQuestionIds, getPriorExam, getQuestions, listSubjects, type PriorExam, type Question } from "@/lib/questions/queries";
 import { answerKeySections, chooseAnswerKeySection, discardExam, markChecked, publishExam, saveContext } from "../actions";
+import { saveExplanation } from "./explanation-actions";
 
 export const metadata: Metadata = { title: "Prova anterior" };
 
-const DOUBTS = ["options", "short", "figure"];
+// "Está certa" clears all of these, the AI's disagreement with the answer key included.
+const DOUBTS = ["options", "short", "figure", AI_DIVERGENCE_FLAG];
+const DOUBT_LABELS: Record<string, string> = { ...FLAG_LABELS, [AI_DIVERGENCE_FLAG]: AI_DIVERGENCE_LABEL };
 const VIEWS = {
   todas: "Todas",
   conferir: "Para conferir",
@@ -136,7 +143,13 @@ function Overview({ exam, isAdmin }: { exam: PriorExam; isAdmin: boolean }) {
 
 async function Checking({ exam, view }: { exam: PriorExam; view: View }) {
   const ids = await examQuestionIds(exam.id);
-  const [questions, url, subjects] = await Promise.all([getQuestions(ids), bookletUrl(exam.bookletPath), listSubjects()]);
+  const withAi = aiAvailable();
+  const [questions, url, subjects, classification] = await Promise.all([
+    getQuestions(ids),
+    bookletUrl(exam.bookletPath),
+    listSubjects(),
+    withAi ? latestClassification(exam.id, ids) : null,
+  ]);
   const counts = Object.fromEntries((Object.keys(VIEWS) as View[]).map((v) => [v, questions.filter((q) => inView(q, v)).length])) as Record<View, number>;
   const missing = counts["sem-gabarito"];
   const seenContexts = new Set<string>();
@@ -198,7 +211,8 @@ async function Checking({ exam, view }: { exam: PriorExam; view: View }) {
                         {q.difficulty && <Badge variant="outline">{DIFFICULTY_LABELS[q.difficulty]}</Badge>}
                         {doubts.map((f) => (
                           <Badge key={f} className="bg-highlight text-highlight-foreground">
-                            {FLAG_LABELS[f]}
+                            {DOUBT_LABELS[f]}
+                            {f === AI_DIVERGENCE_FLAG && classification?.divergent[q.id] && ` (IA: ${answerLabel(q.format, classification.divergent[q.id])})`}
                           </Badge>
                         ))}
                       </div>
@@ -235,6 +249,29 @@ async function Checking({ exam, view }: { exam: PriorExam; view: View }) {
                         </li>
                       ))}
                     </ol>
+                  )}
+
+                  {q.key?.explanation && (
+                    <details className="rounded-lg border p-3">
+                      <summary className="inline-flex min-h-10 cursor-pointer items-center text-sm font-medium">Explicação</summary>
+                      <MarkdownView content={q.key.explanation} className="mt-2 text-[0.95rem]" />
+                      <form action={saveExplanation.bind(null, q.id, exam.id)} className="mt-3 grid gap-3 border-t pt-3">
+                        <label htmlFor={`exp-${q.id}`} className="text-sm font-medium">
+                          Corrigir a explicação (em branco apaga)
+                        </label>
+                        <textarea
+                          id={`exp-${q.id}`}
+                          name="explanation"
+                          rows={6}
+                          maxLength={20000}
+                          defaultValue={q.key.explanation}
+                          className="w-full rounded-lg border bg-background p-3 text-base"
+                        />
+                        <SubmitButton variant="outline" size="sm" pendingText="Salvando…">
+                          Salvar explicação
+                        </SubmitButton>
+                      </form>
+                    </details>
                   )}
 
                   <div className="flex flex-wrap items-center gap-2 border-t pt-4">
@@ -306,6 +343,8 @@ async function Checking({ exam, view }: { exam: PriorExam; view: View }) {
             <AnswerKeyChoice exam={exam} />
           </Suspense>
         )}
+
+        {withAi && <AiClassifyPanel examId={exam.id} total={questions.length} chunk={CLASSIFY_CHUNK} initial={classification?.summary ?? null} />}
 
         <ClassifyForm examId={exam.id} subjects={subjects.map((s) => s.name)} />
       </aside>

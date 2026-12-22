@@ -14,7 +14,9 @@ export function QuestionSource({ question }: { question: Question }) {
           {sourceLine({ banca: exam.banca?.name, year: exam.year, organization: exam.organization, role: exam.role, number: question.number })}
         </span>
       )}
+      {question.origin === "ai" && question.styleBanca && <span>No estilo {question.styleBanca.name}</span>}
       {question.status !== "valid" && <Badge variant="destructive">{STATUS_LABELS[question.status]}</Badge>}
+      {question.origin === "ai" && question.aiBasis && <span className="basis-full">Baseada em: {question.aiBasis}</span>}
     </div>
   );
 }

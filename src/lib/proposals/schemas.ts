@@ -38,6 +38,15 @@ export const materialNewPayload = z.object({
   title: z.string().trim().min(1).max(200),
   content: z.string().min(1).max(200_000),
   topics: z.array(z.string().max(2000)).max(50).default([]),
+  // Made from this material (notes or PDF turned into a text): kept as the adapted copy's origin.
+  sourceMaterialId: z.uuid().nullable().default(null),
+});
+
+export const materialGlobalPayload = z.object({
+  globalId: z.uuid(),
+  title: z.string().max(200),
+  topicIds: z.array(z.uuid()).max(50).default([]),
+  reused: z.boolean().default(false),
 });
 
 export const materialAppendPayload = z.object({
@@ -56,6 +65,7 @@ export const questionListPayload = z.object({
 export const PROPOSAL_KINDS = {
   schedule_days: { label: "Cronograma", payload: scheduleDaysPayload },
   material_new: { label: "Material novo", payload: materialNewPayload },
+  material_global: { label: "Material da biblioteca comum", payload: materialGlobalPayload },
   material_append: { label: "Acréscimo a um material", payload: materialAppendPayload },
   question_list: { label: "Lista de questões", payload: questionListPayload },
 } as const;
@@ -64,6 +74,7 @@ export type ProposalKind = keyof typeof PROPOSAL_KINDS;
 export type ScheduleDaysPayload = z.infer<typeof scheduleDaysPayload>;
 export type MaterialNewPayload = z.infer<typeof materialNewPayload>;
 export type MaterialAppendPayload = z.infer<typeof materialAppendPayload>;
+export type MaterialGlobalPayload = z.infer<typeof materialGlobalPayload>;
 export type QuestionListPayload = z.infer<typeof questionListPayload>;
 
 export function isProposalKind(kind: string): kind is ProposalKind {

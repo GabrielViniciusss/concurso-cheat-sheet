@@ -80,6 +80,18 @@ export function ProposalPreview({ proposal }: { proposal: ProposalView }) {
         </div>
       );
     }
+    case "material_global": {
+      const payload = PROPOSAL_KINDS.material_global.payload.parse(proposal.payload);
+      return (
+        <p className="text-sm text-muted-foreground">
+          {payload.reused ? "Já existia na biblioteca comum: não gastou cota." : "Escrito agora pela IA e guardado na biblioteca comum."} Ao aceitar, “
+          {payload.title}” entra nos seus materiais, ligado a {payload.topicIds.length === 1 ? "1 tópico" : `${payload.topicIds.length} tópicos`} do edital.{" "}
+          <a href={`/materiais/comum/${payload.globalId}`} className="text-primary underline underline-offset-4">
+            Ler antes
+          </a>
+        </p>
+      );
+    }
     case "question_list": {
       const payload = PROPOSAL_KINDS.question_list.payload.parse(proposal.payload);
       return (

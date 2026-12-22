@@ -1,6 +1,7 @@
 import "server-only";
 import { getMyExam } from "@/lib/exams/queries";
 import { insertAfterSection, onlyAdds } from "@/lib/materials/append-only";
+import { linkGlobalMaterial, requestGlobalAddition } from "@/lib/materials/global";
 import { formatSectionList } from "@/lib/materials/sections";
 import { createClient } from "@/lib/supabase/server";
 import type { Json } from "@/lib/supabase/database.types";
@@ -8,6 +9,7 @@ import {
   PROPOSAL_KINDS,
   isProposalKind,
   type MaterialAppendPayload,
+  type MaterialGlobalPayload,
   type MaterialNewPayload,
   type ProposalKind,
   type ProposalView,
@@ -119,7 +121,14 @@ async function applyMaterialNew(ctx: Context, payload: MaterialNewPayload): Prom
   const { supabase } = ctx;
   const material = await supabase
     .from("materials")
-    .insert({ kind: "markdown", title: payload.title, content: payload.content, ai_generated: true, reviewed: false })
+    .insert({
+      kind: "markdown",
+      title: payload.title,
+      content: payload.content,
+      ai_generated: true,
+      reviewed: false,
+      source_material_id: payload.sourceMaterialId,
+    })
     .select("id")
     .single();
   if (material.error) throw new ProposalError("Não deu para criar o material.");
@@ -133,11 +142,18 @@ async function applyMaterialAppend(ctx: Context, payload: MaterialAppendPayload)
   const { supabase } = ctx;
   const { data: material } = await supabase
     .from("materials")
-    .select("id, kind, content")
+    .select("id, kind, content, global_id")
     .eq("id", payload.materialId)
     .eq("owner_id", ctx.userId)
     .maybeSingle();
   if (!material || (material.kind !== "markdown" && material.kind !== "note")) throw new ProposalError("Material não encontrado.");
+  // A global material changes only with the admin's approval (decision 0009).
+  if (material.global_id) {
+    await requestGlobalAddition(material.global_id, "ai", "Acréscimo proposto pela IA e aceito por um estudante.", payload.text, payload.afterSection).catch(() => {
+      throw new ProposalError("Não deu para enviar o pedido de acréscimo.");
+    });
+    return { message: "Este material é da biblioteca comum: o acréscimo foi enviado ao administrador e entra quando ele aprovar." };
+  }
   const before = material.content ?? "";
   const after = insertAfterSection(before, payload.afterSection, payload.text);
   if (!onlyAdds(before, after)) throw new ProposalError("A proposta removeria texto do material e foi recusada.");
@@ -147,6 +163,15 @@ async function applyMaterialAppend(ctx: Context, payload: MaterialAppendPayload)
     href: `/materiais/${material.id}${payload.afterSection ? `#s-${payload.afterSection}` : ""}`,
     message: "Texto acrescentado numa versão nova. Dá para voltar no histórico.",
   };
+}
+
+async function applyMaterialGlobal(ctx: Context, payload: MaterialGlobalPayload): Promise<Result> {
+  try {
+    const id = await linkGlobalMaterial(payload.globalId, ctx.userExamId, payload.topicIds);
+    return { href: `/materiais/${id}`, message: "Material da biblioteca comum ligado ao concurso e aos tópicos." };
+  } catch {
+    throw new ProposalError("Não deu para ligar o material.");
+  }
 }
 
 async function applyQuestionList(ctx: Context, payload: QuestionListPayload): Promise<Result> {
@@ -173,6 +198,7 @@ const APPLY: { [K in ProposalKind]: (ctx: Context, payload: never) => Promise<Re
   schedule_days: applyScheduleDays,
   material_new: applyMaterialNew,
   material_append: applyMaterialAppend,
+  material_global: applyMaterialGlobal,
   question_list: applyQuestionList,
 };
 
@@ -247,4 +273,17 @@ export async function getProposals(ids: string[]): Promise<ProposalView[]> {
       result: (p.result as ProposalView["result"]) ?? null,
       createdAt: p.created_at,
     }));
+}
+
+/** Pending proposals about one material (additions to it, or a text made from it). */
+export async function pendingForMaterial(materialId: string): Promise<ProposalView[]> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("ai_proposals")
+    .select("id")
+    .eq("status", "pending")
+    .or(`payload->>materialId.eq.${materialId},payload->>sourceMaterialId.eq.${materialId}`)
+    .order("created_at", { ascending: false })
+    .limit(10);
+  return getProposals((data ?? []).map((p) => p.id));
 }

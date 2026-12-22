@@ -10,7 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { MarkdownView } from "@/components/materials/markdown-view";
 import { loadExam } from "../exam-header";
 import { ChatView, type ChatItem } from "./chat-view";
-import { ProposalPreview } from "./proposal-preview";
+import { ProposalPreview } from "@/components/proposals/proposal-preview";
 
 export const metadata: Metadata = { title: "Chat" };
 

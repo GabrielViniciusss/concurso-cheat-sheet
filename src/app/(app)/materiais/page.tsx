@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Library, Search } from "lucide-react";
+import { Globe, Library, Search } from "lucide-react";
 import { requireUser } from "@/lib/auth/session";
 import { listMaterials, MATERIAL_KINDS, type MaterialKind } from "@/lib/materials/queries";
 import { MaterialList, NewMaterialLinks } from "@/components/materials/material-list";
@@ -21,7 +21,17 @@ export default function LibraryPage({ searchParams }: PageProps<"/materiais">) {
       <Suspense fallback={null}>
         <Notice />
       </Suspense>
-      <PageHeader title="Materiais" description="Sua biblioteca. Um material pode servir a vários concursos: editar num lugar vale para todos." />
+      <PageHeader
+        title="Materiais"
+        description="Sua biblioteca. Um material pode servir a vários concursos: editar num lugar vale para todos."
+        actions={
+          <Button variant="outline" asChild>
+            <Link href="/materiais/comum">
+              <Globe aria-hidden /> Biblioteca comum
+            </Link>
+          </Button>
+        }
+      />
       <section aria-label="Novo material" className="mb-6 grid gap-2">
         <p className="text-sm font-medium">Novo material</p>
         <NewMaterialLinks />

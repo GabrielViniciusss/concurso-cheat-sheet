@@ -20,7 +20,11 @@ export const newScheduleSchema = preferencesFormSchema
   .extend({
     start: date,
     end: date,
-    fill: z.enum(["empty", "edital"]),
+    fill: z.enum(["empty", "edital", "ai"]),
+    weeklyMock: z
+      .string()
+      .optional()
+      .transform((value) => value === "on"),
     blocksPerDay: z.coerce.number().int().min(1).max(MAX_BLOCKS_PER_DAY),
     reviewDays: z.coerce.number().int().min(0, "Use 0 ou mais.").max(60, "Use até 60 dias."),
   })

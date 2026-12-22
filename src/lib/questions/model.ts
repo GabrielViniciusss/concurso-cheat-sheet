@@ -3,7 +3,7 @@
 export type QuestionFormat = "multiple_choice" | "true_false";
 export type QuestionOrigin = "original" | "ai" | "manual";
 export type QuestionStatus = "valid" | "annulled" | "outdated";
-export type Situation = "unanswered" | "right" | "wrong" | "difficult" | "review" | "favorite";
+export type Situation = "unanswered" | "right" | "wrong" | "difficult" | "review" | "favorite" | "doubt";
 export type Option = { letter: string; text: string };
 
 export const FORMAT_LABELS: Record<QuestionFormat, string> = {
@@ -32,6 +32,7 @@ export const SITUATION_LABELS: Record<Situation, string> = {
   difficult: "Difíceis",
   review: "Para revisar",
   favorite: "Favoritas",
+  doubt: "Com dúvida salva",
 };
 
 export const FLAG_LABELS: Record<string, string> = {

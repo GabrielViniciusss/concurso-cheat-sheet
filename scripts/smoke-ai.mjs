@@ -113,6 +113,45 @@ try {
     await shot("cronograma-aceito");
   });
 
+  await step("preparar com IA: gerar um material e aceitar", async () => {
+    await page.goto(`${examUrl}/preparar`);
+    await expect(page.getByRole("heading", { name: "Preparar com IA" })).toBeVisible();
+    await shot("preparar");
+    await page.getByRole("button", { name: /^Gerar \d+ materia/ }).first().click();
+    await page.getByRole("button", { name: "Parar depois deste" }).click();
+    // The chat's schedule proposal, decided minutes ago, is also on this page.
+    const card = page.getByRole("region", { name: /^Proposta:/ }).filter({ hasText: "Material da biblioteca comum" }).first();
+    await expect(card).toBeVisible({ timeout: 300_000 });
+    await shot("preparar-proposta");
+    await card.getByRole("button", { name: "Aceitar" }).click();
+    await card.getByRole("link", { name: "Abrir" }).click({ timeout: 60_000 });
+    await expect(page.getByText(/biblioteca comum/i).first()).toBeVisible();
+    await expect(page.getByText(/Gerado por IA/)).toBeVisible();
+    await shot("material-comum");
+  });
+
+  await step("montar o cronograma com a IA e aceitar", async () => {
+    // The chat step already made a schedule; the form only shows without one.
+    const userExamId = examUrl.split("/").pop();
+    await admin.from("schedules").delete().eq("user_exam_id", userExamId);
+    await page.goto(`${examUrl}/cronograma`);
+    await page.getByLabel("Montar com a IA").check();
+    const start = await page.getByLabel("Começa em").inputValue();
+    const end = new Date(`${start}T12:00:00Z`);
+    end.setUTCDate(end.getUTCDate() + 13);
+    await page.getByLabel("Termina em").fill(end.toISOString().slice(0, 10));
+    await page.getByRole("button", { name: "Pedir o plano à IA" }).click();
+    await page.waitForURL(/\/preparar/, { timeout: 300_000 });
+    const card = page.getByRole("region", { name: "Proposta: Cronograma montado com IA" });
+    await expect(card).toBeVisible();
+    await shot("cronograma-ia-proposta");
+    await card.getByRole("button", { name: "Aceitar" }).click();
+    await expect(card.getByText("Aceita", { exact: true })).toBeVisible({ timeout: 60_000 });
+    await page.goto(`${examUrl}/cronograma`);
+    await expect(page.getByText("Simulado").first()).toBeVisible();
+    await shot("cronograma-ia");
+  });
+
   if (consoleErrors.length) {
     console.log(`\nErros no navegador (${consoleErrors.length}):`);
     for (const line of [...new Set(consoleErrors)]) console.log(`  ${line.slice(0, 400)}`);
@@ -132,6 +171,8 @@ try {
     if (data?.length) await admin.storage.from(bucket).remove(data.map((item) => `${userId}/${item.name}`));
   }
   await admin.from("exams").delete().eq("created_by", userId).eq("is_public", false);
+  // Materials the run wrote into the common library are test output, not content (the site starts empty).
+  await admin.from("global_materials").delete().eq("created_by", userId);
   const removed = await admin.auth.admin.deleteUser(userId);
   if (removed.error) {
     console.log(`Conta temporária NÃO apagada (${email}): ${removed.error.message}`);

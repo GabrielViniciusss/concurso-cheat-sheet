@@ -14,8 +14,9 @@ reportar, e cadastrar questões próprias (spec §4.5 "Resolver" e "Marcar a que
 | `/questoes/[id]/editar` | editar questão própria (o formato não muda: as respostas dependem dele) |
 
 Componentes `question-card.tsx`, `answer-panel.tsx`, `mark-buttons.tsx`, `question-body.tsx`, `figure-crop.tsx`,
-`question-tools.tsx`, `manual-question-form.tsx` em `src/components/questions/`; actions em
-[src/app/(app)/questoes/actions.ts](../../../src/app/%28app%29/questoes/actions.ts).
+`question-tools.tsx`, `manual-question-form.tsx`, `ask-ai.tsx` e `saved-doubts.tsx` em `src/components/questions/`;
+actions em [src/app/(app)/questoes/actions.ts](../../../src/app/%28app%29/questoes/actions.ts) e, para a IA,
+[doubt-actions.ts](../../../src/app/%28app%29/questoes/doubt-actions.ts).
 
 ## Fluxo
 
@@ -27,6 +28,9 @@ Componentes `question-card.tsx`, `answer-panel.tsx`, `mark-buttons.tsx`, `questi
 4. Marcas: um toque em Difícil, Revisar ou Favorita, antes ou depois de responder (otimista; volta atrás se falhar).
 5. Estatística anônima no pé: quantas pessoas responderam, % que acertou de primeira e quantas marcaram difícil.
 6. Questão já respondida aparece no banco com a última resposta e o gabarito.
+7. **Perguntar à IA** (com IA configurada) abre a conversa ao lado da questão no computador e num painel no
+   celular; a resposta pode ser salva como dúvida, que fica presa à questão ("Suas dúvidas salvas (N)", mesmo sem
+   IA). Ver [doubts.md](doubts.md).
 
 ## Questões próprias
 
@@ -41,6 +45,11 @@ Componentes `question-card.tsx`, `answer-panel.tsx`, `mark-buttons.tsx`, `questi
   manda para a revisão do admin. Não aparece para quem é dono da própria questão.
 - Admin vê "Ocultar do banco" na página da questão.
 - O texto-base fica recolhido quando é longo; a figura ou formatação aparece como recorte da página da prova.
+- **Divergência da IA:** se a questão tem a flag `ai_divergence` (a classificação com IA discordou do gabarito, ver
+  [ai_classification.md](ai_classification.md)), depois de responder aparece "A IA discorda do gabarito oficial:
+  confira a explicação."
+- **Inéditas** (`origin = ai`): selo "Inédita", "No estilo <banca>" (`questions.banca_id`) e "Baseada em: …"
+  (`questions.ai_basis`), na linha de fonte do cartão.
 
 ## Testes
 

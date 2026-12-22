@@ -9,8 +9,9 @@ import { filterToQuery, optionsOf, type BankFilter, type Option, type QuestionFo
 // `answer` and `explanation` are not selectable: the official answer comes from question_answer_key.
 const QUESTION_SELECT = `
   id, origin, owner_id, number, format, statement, options, status, status_note, difficulty, page, region,
-  has_figure, flags, hidden, proposed_at, prior_exam_id,
+  has_figure, flags, hidden, proposed_at, prior_exam_id, ai_basis,
   subject:subjects ( id, name ),
+  style:bancas!questions_banca_id_fkey ( id, name ),
   topic:subject_topics ( id, name ),
   context:question_contexts ( id, text, has_figure, page, region ),
   exam:prior_exams ( id, year, organization, role, status, booklet_path, official_url, banca:bancas ( id, name ) ),
@@ -35,7 +36,9 @@ type Row = {
   hidden: boolean;
   proposed_at: string | null;
   prior_exam_id: string | null;
+  ai_basis: string | null;
   subject: { id: string; name: string } | null;
+  style: { id: string; name: string } | null;
   topic: { id: string; name: string } | null;
   context: { id: string; text: string; has_figure: boolean; page: number | null; region: unknown } | null;
   exam: {
@@ -53,6 +56,8 @@ type Row = {
 
 export type Marks = { difficult: boolean; review: boolean; favorite: boolean; note: string | null };
 
+export type SavedDoubt = { id: string; question: string; answer: string; createdAt: string };
+
 export type Question = {
   id: string;
   origin: QuestionOrigin;
@@ -69,6 +74,9 @@ export type Question = {
   flags: string[];
   hidden: boolean;
   proposedAt: string | null;
+  /** Inéditas: what the AI based the question on, and the banca whose style it follows. */
+  aiBasis: string | null;
+  styleBanca: { id: string; name: string } | null;
   subject: { id: string; name: string } | null;
   topic: { id: string; name: string } | null;
   context: { id: string; text: string; hasFigure: boolean; region: Region | null } | null;
@@ -86,6 +94,8 @@ export type Question = {
   mine: { answers: number; lastChoice: string | null; lastCorrect: boolean | null; marks: Marks };
   /** Official answer and explanation, only once the person may see them (answered, own, checking, admin). */
   key: { answer: string | null; explanation: string | null } | null;
+  /** Doubts the person saved about this question, newest first. */
+  doubts: SavedDoubt[];
 };
 
 const NO_MARKS: Marks = { difficult: false, review: false, favorite: false, note: null };
@@ -101,7 +111,7 @@ export async function getQuestions(ids: string[], options: { withKey?: boolean }
   if (!ids.length) return [];
   const user = await requireUser();
   const supabase = await createClient();
-  const [rows, answers, marks, keys] = await Promise.all([
+  const [rows, answers, marks, keys, doubts] = await Promise.all([
     supabase.from("questions").select(QUESTION_SELECT).in("id", ids),
     supabase
       .from("question_answers")
@@ -112,6 +122,11 @@ export async function getQuestions(ids: string[], options: { withKey?: boolean }
     options.withKey === false
       ? Promise.resolve({ data: [] as { question_id: string; answer: string | null; explanation: string | null }[] })
       : supabase.rpc("question_answer_key", { question_ids: ids }),
+    supabase
+      .from("saved_doubts")
+      .select("id, question_id, question, answer, created_at")
+      .in("question_id", ids)
+      .order("created_at", { ascending: false }),
   ]);
   if (rows.error) throw rows.error;
 
@@ -123,6 +138,12 @@ export async function getQuestions(ids: string[], options: { withKey?: boolean }
   }
   const markInfo = new Map((marks.data ?? []).map((m) => [m.question_id, m]));
   const keyInfo = new Map((keys.data ?? []).map((k) => [k.question_id, k]));
+  const doubtInfo = new Map<string, SavedDoubt[]>();
+  for (const d of doubts.data ?? []) {
+    const list = doubtInfo.get(d.question_id) ?? [];
+    list.push({ id: d.id, question: d.question, answer: d.answer, createdAt: d.created_at });
+    doubtInfo.set(d.question_id, list);
+  }
 
   const byId = new Map(
     ((rows.data ?? []) as unknown as Row[]).map((row) => {
@@ -145,6 +166,8 @@ export async function getQuestions(ids: string[], options: { withKey?: boolean }
         flags: row.flags ?? [],
         hidden: row.hidden,
         proposedAt: row.proposed_at,
+        aiBasis: row.ai_basis,
+        styleBanca: row.style,
         subject: row.subject,
         topic: row.topic,
         context: row.context
@@ -174,6 +197,7 @@ export async function getQuestions(ids: string[], options: { withKey?: boolean }
           marks: mark ? { difficult: mark.difficult, review: mark.review, favorite: mark.favorite, note: mark.note } : NO_MARKS,
         },
         key: key ? { answer: key.answer, explanation: key.explanation } : null,
+        doubts: doubtInfo.get(row.id) ?? [],
       };
       return [row.id, question] as const;
     }),

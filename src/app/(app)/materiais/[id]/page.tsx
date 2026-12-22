@@ -2,7 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ArrowLeft, BookMarked, Copy, ExternalLink, FileDown, History, Link2, ListTree, Pencil, Sparkles } from "lucide-react";
+import { ArrowLeft, BookMarked, Copy, ExternalLink, FileDown, Globe, History, Link2, ListTree, Pencil, Sparkles } from "lucide-react";
+import { aiAvailable } from "@/lib/ai";
+import { pendingForMaterial } from "@/lib/proposals/apply";
+import { decideProposalAt } from "@/lib/proposals/actions";
+import { ProposalCard } from "@/components/proposals/proposal-card";
+import { ProposalPreview } from "@/components/proposals/proposal-preview";
 import { requireUser } from "@/lib/auth/session";
 import { getMaterial, MATERIAL_KINDS, signedPdfUrl, type MaterialDetail } from "@/lib/materials/queries";
 import { formatSectionList, parseSectionList, parseSections, sectionShare } from "@/lib/materials/sections";
@@ -16,10 +21,14 @@ import { SubmitButton } from "@/components/forms";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { copyMaterial, deleteMaterial, markReviewed } from "../actions";
+import { copyMaterial, deleteMaterial, improveWithAi, markGlobalReviewed, markReviewed, materialFromSourceWithAi } from "../actions";
 import { DeleteMaterial } from "./delete-material";
+import { ImproveWithAi, MaterialFromSource } from "./material-ai";
 
 export const metadata: Metadata = { title: "Material" };
+
+// "Melhorar com IA" and "Transformar em material" wait for the AI inside the action.
+export const maxDuration = 300;
 
 export default function MaterialPage({ params, searchParams }: PageProps<"/materiais/[id]">) {
   return (
@@ -167,6 +176,10 @@ async function Reader({ params, searchParams }: { params: Promise<{ id: string }
   const Icon = KIND_ICONS[material.kind];
   const textual = material.kind === "markdown" || material.kind === "note";
   const topics = (material.topics ?? []).filter((link) => link.topic);
+  const global = material.global;
+  const withAi = aiAvailable();
+  const proposals = await pendingForMaterial(material.id);
+  const here = `/materiais/${material.id}`;
 
   return (
     <div className="grid gap-6">
@@ -187,15 +200,36 @@ async function Reader({ params, searchParams }: { params: Promise<{ id: string }
             </Link>
           </p>
         )}
+        {global && (
+          <p className="flex flex-wrap items-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm">
+            <Globe className="size-4 text-primary" aria-hidden />
+            <span className="flex-1">
+              Da <strong>biblioteca comum</strong>: escrito pela IA e compartilhado com todos que estudam este assunto. Para mudar o texto, faça uma
+              cópia adaptada; acréscimos pedidos aqui vão para o administrador aprovar.
+            </span>
+          </p>
+        )}
         {!material.reviewed && (
           <div className="flex flex-wrap items-center gap-3 rounded-lg bg-highlight/50 px-3 py-2 text-sm text-highlight-foreground">
             <Sparkles className="size-4" aria-hidden />
-            <span className="flex-1">Gerado por IA, não revisado. Confira antes de estudar por ele.</span>
-            <form action={markReviewed.bind(null, material.id)}>
-              <SubmitButton size="sm" variant="outline" pendingText="Marcando…">
-                Marcar como revisado
-              </SubmitButton>
-            </form>
+            <span className="flex-1">
+              {global ? "Gerado por IA, ainda não revisado pelo administrador. Confira antes de estudar por ele." : "Gerado por IA, não revisado. Confira antes de estudar por ele."}
+            </span>
+            {!global ? (
+              <form action={markReviewed.bind(null, material.id)}>
+                <SubmitButton size="sm" variant="outline" pendingText="Marcando…">
+                  Marcar como revisado
+                </SubmitButton>
+              </form>
+            ) : (
+              user.isAdmin && (
+                <form action={markGlobalReviewed.bind(null, global.id, here)}>
+                  <SubmitButton size="sm" variant="outline" pendingText="Marcando…">
+                    Marcar como revisado (admin)
+                  </SubmitButton>
+                </form>
+              )
+            )}
           </div>
         )}
         <div className="flex flex-wrap gap-1.5" aria-label="Ligações">
@@ -218,17 +252,19 @@ async function Reader({ params, searchParams }: { params: Promise<{ id: string }
           )}
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button asChild>
-            <Link href={`/materiais/${material.id}/editar`}>
-              <Pencil aria-hidden /> Editar
-            </Link>
-          </Button>
+          {!global && (
+            <Button asChild>
+              <Link href={`/materiais/${material.id}/editar`}>
+                <Pencil aria-hidden /> Editar
+              </Link>
+            </Button>
+          )}
           <Button variant="outline" asChild>
             <Link href={`/materiais/${material.id}/ligar`}>
               <Link2 aria-hidden /> Concursos e tópicos
             </Link>
           </Button>
-          {textual && (
+          {textual && !global && (
             <Button variant="outline" asChild>
               <Link href={`/materiais/${material.id}/historico`}>
                 <History aria-hidden /> Histórico
@@ -241,8 +277,26 @@ async function Reader({ params, searchParams }: { params: Promise<{ id: string }
             </SubmitButton>
           </form>
           <DeleteMaterial action={deleteMaterial.bind(null, material.id)} title={material.title} examCount={material.exams.length} />
+          {withAi && textual && material.content && <ImproveWithAi action={improveWithAi.bind(null, material.id)} global={Boolean(global)} />}
         </div>
+        {withAi && (material.kind === "note" || material.kind === "pdf") && (
+          <MaterialFromSource action={materialFromSourceWithAi.bind(null, material.id)} kindLabel={material.kind === "pdf" ? "o PDF" : "a anotação"} />
+        )}
       </header>
+      {proposals.length > 0 && (
+        <section aria-labelledby="propostas-material" className="grid gap-3">
+          <h2 id="propostas-material" className="font-sans text-base font-semibold">
+            Propostas da IA para este material
+          </h2>
+          {proposals.map((p) => (
+            <ProposalCard
+              key={p.id}
+              proposal={{ id: p.id, kind: p.kind, title: p.title, summary: p.summary, status: p.status, result: p.result, preview: <ProposalPreview proposal={p} /> }}
+              action={decideProposalAt.bind(null, [here, "/materiais"], p.id)}
+            />
+          ))}
+        </section>
+      )}
       <Body material={material} focus={focus} />
     </div>
   );

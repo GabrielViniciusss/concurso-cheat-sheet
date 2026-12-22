@@ -9,7 +9,7 @@ agente começa por aqui.
 | 2. Concurso na mão e biblioteca de materiais (leitor e editor) | **feita** e publicada |
 | 3. Cronograma manual e tela "Hoje" | **feita** e publicada |
 | 4. Banco de questões, envio de prova em PDF, listas, marcações, caderno de erros | **feita** e publicada |
-| 5. IA: edital, chat, propostas, cronograma conversado, materiais, classificação, perfil da banca, inéditas, dúvidas | **em andamento** (Gemini provisório): base, leitura do edital, chat e propostas feitos; faltam materiais, classificação, perfil da banca, inéditas e dúvidas |
+| 5. IA: edital, chat, propostas, cronograma conversado, materiais, classificação, perfil da banca, inéditas, dúvidas | **feita** (Gemini provisório), falta só o adaptador do Claude, que depende da chave |
 | 6. Simulados e discursiva | não começada |
 | 7. Radar (PCI) e busca automática de provas | não começada |
 | 8. Fórum, desempenho, compartilhamento, avisos | não começada |
@@ -53,19 +53,29 @@ Pedidos feitos durante o trabalho que complementam a [spec](spec/prompt.md). Val
 
 ## Próximo passo
 
-Continuar a etapa 5 ([features/ai/](features/ai/README.md)). Feito: camada de IA (`src/lib/ai/`, adaptador do
-Gemini, cota em tokens, tarefas em etapas), leitura do edital com cache ([features/exams/edital_reading.md](features/exams/edital_reading.md)),
-propostas e chat do concurso com ferramentas e fontes ([features/ai/chat.md](features/ai/chat.md)). Na ordem:
+1. **Adaptador da Anthropic** quando houver chave (carregar a skill `claude-api` antes; modelos da decisão 0004).
+   Hoje `AI_PROVIDER=anthropic` conta como "IA não configurada".
+2. **Etapa 6:** simulados e discursiva.
 
-1. **Materiais com IA** (spec §4.4 e [decisão 0009](decisions/0009-materiais-globais-da-ia.md)): gerar a partir de
-   tópicos (por partes, seção a seção), globais por assunto comum com cópia própria, solicitações de acréscimo ao
-   global para o admin, melhorar um existente, notas/PDF → material, "gerado por IA, não revisado".
-2. **Fluxo guiado** depois de criar o concurso pelo edital: gerar materiais dos tópicos sem material e montar o
-   cronograma com IA (modelo pesado, em etapas).
-3. Classificação de questões na conferência (sugestão, com aviso de divergência).
-4. Perfil da banca (por código, mostrando a amostra), inéditas (com conferência por segunda chamada), dúvidas nas
-   questões ("Minhas dúvidas").
-5. Adaptador da Anthropic quando houver chave.
+Etapa 5 entregue ([features/ai/](features/ai/README.md)), com o Gemini provisório:
+- camada de IA (`src/lib/ai/`, cota em tokens, tarefas em etapas), leitura do edital com cache, propostas e chat do
+  concurso com ferramentas e fontes;
+- **Preparar com IA** (`/concursos/[id]/preparar`, [features/ai/prepare.md](features/ai/prepare.md)): materiais dos
+  tópicos sem material, um tópico por chamada, e o cronograma montado com a IA (a IA ordena e prioriza, o código põe
+  no calendário com simulado semanal e revisão);
+- **materiais com IA e biblioteca comum** ([features/materials/ai_materials.md](features/materials/ai_materials.md)):
+  material de tópico global e reaproveitado, ligado à biblioteca de cada pessoa; acréscimos ao comum viram pedido ao
+  admin; melhorar um material; anotação/PDF → material;
+- **classificação de provas na conferência** ([features/questions/ai_classification.md](features/questions/ai_classification.md)):
+  partes de 8 com progresso em `ai_jobs`, só preenche o vazio (ou substitui se pedido), nunca troca o gabarito, selo
+  "IA discorda do gabarito". Achado: o modelo leve copia o gabarito se explica antes de responder, então o schema pede
+  a resposta primeiro;
+- **perfil da banca** por código (`/questoes/bancas/[id]`, [features/questions/banca_profile.md](features/questions/banca_profile.md))
+  e **inéditas** na aba Questões do concurso ([features/questions/ineditas.md](features/questions/ineditas.md)):
+  descarta as parecidas demais com o banco e as que uma segunda chamada não acerta sem o gabarito;
+- **dúvidas nas questões** ([features/questions/doubts.md](features/questions/doubts.md)): conversa ao lado da
+  questão, dica sem gabarito antes de responder, dúvidas salvas, "Minhas dúvidas", filtro "Com dúvida salva", dúvida
+  → acréscimo a um material.
 
 Etapa 4 entregue ([features/questions/](features/questions/README.md)): envio de prova e gabarito em PDF com
 extração por código (FGV e Cebraspe), conferência com classificação em lote, banco com filtros (geral e na aba do
@@ -73,7 +83,14 @@ concurso), questões próprias, marcas, listas, caderno de erros, bloco de quest
 O ranking de acerto exige 10 questões na temporada (`RANKING_MIN_ANSWERS`, definido pelo dono).
 
 Pendências técnicas conhecidas (não bloqueiam):
-- OCR para prova em PDF digitalizado (hoje a extração recusa com aviso).
+- OCR para prova em PDF digitalizado (hoje a extração recusa com aviso); o mesmo vale para PDF escaneado em
+  "transformar em material".
+- Perfil da banca recalculado a cada abertura (até 6000 questões por banca); pôr cache se ficar lento.
+- Inéditas entram direto no banco compartilhado (só com as duas conferências da spec), sem revisão do admin; a revisão
+  das questões entra com a da etapa 8.
+- Publicar dúvida no fórum (etapa 8) e abrir a conversa só depois de finalizar no modo prova (etapa 6).
+- Retificação do edital (spec §4.3: nova versão, mostrar o que mudou e avisar quem está no concurso) ainda não existe;
+  o aviso depende das notificações da etapa 8.
 - Conferência com 70 questões renderiza 70 formulários de correção: ~2 s em produção; classificar recarrega tudo.
   Se ficar lento com provas maiores, abrir o formulário só ao clicar.
 - Revisão pelo admin das questões propostas ao banco e das denúncias (etapa 8).

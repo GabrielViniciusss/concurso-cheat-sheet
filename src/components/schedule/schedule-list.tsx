@@ -15,13 +15,13 @@ export function ScheduleList({ sessions, today, href, current }: { sessions: Ses
   }
 
   return (
-    <div className="grid gap-5">
+    <div className="grid min-w-0 gap-5">
       {[...weeks].map(([monday, days]) => (
-        <section key={monday} aria-label={`Semana de ${formatDate(monday, { day: "numeric", month: "long" })}`} className="grid gap-1.5">
+        <section key={monday} aria-label={`Semana de ${formatDate(monday, { day: "numeric", month: "long" })}`} className="grid min-w-0 gap-1.5">
           <h3 className="px-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
             Semana de {formatDate(monday, { day: "numeric", month: "short" })}
           </h3>
-          <ul className="divide-y rounded-xl border bg-card">
+          <ul className="min-w-0 divide-y rounded-xl border bg-card">
             {days.map((session) => {
               const done = session.blocks.filter((block) => block.done).length;
               const complete = isComplete(session);

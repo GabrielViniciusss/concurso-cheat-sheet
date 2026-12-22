@@ -8,7 +8,7 @@ import { acceptProposal, ProposalError, rejectProposal } from "@/lib/proposals/a
 import { createClient } from "@/lib/supabase/server";
 
 export type ChatFormState = { error?: string; text?: string; sentAt?: number };
-export type ProposalState = { error?: string; message?: string; href?: string };
+import type { ProposalState } from "@/components/proposals/proposal-card";
 
 export async function sendMessage(userExamId: string, _prev: ChatFormState, formData: FormData): Promise<ChatFormState> {
   const user = await requireUser();

@@ -15,6 +15,7 @@ tópicos do edital, opcionalmente a seções exatas, e isso alimenta a cobertura
 | Ligações com concursos e tópicos (seções) | [links.md](links.md) |
 | Cópia adaptada | [adapted_copy.md](adapted_copy.md) |
 | Envio de PDF direto ao Storage | [pdf_upload.md](pdf_upload.md) |
+| Materiais com IA e biblioteca comum | [ai_materials.md](ai_materials.md) |
 
 ## Rotas
 
@@ -22,7 +23,8 @@ tópicos do edital, opcionalmente a seções exatas, e isso alimenta a cobertura
 |---|---|
 | `/materiais` | biblioteca: busca por título (`?q=`), filtro por tipo (`?tipo=`) |
 | `/materiais/novo?tipo=markdown\|pdf\|link\|note[&concurso=<id>]` | novo material (já ligado ao concurso, se vier) |
-| `/materiais/[id]` | leitor e ações |
+| `/materiais/[id]` | leitor e ações (com IA: melhorar, transformar anotação/PDF, propostas) |
+| `/materiais/comum`, `/materiais/comum/[id]` | biblioteca comum (materiais da IA, de todos) |
 | `/materiais/[id]/editar`, `/historico`, `/ligar` | editar, versões, ligações |
 | `/concursos/[id]/materiais` e `/adicionar` | materiais do concurso; trazer da biblioteca |
 
@@ -42,7 +44,8 @@ Migration `supabase/migrations/20261221100000_exams_and_materials.sql`.
 
 ## Regras gerais
 
-- Tudo privado ao dono (RLS); compartilhar com amigos é da etapa 8.
+- Tudo privado ao dono (RLS); compartilhar com amigos é da etapa 8. Exceção: a biblioteca comum, que todos leem e só
+  o servidor escreve ([ai_materials.md](ai_materials.md)); a pessoa a usa por uma linha de ligação privada.
 - Material gerado pela IA (etapa 5) nasce com `reviewed = false` e mostra "Gerado por IA, não revisado" até a pessoa
   marcar como revisado.
 - Markdown nunca renderiza HTML cru (materiais são dados).

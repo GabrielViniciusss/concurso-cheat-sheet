@@ -2,25 +2,15 @@
 
 import Link from "next/link";
 import { useActionState, useEffect, useOptimistic, useRef, useState, type ReactNode } from "react";
-import { BookOpen, Check, CircleAlert, Loader2, MessageCircle, Pencil, Sparkles, Trash2, X } from "lucide-react";
+import { BookOpen, CircleAlert, Loader2, MessageCircle, Sparkles, Trash2 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { ProposalCard, type CardProposal } from "@/components/proposals/proposal-card";
 import type { ChatSource } from "@/lib/chat/tools";
-import { PROPOSAL_KINDS, type ProposalKind } from "@/lib/proposals/schemas";
-import { cn } from "@/lib/utils";
-import { clearChat, decideProposal, sendMessage, type ChatFormState, type ProposalState } from "./actions";
+import { clearChat, decideProposal, sendMessage, type ChatFormState } from "./actions";
 
-export type ChatProposal = {
-  id: string;
-  kind: ProposalKind;
-  title: string;
-  summary: string;
-  status: "pending" | "accepted" | "rejected";
-  result: { href?: string; message?: string } | null;
-  preview: ReactNode;
-};
+export type ChatProposal = CardProposal;
 
 export type ChatItem = {
   id: string;
@@ -215,57 +205,8 @@ function Message({ item, userExamId, onAdjust }: { item: ChatItem; userExamId: s
         </div>
       )}
       {item.proposals.map((p) => (
-        <ProposalCard key={p.id} proposal={p} userExamId={userExamId} onAdjust={onAdjust} />
+        <ProposalCard key={p.id} proposal={p} action={decideProposal.bind(null, userExamId, p.id)} onAdjust={onAdjust} />
       ))}
     </li>
-  );
-}
-
-function ProposalCard({ proposal, userExamId, onAdjust }: { proposal: ChatProposal; userExamId: string; onAdjust: (title: string) => void }) {
-  const [state, action, pending] = useActionState<ProposalState, FormData>(decideProposal.bind(null, userExamId, proposal.id), {});
-  const decided = proposal.status !== "pending";
-  const href = state.href ?? proposal.result?.href;
-  const message = state.message ?? proposal.result?.message;
-
-  return (
-    <section
-      aria-label={`Proposta: ${proposal.title}`}
-      className={cn("grid gap-3 rounded-xl border-2 border-dashed bg-highlight/15 p-4", decided && "border-solid bg-card")}
-    >
-      <div className="flex flex-wrap items-center gap-2">
-        <Badge variant="outline">Proposta · {PROPOSAL_KINDS[proposal.kind].label}</Badge>
-        {proposal.status === "accepted" && <Badge>Aceita</Badge>}
-        {proposal.status === "rejected" && <Badge variant="secondary">Recusada</Badge>}
-      </div>
-      <div>
-        <h3 className="font-semibold">{proposal.title}</h3>
-        {proposal.summary && <p className="text-sm text-muted-foreground">{proposal.summary}</p>}
-      </div>
-      {proposal.preview}
-      {state.error && <p className="text-sm text-destructive">{state.error}</p>}
-      {message && (
-        <p className="text-sm">
-          {message}{" "}
-          {href && proposal.status !== "rejected" && (
-            <Link href={href} className="font-medium text-primary underline underline-offset-4">
-              Abrir
-            </Link>
-          )}
-        </p>
-      )}
-      {!decided && (
-        <form action={action} className="flex flex-wrap gap-2">
-          <Button type="submit" name="decision" value="accept" disabled={pending}>
-            {pending ? <Loader2 className="animate-spin" aria-hidden /> : <Check aria-hidden />} Aceitar
-          </Button>
-          <Button type="submit" name="decision" value="reject" variant="outline" disabled={pending}>
-            <X aria-hidden /> Recusar
-          </Button>
-          <Button type="button" variant="ghost" onClick={() => onAdjust(proposal.title)} disabled={pending}>
-            <Pencil aria-hidden /> Pedir ajuste
-          </Button>
-        </form>
-      )}
-    </section>
   );
 }

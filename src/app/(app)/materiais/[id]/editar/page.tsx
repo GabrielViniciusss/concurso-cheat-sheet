@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { getMaterial } from "@/lib/materials/queries";
 import { PageHeader } from "@/components/page-header";
@@ -23,6 +23,8 @@ async function Edit({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const material = await getMaterial(id);
   if (!material) notFound();
+  // A global material is changed only by the admin; the person makes an adapted copy instead.
+  if (material.global) redirect(`/materiais/${material.id}`);
   return (
     <div className={material.kind === "markdown" ? undefined : "mx-auto max-w-reading"}>
       <PageHeader

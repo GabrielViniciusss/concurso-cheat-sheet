@@ -69,15 +69,17 @@ export function NewScheduleForm({
   start,
   end,
   topicCount,
+  withAi = false,
 }: {
   action: Action;
   defaults: PreferenceDefaults;
   start: string;
   end: string;
   topicCount: number;
+  withAi?: boolean;
 }) {
   const [state, formAction] = useActionState(action, {});
-  const [fill, setFill] = useState(state.values?.fill ?? (topicCount ? "edital" : "empty"));
+  const [fill, setFill] = useState(state.values?.fill ?? (topicCount ? (withAi ? "ai" : "edital") : "empty"));
   const values = state.values;
 
   return (
@@ -91,6 +93,19 @@ export function NewScheduleForm({
 
       <fieldset className="grid gap-3">
         <legend className="mb-1 text-sm font-medium">Como começar</legend>
+        {withAi && (
+          <label className="flex cursor-pointer gap-3 rounded-lg border bg-background p-3 has-checked:border-primary has-checked:bg-primary/10">
+            <input type="radio" name="fill" value="ai" checked={fill === "ai"} onChange={() => setFill("ai")} disabled={!topicCount} className="mt-1 size-4 accent-primary" />
+            <span className="grid gap-0.5">
+              <span className="font-medium">Montar com a IA</span>
+              <span className="text-sm text-muted-foreground">
+                {topicCount
+                  ? "A IA decide a ordem pelo peso na prova e pelas suas observações (pontos fortes e fracos, prioridades, o que já estudou) e propõe o plano. Nada é criado antes de você aceitar."
+                  : "Cadastre o conteúdo do edital primeiro para usar esta opção."}
+              </span>
+            </span>
+          </label>
+        )}
         <label className="flex cursor-pointer gap-3 rounded-lg border bg-background p-3 has-checked:border-primary has-checked:bg-primary/10">
           <input type="radio" name="fill" value="edital" checked={fill === "edital"} onChange={() => setFill("edital")} disabled={!topicCount} className="mt-1 size-4 accent-primary" />
           <span className="grid gap-0.5">
@@ -111,7 +126,7 @@ export function NewScheduleForm({
         </label>
       </fieldset>
 
-      {fill === "edital" ? (
+      {fill === "edital" || fill === "ai" ? (
         <div className="grid gap-4 sm:grid-cols-2">
           <SelectField label="Temas por dia" name="blocksPerDay" defaultValue={values?.blocksPerDay ?? "2"} errors={state.fieldErrors?.blocksPerDay}>
             <option value="1">1 tema</option>
@@ -127,6 +142,12 @@ export function NewScheduleForm({
             defaultValue={values?.reviewDays ?? "5"}
             errors={state.fieldErrors?.reviewDays}
           />
+          {fill === "ai" && (
+            <label className="flex min-h-10 items-center gap-3 sm:col-span-2">
+              <input type="checkbox" name="weeklyMock" defaultChecked={values?.weeklyMock !== ""} className="size-4 accent-primary" />
+              <span>Um simulado por semana (no último dia de estudo da semana)</span>
+            </label>
+          )}
         </div>
       ) : (
         <>
@@ -135,8 +156,8 @@ export function NewScheduleForm({
         </>
       )}
 
-      <SubmitButton className="justify-self-start" pendingText="Montando…">
-        Criar cronograma
+      <SubmitButton className="justify-self-start" pendingText={fill === "ai" ? "A IA está montando… (até 2 minutos)" : "Montando…"}>
+        {fill === "ai" ? "Pedir o plano à IA" : "Criar cronograma"}
       </SubmitButton>
     </form>
   );

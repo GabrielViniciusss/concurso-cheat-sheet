@@ -17,6 +17,8 @@ import { RenameList } from "./rename-list";
 import { ScheduleListForm } from "./schedule-list";
 
 export const metadata: Metadata = { title: "Lista de questões" };
+// Server actions here include "Perguntar à IA" on each question (AI call budget 50 s).
+export const maxDuration = 60;
 
 const PER_PAGE = 10;
 

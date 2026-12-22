@@ -204,6 +204,11 @@ export async function Bank({ params, scope }: { params: Params; scope: BankScope
               {anyBanca ? `Só da ${scope.banca.name}` : "Ver de todas as bancas"}
             </Link>
           )}
+          {filter.banca && (
+            <Link className="inline-flex min-h-10 items-center text-sm text-primary hover:underline" href={`/questoes/bancas/${filter.banca}`}>
+              Perfil da banca {bancas.find((b) => b.id === filter.banca)?.name ?? ""}
+            </Link>
+          )}
         </div>
 
         {(total > 0 || saved.length > 0) && (

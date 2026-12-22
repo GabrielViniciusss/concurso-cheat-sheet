@@ -2,6 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { jsonSchemaOf, type ToolCall, type ToolSpec } from "@/lib/ai";
 import { addDays } from "@/lib/dates";
+import { withTexts } from "@/lib/materials/global";
 import { searchSections } from "@/lib/materials/search";
 import { createProposal, ProposalError } from "@/lib/proposals/apply";
 import { MAX_BLOCKS_PER_DAY, SESSION_KINDS } from "@/lib/schedule/model";
@@ -112,12 +113,9 @@ async function linkedMaterials(userExamId: string) {
   const supabase = await createClient();
   const { data } = await supabase
     .from("user_exam_materials")
-    .select("material:materials ( id, title, kind, content )")
+    .select("material:materials ( id, title, kind, content, global_id )")
     .eq("user_exam_id", userExamId);
-  return (data ?? []).flatMap((row) => {
-    const m = row.material;
-    return m && m.content && (m.kind === "markdown" || m.kind === "note") ? [{ id: m.id, title: m.title, content: m.content }] : [];
-  });
+  return withTexts((data ?? []).flatMap((row) => (row.material ? [row.material] : [])));
 }
 
 async function viewSchedule(userExamId: string, from: string, to: string) {

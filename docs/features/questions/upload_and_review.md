@@ -39,6 +39,10 @@ gravação da extração em [src/lib/questions/import.ts](../../../src/lib/quest
    - **Classificar em lote**: as caixas de seleção ao lado de cada questão pertencem ao formulário lateral (atributo
      `form`), com "Marcar todas", "Só as sem matéria" e "Desmarcar"; matéria (com sugestões das existentes), assunto
      e dificuldade (`classifyQuestions`);
+   - **Classificar com IA** (só com IA configurada): sugere matéria, assunto, dificuldade e explicação em partes de 8,
+     com progresso, e marca "IA discorda do gabarito" (flag `ai_divergence`, entra em "Para conferir") sem trocar a
+     resposta. Ver [ai_classification.md](ai_classification.md);
+   - **Explicação**: questão com explicação mostra o texto e permite corrigir ou apagar (`saveExplanation`);
    - **Parte do gabarito**: quando o arquivo traz várias provas (cargos, tipos), mostra qual foi usada e permite
      trocar (`chooseAnswerKeySection` reaplica as respostas). Carrega depois da lista, porque relê o PDF;
    - **Publicar**: bloqueado enquanto houver questão sem gabarito (informe a resposta ou marque como anulada).

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ChevronRight, SlidersHorizontal } from "lucide-react";
+import { ChevronRight, MessageCircleQuestion, SlidersHorizontal } from "lucide-react";
 import { MAIN_NAV, examNav, type NavItem } from "@/components/app-shell/nav-items";
 import { Skeleton } from "@/components/ui/skeleton";
 import { loadExam } from "../exam-header";
@@ -42,6 +42,7 @@ async function More({ params }: { params: Promise<{ id: string }> }) {
   const items: NavItem[] = [
     ...examNav(myExam.id).slice(4),
     { href: `${base}/cronograma/preferencias`, label: "Preferências de estudo", icon: SlidersHorizontal },
+    { href: "/questoes/duvidas", label: "Dúvidas salvas", icon: MessageCircleQuestion },
   ];
   return (
     <div className="grid max-w-md gap-6">

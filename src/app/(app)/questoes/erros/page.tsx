@@ -14,6 +14,8 @@ import { bookletUrls, errorNotebook, getQuestions } from "@/lib/questions/querie
 import { listFromErrors } from "../actions";
 
 export const metadata: Metadata = { title: "Caderno de erros" };
+// Server actions here include "Perguntar à IA" on each question (AI call budget 50 s).
+export const maxDuration = 60;
 
 const PER_PAGE = 10;
 

@@ -8,13 +8,15 @@ import { GENERIC_ERROR } from "@/lib/auth/errors";
 import { fieldErrorsOf, keepValues, type FormState } from "@/lib/auth/schemas";
 import { getMyExam, getTopics, isUuid } from "@/lib/exams/queries";
 import { todayIn } from "@/lib/dates";
+import { aiAvailable, aiErrorMessage } from "@/lib/ai";
+import { proposeAiSchedule } from "@/lib/schedule/ai-schedule";
 import { fillFromTopics } from "@/lib/schedule/fill";
 import { parseDaysOff, skeletonDays, type Preferences } from "@/lib/schedule/preferences";
 import { getPreferences, getSchedule, toPlan } from "@/lib/schedule/queries";
 import { reorganize, type Strategy } from "@/lib/schedule/reorganize";
 import { blockFormSchema, newScheduleSchema, newSessionSchema, preferencesFormSchema, sessionFormSchema } from "@/lib/schedule/schemas";
 
-const NEW_FIELDS = ["start", "end", "fill", "blocksPerDay", "reviewDays", "daysOff", "notes"];
+const NEW_FIELDS = ["start", "end", "fill", "blocksPerDay", "reviewDays", "daysOff", "notes", "weeklyMock"];
 const PREF_FIELDS = ["daysOff", "notes"];
 
 function formObject(formData: FormData) {
@@ -56,6 +58,30 @@ export async function createSchedule(userExamId: string, _prev: FormState, formD
   const supabase = await createClient();
   const saved = await supabase.from("user_exams").update({ preferences }).eq("id", userExamId);
   if (saved.error) return { error: GENERIC_ERROR, values };
+
+  // The AI only proposes: the schedule is created when the proposal is accepted (regra 2).
+  if (form.fill === "ai") {
+    if (!aiAvailable()) return { error: "A IA não está configurada neste site.", values };
+    let proposed: Awaited<ReturnType<typeof proposeAiSchedule>>;
+    try {
+      proposed = await proposeAiSchedule(user, userExamId, {
+        start: form.start,
+        end: form.end,
+        weekdays: form.weekdays,
+        daysOff: preferences.daysOff,
+        blocksPerDay: form.blocksPerDay,
+        reviewDays: form.reviewDays,
+        weeklyMock: form.weeklyMock,
+        notes: form.notes,
+      });
+    } catch (error) {
+      console.error("ai schedule failed", error);
+      return { error: aiErrorMessage(error), values };
+    }
+    if ("error" in proposed) return { error: proposed.error, values };
+    refresh(userExamId);
+    redirect(`/concursos/${userExamId}/preparar?aviso=cronograma-proposto#cronograma`);
+  }
 
   const schedule = await supabase.from("schedules").insert({ user_exam_id: userExamId }).select("id").single();
   if (schedule.error) return { error: GENERIC_ERROR, values };

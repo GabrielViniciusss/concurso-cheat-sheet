@@ -15,6 +15,8 @@ import { bookletUrls, getQuestion, listMyLists } from "@/lib/questions/queries";
 import { deleteManualQuestion, proposeQuestion, setHidden } from "../actions";
 
 export const metadata: Metadata = { title: "Questão" };
+// Server actions here include "Perguntar à IA" on each question (AI call budget 50 s).
+export const maxDuration = 60;
 
 export default function QuestionPage({ params }: PageProps<"/questoes/[id]">) {
   return (

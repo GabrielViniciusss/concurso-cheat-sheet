@@ -23,17 +23,18 @@ Na URL, em português, para dar para compartilhar o link (`FILTER_KEYS` em `mode
 |---|---|
 | `busca` | texto do enunciado (`websearch_to_tsquery` em português) |
 | `materia`, `assunto` | matéria e assunto (o assunto aparece depois de escolher a matéria) |
-| `situacao` | não respondidas, acertei, errei (pela última resposta), difíceis, para revisar, favoritas |
-| `banca`, `ano`, `orgao`, `cargo` | dados da prova (órgão e cargo por trecho, sem acento) |
+| `situacao` | não respondidas, acertei, errei (pela última resposta), difíceis, para revisar, favoritas, com dúvida salva (`doubt`, [doubts.md](doubts.md)) |
+| `banca`, `ano`, `orgao`, `cargo` | dados da prova (órgão e cargo por trecho, sem acento); a inédita entra pela banca de estilo (`questions.banca_id`) |
 | `formato`, `dificuldade`, `origem` | múltipla escolha ou certo/errado; 1–3; original, inédita ou minha |
 | `prova` | uma prova anterior (link "Resolver as questões desta prova") |
 | `todas=1` | mostra também anuladas e possivelmente desatualizadas (ocultas por padrão) |
 | `pagina` | 20 por página |
 
 - No celular os filtros ficam num painel recolhido ("Filtros (n)"); no computador, sempre abertos ao lado.
-- Aba do concurso: o recorte pela banca (`scope_banca`) vale só para questões de prova; as próprias da pessoa (sem
-  prova) continuam. "Ver de todas as bancas" (`todas-bancas=1`) tira o recorte. Sem matérias no edital, não filtra
+- Aba do concurso: o recorte pela banca (`scope_banca`) vale para questões de prova e para inéditas no estilo da
+  banca; as sem banca (as próprias da pessoa e inéditas sem banca) continuam. "Ver de todas as bancas" (`todas-bancas=1`) tira o recorte. Sem matérias no edital, não filtra
   por matéria.
+- Com o filtro `banca` ativo, o topo mostra o link "Perfil da banca …" ([banca_profile.md](banca_profile.md)).
 - **Salvar este filtro** (`saved_filters`, por concurso ou geral) vira um atalho no topo; o "x" apaga.
 - **Criar uma lista** congela as questões que o filtro encontra agora (10, 20, 30, 50, 100, 200 ou todas até 200),
   com o nome sugerido a partir do filtro.

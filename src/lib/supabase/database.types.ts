@@ -187,6 +187,46 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"global_material_requests": {
+                  Row: {
+                    "after_section": number | null,"created_at": string,"decided_at": string | null,"global_material_id": string,"id": string,"origin": string,"reason": string,"requested_by": string | null,"status": string,"text": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "after_section"?: number | null,"created_at"?: string,"decided_at"?: string | null,"global_material_id": string,"id"?: string,"origin"?: string,"reason"?: string,"requested_by"?: string | null,"status"?: string,"text": string
+                  }
+                  Update: {
+                    "after_section"?: number | null,"created_at"?: string,"decided_at"?: string | null,"global_material_id"?: string,"id"?: string,"origin"?: string,"reason"?: string,"requested_by"?: string | null,"status"?: string,"text"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "global_material_requests_global_material_id_fkey"
+      columns: ["global_material_id"]
+isOneToOne: false
+      referencedRelation: "global_materials"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"global_materials": {
+                  Row: {
+                    "content": string,"created_at": string,"created_by": string | null,"id": string,"model": string | null,"reviewed": boolean,"subject_id": string | null,"title": string,"topic_key": string,"updated_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "content": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"model"?: string | null,"reviewed"?: boolean,"subject_id"?: string | null,"title": string,"topic_key": string,"updated_at"?: string,"version"?: number
+                  }
+                  Update: {
+                    "content"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"model"?: string | null,"reviewed"?: boolean,"subject_id"?: string | null,"title"?: string,"topic_key"?: string,"updated_at"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "global_materials_subject_id_fkey"
+      columns: ["subject_id"]
+isOneToOne: false
+      referencedRelation: "subjects"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"material_topics": {
                   Row: {
                     "created_at": string,"material_id": string,"sections": string | null,"topic_id": string
@@ -235,17 +275,23 @@ isOneToOne: false
                   ]
                 },"materials": {
                   Row: {
-                    "ai_generated": boolean,"content": string | null,"created_at": string,"current_version": number,"file_path": string | null,"file_size": number | null,"id": string,"kind": Database["public"]['Enums']["material_kind"],"owner_id": string,"reviewed": boolean,"source_material_id": string | null,"title": string,"updated_at": string,"url": string | null
+                    "ai_generated": boolean,"content": string | null,"created_at": string,"current_version": number,"file_path": string | null,"file_size": number | null,"global_id": string | null,"id": string,"kind": Database["public"]['Enums']["material_kind"],"owner_id": string,"reviewed": boolean,"source_material_id": string | null,"title": string,"updated_at": string,"url": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "ai_generated"?: boolean,"content"?: string | null,"created_at"?: string,"current_version"?: number,"file_path"?: string | null,"file_size"?: number | null,"id"?: string,"kind": Database["public"]['Enums']["material_kind"],"owner_id"?: string,"reviewed"?: boolean,"source_material_id"?: string | null,"title": string,"updated_at"?: string,"url"?: string | null
+                    "ai_generated"?: boolean,"content"?: string | null,"created_at"?: string,"current_version"?: number,"file_path"?: string | null,"file_size"?: number | null,"global_id"?: string | null,"id"?: string,"kind": Database["public"]['Enums']["material_kind"],"owner_id"?: string,"reviewed"?: boolean,"source_material_id"?: string | null,"title": string,"updated_at"?: string,"url"?: string | null
                   }
                   Update: {
-                    "ai_generated"?: boolean,"content"?: string | null,"created_at"?: string,"current_version"?: number,"file_path"?: string | null,"file_size"?: number | null,"id"?: string,"kind"?: Database["public"]['Enums']["material_kind"],"owner_id"?: string,"reviewed"?: boolean,"source_material_id"?: string | null,"title"?: string,"updated_at"?: string,"url"?: string | null
+                    "ai_generated"?: boolean,"content"?: string | null,"created_at"?: string,"current_version"?: number,"file_path"?: string | null,"file_size"?: number | null,"global_id"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["material_kind"],"owner_id"?: string,"reviewed"?: boolean,"source_material_id"?: string | null,"title"?: string,"updated_at"?: string,"url"?: string | null
                   }
                   Relationships: [
                     {
+      foreignKeyName: "materials_global_id_fkey"
+      columns: ["global_id"]
+isOneToOne: false
+      referencedRelation: "global_materials"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "materials_source_material_id_fkey"
       columns: ["source_material_id"]
 isOneToOne: false
@@ -441,17 +487,23 @@ isOneToOne: true
                   ]
                 },"questions": {
                   Row: {
-                    "answer": string | null,"context_id": string | null,"created_at": string,"created_by": string | null,"difficulty": number | null,"explanation": string | null,"flags": (string)[],"format": Database["public"]['Enums']["question_format"],"has_figure": boolean,"hidden": boolean,"id": string,"number": number | null,"options": NonNullable<Json>,"origin": Database["public"]['Enums']["question_origin"],"owner_id": string | null,"page": number | null,"prior_exam_id": string | null,"proposed_at": string | null,"region": Json | null,"search": unknown,"statement": string,"status": Database["public"]['Enums']["question_status"],"status_note": string | null,"subject_id": string | null,"subject_topic_id": string | null,"updated_at": string
+                    "ai_basis": string | null,"answer": string | null,"banca_id": string | null,"context_id": string | null,"created_at": string,"created_by": string | null,"difficulty": number | null,"explanation": string | null,"flags": (string)[],"format": Database["public"]['Enums']["question_format"],"has_figure": boolean,"hidden": boolean,"id": string,"number": number | null,"options": NonNullable<Json>,"origin": Database["public"]['Enums']["question_origin"],"owner_id": string | null,"page": number | null,"prior_exam_id": string | null,"proposed_at": string | null,"region": Json | null,"search": unknown,"statement": string,"status": Database["public"]['Enums']["question_status"],"status_note": string | null,"subject_id": string | null,"subject_topic_id": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "answer"?: string | null,"context_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"difficulty"?: number | null,"explanation"?: string | null,"flags"?: (string)[],"format": Database["public"]['Enums']["question_format"],"has_figure"?: boolean,"hidden"?: boolean,"id"?: string,"number"?: number | null,"options"?: NonNullable<Json>,"origin": Database["public"]['Enums']["question_origin"],"owner_id"?: string | null,"page"?: number | null,"prior_exam_id"?: string | null,"proposed_at"?: string | null,"region"?: Json | null,"search"?: never,"statement": string,"status"?: Database["public"]['Enums']["question_status"],"status_note"?: string | null,"subject_id"?: string | null,"subject_topic_id"?: string | null,"updated_at"?: string
+                    "ai_basis"?: string | null,"answer"?: string | null,"banca_id"?: string | null,"context_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"difficulty"?: number | null,"explanation"?: string | null,"flags"?: (string)[],"format": Database["public"]['Enums']["question_format"],"has_figure"?: boolean,"hidden"?: boolean,"id"?: string,"number"?: number | null,"options"?: NonNullable<Json>,"origin": Database["public"]['Enums']["question_origin"],"owner_id"?: string | null,"page"?: number | null,"prior_exam_id"?: string | null,"proposed_at"?: string | null,"region"?: Json | null,"search"?: never,"statement": string,"status"?: Database["public"]['Enums']["question_status"],"status_note"?: string | null,"subject_id"?: string | null,"subject_topic_id"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "answer"?: string | null,"context_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"difficulty"?: number | null,"explanation"?: string | null,"flags"?: (string)[],"format"?: Database["public"]['Enums']["question_format"],"has_figure"?: boolean,"hidden"?: boolean,"id"?: string,"number"?: number | null,"options"?: NonNullable<Json>,"origin"?: Database["public"]['Enums']["question_origin"],"owner_id"?: string | null,"page"?: number | null,"prior_exam_id"?: string | null,"proposed_at"?: string | null,"region"?: Json | null,"search"?: never,"statement"?: string,"status"?: Database["public"]['Enums']["question_status"],"status_note"?: string | null,"subject_id"?: string | null,"subject_topic_id"?: string | null,"updated_at"?: string
+                    "ai_basis"?: string | null,"answer"?: string | null,"banca_id"?: string | null,"context_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"difficulty"?: number | null,"explanation"?: string | null,"flags"?: (string)[],"format"?: Database["public"]['Enums']["question_format"],"has_figure"?: boolean,"hidden"?: boolean,"id"?: string,"number"?: number | null,"options"?: NonNullable<Json>,"origin"?: Database["public"]['Enums']["question_origin"],"owner_id"?: string | null,"page"?: number | null,"prior_exam_id"?: string | null,"proposed_at"?: string | null,"region"?: Json | null,"search"?: never,"statement"?: string,"status"?: Database["public"]['Enums']["question_status"],"status_note"?: string | null,"subject_id"?: string | null,"subject_topic_id"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "questions_banca_id_fkey"
+      columns: ["banca_id"]
+isOneToOne: false
+      referencedRelation: "bancas"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "questions_context_id_fkey"
       columns: ["context_id"]
 isOneToOne: false
@@ -474,6 +526,26 @@ isOneToOne: false
       columns: ["subject_topic_id"]
 isOneToOne: false
       referencedRelation: "subject_topics"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"saved_doubts": {
+                  Row: {
+                    "answer": string,"created_at": string,"id": string,"question": string,"question_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "answer": string,"created_at"?: string,"id"?: string,"question": string,"question_id": string,"user_id"?: string
+                  }
+                  Update: {
+                    "answer"?: string,"created_at"?: string,"id"?: string,"question"?: string,"question_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "saved_doubts_question_id_fkey"
+      columns: ["question_id"]
+isOneToOne: false
+      referencedRelation: "questions"
       referencedColumns: ["id"]
     }
                   ]

@@ -6,7 +6,10 @@ import { requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { GENERIC_ERROR } from "@/lib/auth/errors";
 import { fieldErrorsOf, keepValues, type FormState } from "@/lib/auth/schemas";
+import { aiAvailable, AiError, aiErrorMessage } from "@/lib/ai";
 import { isUuid } from "@/lib/exams/queries";
+import { MaterialAiError, proposeImprovements, proposeMaterialFromSource } from "@/lib/materials/ai";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getMaterial } from "@/lib/materials/queries";
 import { editMaterialSchema, newMaterialSchema } from "@/lib/materials/schemas";
 import { parseSectionList, formatSectionList } from "@/lib/materials/sections";
@@ -215,4 +218,42 @@ export async function saveLinks(materialId: string, _prev: FormState, formData: 
 
   revalidatePath(`/materiais/${materialId}`);
   redirect(`/materiais/${materialId}?aviso=ligacoes-salvas`);
+}
+
+// AI on a material (spec §4.4) ----------------------------------------------------------------------------
+
+export type AiFormState = { error?: string; done?: number };
+
+async function runMaterialAi(materialId: string, work: (userId: string) => Promise<unknown>): Promise<AiFormState> {
+  const user = await requireUser();
+  if (!isUuid(materialId)) return { error: "Material não encontrado." };
+  if (!aiAvailable()) return { error: "A IA não está configurada neste site." };
+  try {
+    await work(user.id);
+  } catch (error) {
+    if (error instanceof MaterialAiError) return { error: error.message };
+    if (error instanceof AiError) return { error: aiErrorMessage(error) };
+    console.error("material ai failed", error);
+    return { error: "A IA não respondeu. Tente de novo em instantes." };
+  }
+  revalidatePath(`/materiais/${materialId}`);
+  return { done: Date.now() };
+}
+
+export async function improveWithAi(materialId: string, _prev: AiFormState, formData: FormData): Promise<AiFormState> {
+  const wish = String(formData.get("wish") ?? "").slice(0, 1000);
+  return runMaterialAi(materialId, (userId) => proposeImprovements(userId, materialId, wish));
+}
+
+export async function materialFromSourceWithAi(materialId: string): Promise<AiFormState> {
+  return runMaterialAi(materialId, (userId) => proposeMaterialFromSource(userId, materialId));
+}
+
+// Only the admin reviews or changes a global material (decision 0009).
+export async function markGlobalReviewed(globalId: string, back: string): Promise<void> {
+  const user = await requireUser();
+  if (!user.isAdmin || !isUuid(globalId)) return;
+  await createAdminClient().from("global_materials").update({ reviewed: true }).eq("id", globalId);
+  await createAdminClient().from("materials").update({ reviewed: true }).eq("global_id", globalId);
+  revalidatePath(back.startsWith("/") ? back : "/materiais");
 }

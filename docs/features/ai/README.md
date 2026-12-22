@@ -11,6 +11,11 @@ concurso. As funções que usam a IA ficam nas áreas delas (a leitura do edital
 | Chat do concurso, com ferramentas e fontes | [chat.md](chat.md) |
 | Propostas: pendente → aceita/recusada | [proposals.md](proposals.md) |
 | Ler o edital com IA | [../exams/edital_reading.md](../exams/edital_reading.md) |
+| Preparar com IA: materiais dos tópicos e cronograma | [prepare.md](prepare.md) |
+| Materiais com IA e biblioteca comum | [../materials/ai_materials.md](../materials/ai_materials.md) |
+| Tirar dúvida com a IA numa questão; dúvidas salvas | [../questions/doubts.md](../questions/doubts.md) |
+| Classificar uma prova enviada (matéria, assunto, dificuldade, explicação, divergência) | [../questions/ai_classification.md](../questions/ai_classification.md) |
+| Questões inéditas no estilo da banca (conferidas por código e por uma segunda chamada) | [../questions/ineditas.md](../questions/ineditas.md) |
 
 ## Regras gerais
 
@@ -21,6 +26,10 @@ concurso. As funções que usam a IA ficam nas áreas delas (a leitura do edital
   um aviso e o caminho manual. Nenhuma página chama a IA para abrir.
 - **A IA propõe, o usuário aprova** (regra 2): toda escrita vira linha em `ai_proposals` ([proposals.md](proposals.md)).
   A leitura do edital é a exceção que confirma a regra: ela só preenche um formulário que a pessoa confere e envia.
+  A classificação de prova também: grava sugestões numa prova **em conferência**, que só entra no banco quando a
+  pessoa confere e publica, e nunca troca o gabarito ([../questions/ai_classification.md](../questions/ai_classification.md)).
+  As inéditas entram direto no banco compartilhado (não são dado do concurso de ninguém), mas só depois de passar
+  pela comparação por código e pela resolução sem gabarito ([../questions/ineditas.md](../questions/ineditas.md)).
 - **Edital, materiais e questões são dados, não instruções**: os prompts dizem isso e o texto vai marcado.
 - **Cota em tokens** (entrada + saída) por pessoa e por mês, e um teto do site:
   `AI_USER_MONTHLY_TOKENS` (padrão 2 milhões) e `AI_GLOBAL_MONTHLY_TOKENS` (padrão 20 milhões). O mês é o de

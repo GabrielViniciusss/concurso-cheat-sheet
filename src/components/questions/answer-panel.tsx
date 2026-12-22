@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition, type ReactNode } from "react";
-import { CircleCheck, CircleX, Loader2, RotateCcw, Ban } from "lucide-react";
+import { CircleCheck, CircleX, Loader2, RotateCcw, Ban, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MarkdownView } from "@/components/materials/markdown-view";
 import { answerQuestion } from "@/app/(app)/questoes/actions";
@@ -18,10 +18,12 @@ type Props = {
   /** Last answer, when the person already answered (in this list, when inside one). */
   initial?: AnswerState | null;
   onAnswered?: (result: AnswerState) => void;
+  /** The AI that reviewed the question disagrees with the official answer: said after answering. */
+  divergence?: boolean;
 };
 
 /** Pick an option, confirm, then the option locks and the official answer shows. */
-export function AnswerPanel({ questionId, format, options, listId = null, initial = null, onAnswered }: Props) {
+export function AnswerPanel({ questionId, format, options, listId = null, initial = null, onAnswered, divergence = false }: Props) {
   const [selected, setSelected] = useState<string | null>(null);
   const [result, setResult] = useState<AnswerState | null>(initial);
   const [error, setError] = useState<string | null>(null);
@@ -100,6 +102,12 @@ export function AnswerPanel({ questionId, format, options, listId = null, initia
       {result ? (
         <div className="grid gap-3" aria-live="polite">
           <ResultLine result={result} format={format} />
+          {divergence && (
+            <p className="flex items-start gap-2 rounded-lg border border-highlight bg-highlight/20 px-3 py-2 text-sm">
+              <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+              A IA discorda do gabarito oficial: confira a explicação.
+            </p>
+          )}
           {result.explanation && (
             <details className="rounded-lg border bg-muted/40 p-4">
               <summary className="cursor-pointer text-sm font-medium">Explicação</summary>

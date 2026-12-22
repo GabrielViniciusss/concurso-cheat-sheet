@@ -46,7 +46,7 @@ sem `=` quebra a CLI do Supabase.
 | `node scripts/supabase-auth.mjs [--apply]` | confere/aplica URLs e modelos de e-mail do Auth |
 | `node scripts/screenshots.mjs --dark` | prints 390/1280 px, claro e escuro, com conta temporária |
 | `node scripts/smoke.mjs [--width 390] [--shots .screenshots]` | teste de ponta a ponta no navegador (fluxos principais, erros de console) com conta temporária; precisa do servidor na 3100 (`npm run dev`, ou `npm run build && npx next start -p 3100`, mais rápido e estável). O envio de prova real só roda com os PDFs de `.fixtures/provas/` ([../features/questions/extraction.md](../features/questions/extraction.md)) |
-| `node scripts/smoke-ai.mjs [--width 390] [--shots .screenshots]` | fluxos com IA no navegador: lê o edital da PF (`.fixtures/editais/pf25-edital.pdf`, ver [../features/exams/edital_reading.md](../features/exams/edital_reading.md)), cria o concurso, pede um cronograma no chat e aceita. Primeira leitura leva minutos; depois vem do cache. Gasta cota |
+| `node scripts/smoke-ai.mjs [--width 390] [--shots .screenshots]` | fluxos com IA no navegador: lê o edital da PF (`.fixtures/editais/pf25-edital.pdf`, ver [../features/exams/edital_reading.md](../features/exams/edital_reading.md)), cria o concurso, pede um cronograma no chat e aceita, gera um material em "Preparar com IA" e aceita, monta um cronograma com a IA e aceita (o material comum que a conta criou é apagado no fim). Primeira leitura leva minutos; depois vem do cache. Gasta cota |
 
 ## Particularidades do WSL
 

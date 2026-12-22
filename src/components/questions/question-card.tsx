@@ -1,9 +1,12 @@
 import Link from "next/link";
 import { ChevronRight, Users } from "lucide-react";
 import { MarkdownView } from "@/components/materials/markdown-view";
+import { aiAvailable } from "@/lib/ai";
 import { AnswerPanel, type AnswerState } from "./answer-panel";
+import { AskAi } from "./ask-ai";
 import { MarkButtons } from "./mark-buttons";
 import { QuestionSource, QuestionTags, QuestionText } from "./question-body";
+import { QuestionDoubts } from "./saved-doubts";
 import { accuracy } from "@/lib/questions/model";
 import type { Question } from "@/lib/questions/queries";
 
@@ -47,12 +50,14 @@ type Props = {
 
 export function QuestionCard({ question, bookletUrl, listId, initial, heading, link = true, headingLevel = "h2" }: Props) {
   const Heading = headingLevel;
+  const title = heading ?? (question.number ? `Questão ${question.number}` : "Questão");
+  const ai = aiAvailable();
   return (
     <article className="grid gap-4 rounded-xl border bg-card p-4 sm:p-6" aria-labelledby={`q-${question.id}`}>
       <header className="grid gap-2">
         <div className="flex items-start justify-between gap-3">
           <Heading id={`q-${question.id}`} className="text-base font-semibold">
-            {heading ?? (question.number ? `Questão ${question.number}` : "Questão")}
+            {title}
           </Heading>
           {link && (
             <Link
@@ -74,11 +79,28 @@ export function QuestionCard({ question, bookletUrl, listId, initial, heading, l
         format={question.format}
         listId={listId}
         initial={initial === undefined ? initialAnswer(question) : initial}
+        divergence={question.flags.includes("ai_divergence")}
         options={question.options.map((o) => ({
           letter: o.letter,
           content: question.format === "true_false" ? o.text : <MarkdownView content={o.text} />,
         }))}
       />
+
+      {(ai || question.doubts.length > 0) && (
+        <div className="grid gap-3">
+          {ai && (
+            <div>
+              <AskAi
+                questionId={question.id}
+                label={question.number ? `Questão ${question.number}` : "Questão"}
+                format={question.format}
+                last={question.mine.lastChoice ? { choice: question.mine.lastChoice, correct: question.mine.lastCorrect } : null}
+              />
+            </div>
+          )}
+          <QuestionDoubts doubts={question.doubts} />
+        </div>
+      )}
 
       <footer className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
         <MarkButtons
