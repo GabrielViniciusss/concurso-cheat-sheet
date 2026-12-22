@@ -178,3 +178,21 @@ export function joinLines(parts: string[]) {
   }
   return out;
 }
+
+/**
+ * The text of a page in reading order, gluing pieces printed side by side: small caps come as separate items
+ * ("E" + "CONOMIA"), which a plain join would split into two words.
+ */
+export function pageText(page: PdfPage | undefined) {
+  if (!page) return "";
+  let text = "";
+  let prev: PdfItem | null = null;
+  for (const item of page.items) {
+    if (!item.str) continue;
+    const sameLine = prev && Math.abs(prev.y - item.y) < Math.max(2, item.size * 0.4);
+    const touching = sameLine && item.x - (prev!.x + prev!.w) < item.size * 0.2;
+    text += prev === null ? item.str : touching ? item.str : ` ${item.str}`;
+    prev = item;
+  }
+  return text.replace(/\s+/g, " ").trim();
+}

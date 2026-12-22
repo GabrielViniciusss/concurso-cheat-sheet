@@ -106,6 +106,8 @@ function repeatedTexts(pages: Line[][]) {
   return new Set([...counts].filter(([, n]) => n >= Math.ceil(pages.length * 0.6)).map(([text]) => text));
 }
 
+const STOP_WORDS = new Set(["da", "de", "do", "das", "dos", "em", "na", "no", "para", "com", "por", "nivel", "prova", "cargo"]);
+
 function words(text: string) {
   return new Set(
     text
@@ -113,7 +115,7 @@ function words(text: string) {
       .replace(/[\u0300-\u036f]/g, "")
       .toLowerCase()
       .split(/[^a-z0-9]+/)
-      .filter((w) => w.length > 1),
+      .filter((w) => w.length > 1 && !STOP_WORDS.has(w)),
   );
 }
 
@@ -127,14 +129,17 @@ export function matchSection(sections: AnswerKeySection[], booklet: { fileName: 
     const exact = sections.findIndex((s) => s.code === code);
     if (exact >= 0) return exact;
   }
-  const target = words(`${booklet.fileName.replace(/\.pdf$/i, "").replace(/[-_]/g, " ")} ${booklet.firstPage}`);
-  const tipo = /tipo\s*(\d)|\bt0?(\d)\b/i.exec(`${booklet.fileName} ${booklet.firstPage}`);
+  // The file name and the cover's header name the prova; the instructions below them would only add noise.
+  const target = words(`${booklet.fileName.replace(/\.pdf$/i, "").replace(/[-_]/g, " ")} ${booklet.firstPage.slice(0, 300)}`);
+  const tipo = /tipo\s*(\d)|\bt0?(\d)\b/i.exec(`${booklet.fileName} ${booklet.firstPage.slice(0, 300)}`);
   let best = -1;
   let bestScore = 0;
   sections.forEach((section, i) => {
     const title = words(section.title);
     let score = 0;
-    for (const w of title) if (target.has(w)) score += 1;
+    // Every word of the section title that the prova does not mention counts against it ("Tecnologia da
+    // Informação" must not win over "Economia" just for being longer).
+    for (const w of title) if (!/^tipo$|^\d$/.test(w)) score += target.has(w) ? 1 : -0.5;
     const sectionTipo = /tipo\s*(\d)/i.exec(section.title)?.[1];
     if (tipo && sectionTipo) score += sectionTipo === (tipo[1] ?? tipo[2]) ? 3 : -3;
     if (score > bestScore) {

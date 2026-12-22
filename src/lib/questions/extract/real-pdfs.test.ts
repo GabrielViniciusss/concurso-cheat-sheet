@@ -86,6 +86,16 @@ describe.runIf(has("tjmt_servidor_gabarito_definitivo.pdf"))("FGV answer key", (
     });
     expect(sections[at]).toBe(economia);
   });
+
+  it.runIf(has("cns105-analista-judiciario-economia-t01.pdf"))("matches the booklet by its real cover, small caps included", async () => {
+    const { parseAnswerKey, matchSection } = await import("./answer-key");
+    const { pageText } = await import("./lines");
+    const sections = parseAnswerKey(await load("tjmt_servidor_gabarito_definitivo.pdf"));
+    const cover = pageText((await load("cns105-analista-judiciario-economia-t01.pdf"))[0]);
+    expect(cover).toContain("ANALISTA JUDICIÁRIO ECONOMIA");
+    const at = matchSection(sections, { fileName: "prova.pdf", firstPage: cover });
+    expect(sections[at]?.title).toBe("Analista Judiciário - Economia - TIPO 1");
+  });
 });
 
 describe.runIf(has("gab_106_PF_CB2_01.pdf"))("Cebraspe answer key", () => {

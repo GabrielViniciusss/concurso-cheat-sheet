@@ -42,8 +42,11 @@ PDF, nunca reescrito (spec §4.5). A IA, na etapa 5, só classifica.
    seção são as até 3 linhas antes da grade (cargo, tipo, código do caderno); linhas que se repetem em todas as
    páginas ficam de fora. Seção com A, B ou D é múltipla escolha; só C/E, certo/errado.
 7. **Qual seção é do caderno**: pelo código do caderno do Cebraspe (`106_PF_CB2_01`) quando aparece no nome do
-   arquivo; senão, pelas palavras em comum entre o título da seção e o nome do arquivo + primeira página, com peso
-   para o "tipo" (1, 2…). A pessoa confirma na conferência.
+   arquivo; senão, pelas palavras do título da seção que aparecem no nome do arquivo e no **cabeçalho** da capa (os
+   300 primeiros caracteres; as instruções abaixo só atrapalham). Cada palavra do título que não aparece desconta
+   meio ponto, para um título longo ("Tecnologia da Informação") não ganhar de "Economia"; palavras vazias ("da",
+   "de", "nível"…) não contam; o "tipo" (1, 2…) vale ±3. O texto da capa vem de `pageText`, que cola pedaços
+   impressos lado a lado: a FGV usa versalete, que chega como "E" + "CONOMIA". A pessoa confirma na conferência.
 
 ## Testes
 
@@ -61,7 +64,7 @@ PDF, nunca reescrito (spec §4.5). A IA, na etapa 5, só classifica.
   ```
   Confere: 70 questões com 5 alternativas (FGV/TJ-MT), 60 com a matéria de cada seção (FGV/Receita), 60 itens com
   texto-base (Cebraspe/PF), sequência sem buracos, e os gabaritos (21 seções da FGV, código do caderno no
-  Cebraspe, anuladas).
+  Cebraspe, anuladas), inclusive a escolha da seção pela capa real da FGV, sem ajuda do nome do arquivo.
 - **Conferência contra o PDF (2026-12-22)**: as 20 primeiras questões da FGV (TJ-MT, Economia, tipo 1) e os 20
   primeiros itens do Cebraspe (PF 2025, CB2), enunciado, alternativas e texto-base, comparados com o texto extraído
   por outro leitor (`pypdf`, ignorando espaços): **nenhuma diferença**. Gabaritos das duas conferidos contra o
