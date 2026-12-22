@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BookOpenText, ListChecks } from "lucide-react";
+import { BookOpenText, ListChecks, PenLine, Timer } from "lucide-react";
 import type { Block } from "@/lib/schedule/queries";
 import type { ListProgress } from "@/lib/questions/queries";
 import { formatSectionList, parseSectionList } from "@/lib/materials/sections";
@@ -20,7 +20,25 @@ export function listLabel(progress: ListProgress | undefined, count: number) {
   return `${progress.correct}/${progress.total} certas · rever`;
 }
 
-export function BlockCard({ block, onDone, listProgress }: { block: Block; onDone?: (done: boolean) => Promise<{ ok: boolean }>; listProgress?: ListProgress }) {
+// A block about a simulado or a discursiva (the AI schedule writes those) links to where it is done.
+export function practiceLink(block: Pick<Block, "discipline" | "title">, sessionKind: string, base: string) {
+  const text = `${block.discipline} ${block.title}`.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  if (/discursiva|redacao/.test(text)) return { href: `${base}/discursiva`, label: "Treinar a discursiva", icon: PenLine };
+  if (sessionKind === "mock" || /simulado/.test(text)) return { href: `${base}/simulados/novo`, label: "Fazer um simulado", icon: Timer };
+  return null;
+}
+
+export function BlockCard({
+  block,
+  onDone,
+  listProgress,
+  practice,
+}: {
+  block: Block;
+  onDone?: (done: boolean) => Promise<{ ok: boolean }>;
+  listProgress?: ListProgress;
+  practice?: ReturnType<typeof practiceLink>;
+}) {
   return (
     <article
       aria-label={block.title}
@@ -61,6 +79,15 @@ export function BlockCard({ block, onDone, listProgress }: { block: Block; onDon
             {listLabel(listProgress, block.list.count)}
             <span className="font-normal text-muted-foreground"> · {block.list.name}</span>
           </span>
+        </Link>
+      )}
+      {practice && (
+        <Link
+          href={practice.href}
+          className="flex min-h-10 items-center gap-2 rounded-lg border bg-background px-3 py-2 text-sm font-medium hover:border-ring/60 hover:bg-muted"
+        >
+          <practice.icon className="size-4 shrink-0 text-primary" aria-hidden />
+          <span className="min-w-0 flex-1">{practice.label}</span>
         </Link>
       )}
       {onDone && (

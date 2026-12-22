@@ -32,9 +32,13 @@ pede para ajustar. Explicações usam trechos dos materiais do concurso e mostra
    - `buscar_nos_materiais` — trechos das seções dos materiais (Markdown e anotação) ligados ao concurso
      ([src/lib/materials/search.ts](../../../src/lib/materials/search.ts)); cada trecho usado vira uma fonte;
    - `ver_cronograma` — dias entre duas datas (até 62 dias);
-   - `propor_cronograma`, `propor_material`, `propor_acrescimo`, `propor_lista_questoes` — criam propostas
+   - `propor_cronograma`, `propor_material`, `propor_acrescimo`, `propor_lista_questoes`, `propor_simulado` — criam propostas
      ([proposals.md](proposals.md));
    - `buscar_questoes` — ids e começo do enunciado, por matéria, texto ou só as erradas pendentes.
+   - `corrigir_discursiva` — corrige com a IA a discursiva enviada mais recente sem correção (ou a indicada), com o
+     tempo que sobra da mensagem (no mínimo 60 s, guardando 40 s para a resposta), e devolve a nota estimada, o resumo
+     e o link (`correctEssayForChat`, [../essays/ai_correction.md](../essays/ai_correction.md)). A correção é o
+     resultado pedido, não uma mudança em dado da pessoa: não passa por proposta.
 5. Grava a resposta com `proposal_ids`, `sources` e os nomes das ferramentas usadas (`turns`). A página recarrega e
    mostra resposta (Markdown), fontes (links para `/materiais/<id>#s-N`) e cartões.
 6. Cartão de proposta: **Aceitar** aplica e mostra o resultado com link "Abrir"; **Recusar** não muda nada; **Pedir

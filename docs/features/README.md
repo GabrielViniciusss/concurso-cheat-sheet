@@ -20,5 +20,7 @@ página nova na área (e linha na tabela do README dela); área nova vira pasta 
 | [schedule/](schedule/README.md) | 3 | Cronograma por conteúdo (dias → blocos → leituras), tela "Hoje", reorganização do atraso |
 | [questions/](questions/README.md) | 4 | Provas em PDF extraídas por código, conferência, banco com filtros, listas, marcações, erros, ranking |
 | [ai/](ai/README.md) | 5 | Camada de IA (provedor, cota, tarefas em etapas), propostas, chat do concurso e "Preparar com IA"; a IA de cada área fica na pasta dela (edital, materiais e biblioteca comum, classificação, perfil da banca, inéditas, dúvidas) |
+| [mocks/](mocks/README.md) | 6 | Simulados: do banco pelas regras do edital, prova anterior, folha de respostas com PDF; modo prova com cronômetro, resultado por bloco |
+| [essays/](essays/README.md) | 6 | Discursiva: temas no formato do edital (à mão ou pela IA), escrita com cronômetro e linhas, espelho, correção com IA e histórico |
 
-Próximas (ainda não construídas, ver [../status.md](../status.md)): adaptador do Claude (quando houver chave), simulados, discursiva, radar, fórum, desempenho, avisos.
+Próximas (ainda não construídas, ver [../status.md](../status.md)): adaptador do Claude (quando houver chave), radar, fórum, desempenho, compartilhamento, avisos.

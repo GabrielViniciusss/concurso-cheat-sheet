@@ -12,7 +12,7 @@ de concurso; conferência no servidor em [src/lib/storage.ts](../../../src/lib/s
 ## Fluxo
 
 1. A pessoa escolhe o arquivo; o componente confere tipo e tamanho (≤ 50 MB) e envia com o cliente do navegador para
-   `<user id>/<uuid>.pdf` no bucket (`materials` ou `editais`).
+   `<user id>/<uuid>.pdf` no bucket (`materials`, `editais`, `provas` ou `simulados`).
 2. O caminho vai num campo oculto; a Server Action confere que começa pelo id de quem chama e que o arquivo existe.
 3. Material/concurso salvo aponta para o caminho. Excluir o material (ou trocar o edital) apaga o arquivo.
 

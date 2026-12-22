@@ -100,5 +100,16 @@ export function ProposalPreview({ proposal }: { proposal: ProposalView }) {
         </p>
       );
     }
+    case "mock_exam": {
+      const payload = PROPOSAL_KINDS.mock_exam.payload.parse(proposal.payload);
+      const time =
+        payload.durationMinutes === null ? "sem cronômetro" : payload.durationMinutes ? `${payload.durationMinutes} minutos` : "tempo do edital";
+      return (
+        <p className="text-sm text-muted-foreground">
+          {payload.questions === null ? "Prova completa pelas regras do edital" : `${payload.questions} questões, na proporção do edital`} · {time}.
+          Questões do banco, distribuídas pelas matérias como a banca cobra.
+        </p>
+      );
+    }
   }
 }

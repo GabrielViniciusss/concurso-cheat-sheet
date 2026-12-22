@@ -16,6 +16,7 @@ concurso. As funções que usam a IA ficam nas áreas delas (a leitura do edital
 | Tirar dúvida com a IA numa questão; dúvidas salvas | [../questions/doubts.md](../questions/doubts.md) |
 | Classificar uma prova enviada (matéria, assunto, dificuldade, explicação, divergência) | [../questions/ai_classification.md](../questions/ai_classification.md) |
 | Questões inéditas no estilo da banca (conferidas por código e por uma segunda chamada) | [../questions/ineditas.md](../questions/ineditas.md) |
+| Discursiva: gerar tema com espelho, corrigir tentativa (nota estimada por critério), versão reescrita; correção pelo chat | [../essays/ai_correction.md](../essays/ai_correction.md), [../essays/themes.md](../essays/themes.md) |
 
 ## Regras gerais
 

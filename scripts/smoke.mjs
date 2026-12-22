@@ -208,7 +208,8 @@ try {
     await page.getByLabel("Começa em", { exact: true }).fill(dayIn(0));
     await page.getByLabel("Termina em", { exact: true }).fill(dayIn(6));
     await page.getByLabel("Domingo", { exact: true }).check();
-    await expect(page.getByLabel("Preencher com os tópicos do edital")).toBeChecked();
+    // With the AI on, "Montar com a IA" comes first and is the default.
+    await page.getByLabel("Preencher com os tópicos do edital").check();
     await page.getByLabel("Dias de revisão no fim", { exact: true }).fill("1");
     await page.getByRole("button", { name: "Criar cronograma" }).click();
     await page.waitForURL(/\/cronograma\?aviso=cronograma-criado/);
@@ -382,6 +383,58 @@ try {
     await shot("ranking");
   });
 
+  // Stage 6 ---------------------------------------------------------------------------
+  await step("simulado em PDF: folha de respostas, finalizar e nota com desconto", async () => {
+    await page.goto(`${examUrl}/simulados`);
+    await shot("simulados-vazio");
+    await page.goto(`${examUrl}/simulados/novo?modo=pdf`, { waitUntil: "networkidle" });
+    await page.locator('input[type="file"]').setInputFiles(pdfPath);
+    await expect(page.getByText(/smoke-.*\.pdf/)).toBeVisible();
+    await page.getByLabel("Número de questões", { exact: true }).fill("3");
+    await page.getByLabel("Formato", { exact: true }).selectOption("true_false");
+    await page.getByLabel("Gabarito (opcional)", { exact: true }).fill("C E C");
+    await page.getByRole("button", { name: "Criar folha de respostas" }).click();
+    await page.waitForURL(/\/simulados\/[0-9a-f-]{36}/);
+    await page.getByRole("button", { name: "Começar agora" }).click();
+    const sheet = page.getByRole("region", { name: "Folha de respostas" }).or(page.getByLabel("Folha de respostas")).first();
+    const tab = page.getByRole("tab", { name: "Folha" });
+    if (width < 1024) await tab.click(); // phones: "Prova" and "Folha" tabs
+    await expect(sheet).toBeVisible();
+    // 1 right (C), 1 wrong (C for E), 1 blank: with "um errado anula um certo" the score is 0.
+    await sheet.getByLabel("Certo").nth(0).check({ force: true });
+    await sheet.getByLabel("Certo").nth(1).check({ force: true });
+    await expect(page.getByText("Salvando…")).toHaveCount(0);
+    await shot("simulado-folha");
+    await page.getByRole("button", { name: "Finalizar" }).first().click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Finalizar" }).click();
+    await expect(page.getByText(/de 3 pontos/)).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('dt:text-is("Certas") + dd').first()).toHaveText("1");
+    await expect(page.locator('dt:text-is("Erradas") + dd').first()).toHaveText("1");
+    await expect(page.locator("p", { hasText: /de 3 pontos/ }).first()).toHaveText(/^0\s*de 3 pontos/);
+    await shot("simulado-resultado");
+  });
+
+  await step("discursiva: tema à mão, escrever, salvar sozinho e enviar", async () => {
+    await page.goto(`${examUrl}/discursiva`);
+    await shot("discursiva-vazia");
+    await page.goto(`${examUrl}/discursiva/novo`, { waitUntil: "networkidle" });
+    await page.getByLabel("Título", { exact: true }).fill("Controle externo");
+    await page.locator("#editor-statement").fill("Disserte sobre o controle externo da administração pública.");
+    await page.getByLabel("Máximo de linhas", { exact: true }).fill("30");
+    await page.getByRole("button", { name: "Criar tema" }).click();
+    await page.waitForURL(/\/discursiva\/[0-9a-f-]{36}/);
+    await page.getByRole("button", { name: "Começar tentativa" }).click();
+    await page.waitForURL(/\/discursiva\/tentativa\/[0-9a-f-]{36}/, { waitUntil: "networkidle" });
+    await page.getByLabel("Seu texto").fill("O controle externo é exercido pelo Poder Legislativo com o auxílio do Tribunal de Contas.");
+    await expect(page.getByRole("group", { name: "Andamento" }).getByText("Salvo")).toBeVisible({ timeout: 20_000 });
+    await shot("discursiva-escrevendo");
+    await page.getByRole("button", { name: "Enviar" }).first().click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Enviar" }).click();
+    await expect(page.getByRole("heading", { name: "Tentativa enviada" })).toBeVisible();
+    await expect(page.getByText(/Tribunal de Contas/)).toBeVisible();
+    await shot("discursiva-enviada");
+  });
+
   await step("início mostra o concurso com contagem e o resumo do “Hoje”", async () => {
     await page.goto(`${base}/inicio`);
     await expect(page.getByRole("link", { name: "TRT Teste 2027" })).toBeVisible();
@@ -411,7 +464,7 @@ try {
 } finally {
   await browser.close();
   await admin.from("prior_exams").delete().eq("uploaded_by", userId).eq("status", "review");
-  for (const bucket of ["materials", "editais", "provas"]) {
+  for (const bucket of ["materials", "editais", "provas", "simulados"]) {
     const { data } = await admin.storage.from(bucket).list(userId, { limit: 1000 });
     if (data?.length) await admin.storage.from(bucket).remove(data.map((item) => `${userId}/${item.name}`));
   }

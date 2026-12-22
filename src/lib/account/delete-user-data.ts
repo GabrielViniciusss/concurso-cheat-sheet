@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 // Private buckets keep each user's files under a "<user id>/" folder. Add new
 // private buckets here so account deletion also removes their files.
-export const PRIVATE_BUCKETS: string[] = ["materials"];
+export const PRIVATE_BUCKETS: string[] = ["materials", "simulados"];
 
 // Editais live in the uploader's folder too, but a public concurso may point at
 // one: those stay, the rest go. Same for exam booklets and answer keys: a

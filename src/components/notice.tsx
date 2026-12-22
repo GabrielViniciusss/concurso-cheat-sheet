@@ -34,6 +34,10 @@ const NOTICES: Record<string, string> = {
   "questao-criada": "Questão criada.",
   "questao-salva": "Questão salva.",
   "questao-excluida": "Questão excluída.",
+  "tema-criado": "Tema salvo. Quando quiser, comece uma tentativa.",
+  "tema-salvo": "Tema salvo.",
+  "tema-excluido": "Tema excluído.",
+  "tentativa-excluida": "Tentativa apagada.",
 };
 
 // One-off messages passed through ?aviso=… after a redirect.

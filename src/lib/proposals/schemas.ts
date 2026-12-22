@@ -62,12 +62,21 @@ export const questionListPayload = z.object({
   description: z.string().max(500).default(""),
 });
 
+export const mockExamPayload = z.object({
+  title: z.string().trim().min(1).max(200),
+  /** null = the full exam by the edital's rules. */
+  questions: z.number().int().min(1).max(500).nullable().default(null),
+  /** undefined = the edital's time (proportional); null = no timer. */
+  durationMinutes: z.number().int().min(1).max(1440).nullable().optional(),
+});
+
 export const PROPOSAL_KINDS = {
   schedule_days: { label: "Cronograma", payload: scheduleDaysPayload },
   material_new: { label: "Material novo", payload: materialNewPayload },
   material_global: { label: "Material da biblioteca comum", payload: materialGlobalPayload },
   material_append: { label: "Acréscimo a um material", payload: materialAppendPayload },
   question_list: { label: "Lista de questões", payload: questionListPayload },
+  mock_exam: { label: "Simulado", payload: mockExamPayload },
 } as const;
 
 export type ProposalKind = keyof typeof PROPOSAL_KINDS;
@@ -76,6 +85,7 @@ export type MaterialNewPayload = z.infer<typeof materialNewPayload>;
 export type MaterialAppendPayload = z.infer<typeof materialAppendPayload>;
 export type MaterialGlobalPayload = z.infer<typeof materialGlobalPayload>;
 export type QuestionListPayload = z.infer<typeof questionListPayload>;
+export type MockExamPayload = z.infer<typeof mockExamPayload>;
 
 export function isProposalKind(kind: string): kind is ProposalKind {
   return kind in PROPOSAL_KINDS;

@@ -15,3 +15,4 @@ Uma decisão por arquivo, numerada, com: **contexto**, **decisão**, **por quê*
 | [0008](0008-gemini-provisorio.md) | Gemini como IA provisória para testes; o objetivo continua sendo o Claude | 2026-12-22 |
 | [0009](0009-materiais-globais-da-ia.md) | Material gerado pela IA sobre assunto comum fica global; acréscimos viram solicitação | 2026-12-21 |
 | [0010](0010-ia-cota-e-tarefas-em-etapas.md) | Cota de IA em tokens; tarefas longas em etapas puxadas pela página; edital em cache pelo SHA-256 | 2026-12-21 |
+| [0011](0011-radar-pci-depende-de-autorizacao.md) | Radar e busca de provas pela PCI esperam autorização por escrito; fonte da PCI desligada até lá | 2026-12-22 |

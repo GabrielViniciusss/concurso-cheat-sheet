@@ -25,6 +25,7 @@ recusar. Recusar não muda nada. Aceitar aplica a mudança com as permissões da
 | `material_global` | liga um material da biblioteca comum à biblioteca da pessoa, ao concurso e aos tópicos (linha de ligação, sem copiar o texto; [../materials/ai_materials.md](../materials/ai_materials.md)) |
 | `material_append` | acrescenta texto depois de uma seção de primeiro nível (ou no fim) e salva uma versão nova com autor `ai`. **"Apenas adicione" conferido em código**: `onlyAdds(antes, depois)` exige que todas as linhas antigas continuem, na mesma ordem ([append-only.ts](../../../src/lib/materials/append-only.ts)). Num material da biblioteca comum, aceitar vira pedido de acréscimo para o admin |
 | `question_list` | lista de questões no concurso, só com as questões que a pessoa ainda consegue ver |
+| `mock_exam` | simulado do banco pelas regras do edital (`createBankMock`, [../mocks/bank_mock.md](../mocks/bank_mock.md)): prova completa ou N questões, tempo do edital, outro tempo ou sem cronômetro. O cronômetro só começa quando a pessoa clica em Começar |
 
 ## Regras e detalhes
 

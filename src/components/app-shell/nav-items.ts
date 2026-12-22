@@ -1,4 +1,4 @@
-import { BookOpen, CalendarDays, CalendarRange, Ellipsis, FileText, Info, House, Library, ListChecks, MessageCircle, Sparkles, UserRound, type LucideIcon } from "lucide-react";
+import { BookOpen, CalendarDays, CalendarRange, Ellipsis, FileText, Info, House, Library, ListChecks, MessageCircle, PenLine, Sparkles, Timer, UserRound, type LucideIcon } from "lucide-react";
 
 export type NavItem = { href: string; label: string; icon: LucideIcon; exact?: boolean };
 
@@ -20,6 +20,8 @@ export function examNav(userExamId: string): NavItem[] {
     { href: `${base}/chat`, label: "Chat", icon: MessageCircle },
     { href: `${base}/preparar`, label: "Preparar com IA", icon: Sparkles },
     { href: `${base}/cronograma`, label: "Cronograma", icon: CalendarRange },
+    { href: `${base}/simulados`, label: "Simulados", icon: Timer },
+    { href: `${base}/discursiva`, label: "Discursiva", icon: PenLine },
     { href: `${base}/edital`, label: "Edital", icon: FileText },
     { href: `${base}/sobre`, label: "Sobre o concurso", icon: Info },
   ];
@@ -38,7 +40,7 @@ export function examMore(userExamId: string): NavItem {
 // Pages reached from "Mais" keep it highlighted in the bottom bar.
 export function isInMore(pathname: string, userExamId: string): boolean {
   const base = `/concursos/${userExamId}`;
-  return ["/mais", "/preparar", "/cronograma", "/edital", "/sobre", "/editar"].some((path) => pathname === base + path || pathname.startsWith(`${base}${path}/`));
+  return ["/mais", "/preparar", "/cronograma", "/simulados", "/discursiva", "/edital", "/sobre", "/editar"].some((path) => pathname === base + path || pathname.startsWith(`${base}${path}/`));
 }
 
 

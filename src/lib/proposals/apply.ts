@@ -3,6 +3,7 @@ import { getMyExam } from "@/lib/exams/queries";
 import { insertAfterSection, onlyAdds } from "@/lib/materials/append-only";
 import { linkGlobalMaterial, requestGlobalAddition } from "@/lib/materials/global";
 import { formatSectionList } from "@/lib/materials/sections";
+import { createBankMock } from "@/lib/mocks/create";
 import { createClient } from "@/lib/supabase/server";
 import type { Json } from "@/lib/supabase/database.types";
 import {
@@ -13,6 +14,7 @@ import {
   type MaterialNewPayload,
   type ProposalKind,
   type ProposalView,
+  type MockExamPayload,
   type QuestionListPayload,
   type ScheduleDaysPayload,
 } from "./schemas";
@@ -194,12 +196,30 @@ async function applyQuestionList(ctx: Context, payload: QuestionListPayload): Pr
   return { href: `/questoes/listas/${list.data.id}`, message: `Lista criada com ${ids.length} ${ids.length === 1 ? "questão" : "questões"}.` };
 }
 
+async function applyMockExam(ctx: Context, payload: MockExamPayload): Promise<Result> {
+  if (!ctx.userExamId) throw new ProposalError("Esta proposta não é de um concurso.");
+  const created = await createBankMock(ctx.userId, ctx.userExamId, {
+    title: payload.title,
+    size: payload.questions === null ? { kind: "full" } : { kind: "reduced", questions: payload.questions },
+    durationMinutes: payload.durationMinutes,
+  });
+  if ("error" in created) throw new ProposalError(created.error);
+  const missing = created.shortages.reduce((sum, s) => sum + s.missing, 0);
+  return {
+    href: `/concursos/${ctx.userExamId}/simulados/${created.id}`,
+    message: missing
+      ? `Simulado criado; faltaram ${missing} ${missing === 1 ? "questão" : "questões"} no banco.`
+      : "Simulado criado. O cronômetro só começa quando você abrir e clicar em Começar.",
+  };
+}
+
 const APPLY: { [K in ProposalKind]: (ctx: Context, payload: never) => Promise<Result> } = {
   schedule_days: applyScheduleDays,
   material_new: applyMaterialNew,
   material_append: applyMaterialAppend,
   material_global: applyMaterialGlobal,
   question_list: applyQuestionList,
+  mock_exam: applyMockExam,
 };
 
 export async function createProposal(

@@ -11,7 +11,9 @@ description: Checklist para fechar uma etapa (ou um pedaço de trabalho) deste p
 npm run typecheck && npm run lint && npm test && npm run test:integration && npm run build
 ```
 
-Com o `npm run dev` no ar: `node scripts/smoke.mjs` (acrescente nele o fluxo novo da etapa; falha também com erro no
+Com o build de produção no ar (`npm run build`, depois `npx next start -p 3100` em segundo plano; o `next dev` com o
+Chromium já derrubou o WSL desta máquina por falta de memória), rode em segundo plano com log em `.screenshots/`:
+`node scripts/smoke.mjs` (acrescente nele o fluxo novo da etapa; falha também com erro no
 console do navegador). Depois a skill `conferir-telas` com as rotas que mudaram. Não diga que algo funciona se não foi testado de verdade
 (ex.: integração com IA ou PCI sem chave/rede): diga o que ficou sem teste.
 

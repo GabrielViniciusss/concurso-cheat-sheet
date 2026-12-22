@@ -90,6 +90,7 @@ contagens, correções).
 - `question_answers`: `question_id`, `list_id`, `choice`. O trigger `grade_answer` corrige (`correct`, nulo em
   anulada) e marca `first_attempt` (a primeira resposta dessa pessoa a essa questão, para sempre). Ninguém manda
   `correct`: a coluna não tem `grant`. "Zerar a lista" preenche `cleared_at`, sem apagar o histórico.
+  Respostas de simulado entram aqui ao finalizar (`finish_mock_exam`); ver [../mocks/README.md](../mocks/README.md).
 - `question_marks`: difícil, revisar, favorita e anotação.
 - `question_lists` e `question_list_items` (só entram questões que a pessoa vê); `saved_filters`.
 - `question_reports`: denúncia de questão ruim; sai dos números de quem denunciou e vai para o admin.

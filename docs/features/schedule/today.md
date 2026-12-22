@@ -17,7 +17,9 @@ vem do layout do concurso.
 2. **Progresso:** blocos concluídos e dias completos.
 3. Aviso discreto de **atraso** ("2 blocos ficaram para trás") com "Reorganizar" ([reorganize.md](reorganize.md)).
 4. **Dia:** data, botões Anterior / Hoje / Próxima (`?dia=`), título e tipo, blocos. Cada bloco: etiqueta da
-   matéria, título, foco, botões das leituras ("SQL essencial · seções 1, 2", abre o material com o aviso do dia) e a
+   matéria, título, foco, botões das leituras ("SQL essencial · seções 1, 2", abre o material com o aviso do dia), o
+   **atalho de prática** quando o bloco pede (`practiceLink` em `block-card.tsx`: bloco de discursiva ou redação →
+   "Treinar a discursiva"; dia de simulado ou bloco com "simulado" no título → "Fazer um simulado") e a
    caixa **Concluir** (muda na hora e volta se o servidor recusar). Folga mostra "Dia de descanso"; dia vazio leva ao
    editor. "Editar este dia" abre o editor.
 5. **Semana** (segunda a domingo) com hoje marcado e dias completos com ✓.

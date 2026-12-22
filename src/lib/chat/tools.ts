@@ -2,6 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { jsonSchemaOf, type ToolCall, type ToolSpec } from "@/lib/ai";
 import { addDays } from "@/lib/dates";
+import { correctEssayForChat } from "@/lib/essays/ai";
 import { withTexts } from "@/lib/materials/global";
 import { searchSections } from "@/lib/materials/search";
 import { createProposal, ProposalError } from "@/lib/proposals/apply";
@@ -76,6 +77,17 @@ const listArgs = z.object({
   questoes: z.array(z.string()).min(1).max(200).describe("ids vindos de buscar_questoes"),
 });
 
+const mockArgs = z.object({
+  titulo: z.string().min(1).max(200),
+  resumo: z.string().max(500).describe("Por que este simulado, em uma frase"),
+  questoes: z.number().int().describe("Quantas questões; 0 = prova completa pelas regras do edital"),
+  minutos: z.number().int().describe("Tempo em minutos; 0 = tempo do edital proporcional; -1 = sem cronômetro"),
+});
+
+const essayArgs = z.object({
+  tentativa_id: z.string().describe("Id de uma tentativa; vazio para a enviada mais recente ainda sem correção"),
+});
+
 const TOOLS = {
   buscar_nos_materiais: {
     description: "Procura trechos nos materiais deste concurso. Use antes de explicar um assunto, e cite o material e a seção que usar.",
@@ -97,6 +109,16 @@ const TOOLS = {
   },
   buscar_questoes: { description: "Procura questões no banco para montar uma lista.", args: questionsArgs },
   propor_lista_questoes: { description: "Propõe criar uma lista de questões com ids vindos de buscar_questoes.", args: listArgs },
+  propor_simulado: {
+    description:
+      "Propõe um simulado com questões do banco, montado pelas regras do edital deste concurso (blocos, pesos, desconto por erro) e distribuído pelas matérias como a banca cobra. Aceito, ele aparece em Simulados para começar quando a pessoa quiser.",
+    args: mockArgs,
+  },
+  corrigir_discursiva: {
+    description:
+      "Corrige com a IA uma discursiva que a pessoa já enviou neste concurso (nota por critério, trechos a melhorar). Devolve a nota estimada, um resumo e o link da correção. Diga que a nota é uma estimativa.",
+    args: essayArgs,
+  },
 } as const;
 
 export type ChatToolName = keyof typeof TOOLS;
@@ -107,7 +129,14 @@ export const CHAT_TOOLS: ToolSpec[] = Object.entries(TOOLS).map(([name, tool]) =
   parameters: jsonSchemaOf(tool.args),
 }));
 
-export type ToolState = { userId: string; userExamId: string; proposalIds: string[]; sources: ChatSource[] };
+export type ToolState = {
+  userId: string;
+  userExamId: string;
+  proposalIds: string[];
+  sources: ChatSource[];
+  /** When the whole answer must be done (epoch ms): long tools take only what is left. */
+  deadline?: number;
+};
 
 async function linkedMaterials(userExamId: string) {
   const supabase = await createClient();
@@ -245,6 +274,25 @@ export async function runChatTool(state: ToolState, call: ToolCall): Promise<unk
     case "propor_lista_questoes": {
       const args = parse(listArgs, call.args);
       return propose(state, "question_list", args.nome, args.resumo, { name: args.nome, description: args.resumo, questionIds: args.questoes });
+    }
+    case "propor_simulado": {
+      const args = parse(mockArgs, call.args);
+      return propose(state, "mock_exam", args.titulo, args.resumo, {
+        title: args.titulo,
+        questions: args.questoes > 0 ? Math.min(args.questoes, 500) : null,
+        durationMinutes: args.minutos < 0 ? null : args.minutos > 0 ? Math.min(args.minutos, 1440) : undefined,
+      });
+    }
+    case "corrigir_discursiva": {
+      const args = parse(essayArgs, call.args);
+      // Leave time for the final answer after the correction.
+      const budgetMs = (state.deadline ?? Date.now() + 120_000) - Date.now() - 40_000;
+      if (budgetMs < 60_000) return { erro: "Sem tempo para corrigir nesta mensagem. Peça de novo ou abra a tentativa e use “Corrigir com IA”." };
+      const id = args.tentativa_id.trim();
+      const result = await correctEssayForChat({ id: state.userId }, state.userExamId, id || undefined, { budgetMs: Math.min(budgetMs, 250_000) });
+      return result.ok
+        ? { tema: result.promptTitle, nota: `${result.total} de ${result.max} (estimativa)`, resumo: result.summary, link: result.url, ja_corrigida: result.alreadyCorrected }
+        : { erro: result.message };
     }
     default:
       return { erro: `Ferramenta desconhecida: ${call.name}` };

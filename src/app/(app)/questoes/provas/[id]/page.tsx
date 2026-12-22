@@ -6,6 +6,7 @@ import { CircleCheck, ExternalLink, EyeOff, ListChecks, Trash2, Upload } from "l
 import { ConfirmAction } from "@/components/confirm-action";
 import { SubmitButton } from "@/components/forms";
 import { MarkdownView } from "@/components/materials/markdown-view";
+import { PriorMockSection } from "@/components/mocks/prior-mock-section";
 import { AiClassifyPanel } from "@/components/questions/ai-classify-panel";
 import { ClassifyForm, CLASSIFY_FORM } from "@/components/questions/classify-form";
 import { EditQuestionForm } from "@/components/questions/edit-question-form";
@@ -96,13 +97,20 @@ function Overview({ exam, isAdmin }: { exam: PriorExam; isAdmin: boolean }) {
   return (
     <div className="grid gap-6">
       {exam.status === "published" ? (
-        <div className="flex flex-wrap gap-3">
-          <Button asChild>
-            <Link href={`/questoes?prova=${exam.id}`}>
-              <ListChecks aria-hidden /> Resolver as questões desta prova
-            </Link>
-          </Button>
-        </div>
+        <>
+          <div className="flex flex-wrap gap-3">
+            <Button asChild>
+              <Link href={`/questoes?prova=${exam.id}`}>
+                <ListChecks aria-hidden /> Resolver as questões desta prova
+              </Link>
+            </Button>
+          </div>
+          {!exam.hidden && (
+            <Suspense fallback={null}>
+              <PriorMockSection exam={exam} />
+            </Suspense>
+          )}
+        </>
       ) : (
         <p className="rounded-xl border bg-card p-4 text-muted-foreground">
           Esta prova está sendo conferida por quem a enviou. As questões entram no banco quando a conferência terminar.

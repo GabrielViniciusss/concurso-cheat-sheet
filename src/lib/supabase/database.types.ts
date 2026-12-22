@@ -147,6 +147,46 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"essay_attempts": {
+                  Row: {
+                    "corrected_at": string | null,"correction": Json | null,"created_at": string,"id": string,"limit_minutes": number | null,"prompt_id": string,"rewrite": string | null,"started_at": string,"submitted_at": string | null,"text": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "corrected_at"?: string | null,"correction"?: Json | null,"created_at"?: string,"id"?: string,"limit_minutes"?: number | null,"prompt_id": string,"rewrite"?: string | null,"started_at"?: string,"submitted_at"?: string | null,"text"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "corrected_at"?: string | null,"correction"?: Json | null,"created_at"?: string,"id"?: string,"limit_minutes"?: number | null,"prompt_id"?: string,"rewrite"?: string | null,"started_at"?: string,"submitted_at"?: string | null,"text"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "essay_attempts_prompt_id_user_id_fkey"
+      columns: ["prompt_id","user_id"]
+isOneToOne: false
+      referencedRelation: "essay_prompts"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
+                },"essay_prompts": {
+                  Row: {
+                    "created_at": string,"id": string,"max_lines": number | null,"max_score": number | null,"min_lines": number | null,"origin": string,"rubric": Json | null,"statement": string,"title": string,"updated_at": string,"user_exam_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"max_lines"?: number | null,"max_score"?: number | null,"min_lines"?: number | null,"origin"?: string,"rubric"?: Json | null,"statement": string,"title": string,"updated_at"?: string,"user_exam_id": string,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"max_lines"?: number | null,"max_score"?: number | null,"min_lines"?: number | null,"origin"?: string,"rubric"?: Json | null,"statement"?: string,"title"?: string,"updated_at"?: string,"user_exam_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "essay_prompts_user_exam_id_user_id_fkey"
+      columns: ["user_exam_id","user_id"]
+isOneToOne: false
+      referencedRelation: "user_exams"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
                 },"exam_roles": {
                   Row: {
                     "created_at": string,"exam_id": string,"id": string,"name": string,"position": number,"rules": NonNullable<Json>,"salary": string | null,"updated_at": string,"vacancies": string | null
@@ -297,6 +337,58 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "materials"
       referencedColumns: ["id"]
+    }
+                  ]
+                },"mock_exam_items": {
+                  Row: {
+                    "annulled": boolean,"answer": string | null,"answered_at": string | null,"block": number,"choice": string | null,"correct": boolean | null,"id": string,"marked": boolean,"mock_exam_id": string,"position": number,"question_id": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "annulled"?: boolean,"answer"?: string | null,"answered_at"?: string | null,"block"?: number,"choice"?: string | null,"correct"?: boolean | null,"id"?: string,"marked"?: boolean,"mock_exam_id": string,"position": number,"question_id"?: string | null,"user_id"?: string
+                  }
+                  Update: {
+                    "annulled"?: boolean,"answer"?: string | null,"answered_at"?: string | null,"block"?: number,"choice"?: string | null,"correct"?: boolean | null,"id"?: string,"marked"?: boolean,"mock_exam_id"?: string,"position"?: number,"question_id"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "mock_exam_items_mock_exam_id_user_id_fkey"
+      columns: ["mock_exam_id","user_id"]
+isOneToOne: false
+      referencedRelation: "mock_exams"
+      referencedColumns: ["id","user_id"]
+    },{
+      foreignKeyName: "mock_exam_items_question_id_fkey"
+      columns: ["question_id"]
+isOneToOne: false
+      referencedRelation: "questions"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"mock_exams": {
+                  Row: {
+                    "created_at": string,"deadline_at": string | null,"duration_minutes": number | null,"finished_at": string | null,"id": string,"kind": string,"prior_exam_id": string | null,"rules": NonNullable<Json>,"sheet_format": Database["public"]['Enums']["question_format"] | null,"sheet_key": (string)[] | null,"sheet_path": string | null,"started_at": string | null,"title": string,"updated_at": string,"user_exam_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"deadline_at"?: string | null,"duration_minutes"?: number | null,"finished_at"?: string | null,"id"?: string,"kind": string,"prior_exam_id"?: string | null,"rules"?: NonNullable<Json>,"sheet_format"?: Database["public"]['Enums']["question_format"] | null,"sheet_key"?: (string)[] | null,"sheet_path"?: string | null,"started_at"?: string | null,"title": string,"updated_at"?: string,"user_exam_id": string,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"deadline_at"?: string | null,"duration_minutes"?: number | null,"finished_at"?: string | null,"id"?: string,"kind"?: string,"prior_exam_id"?: string | null,"rules"?: NonNullable<Json>,"sheet_format"?: Database["public"]['Enums']["question_format"] | null,"sheet_key"?: (string)[] | null,"sheet_path"?: string | null,"started_at"?: string | null,"title"?: string,"updated_at"?: string,"user_exam_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "mock_exams_prior_exam_id_fkey"
+      columns: ["prior_exam_id"]
+isOneToOne: false
+      referencedRelation: "prior_exams"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "mock_exams_user_exam_id_user_id_fkey"
+      columns: ["user_exam_id","user_id"]
+isOneToOne: false
+      referencedRelation: "user_exams"
+      referencedColumns: ["id","user_id"]
     }
                   ]
                 },"prior_exams": {
@@ -816,11 +908,20 @@ isOneToOne: false
               "last_answered_at": string,"pending": boolean,"question_id": string,"wrong_count": number
             }[]
                            },
+"finish_mock_exam":
+{ Args: { "target": string }; Returns: undefined
+                           },
 "fold_text":
 { Args: { "value": string }; Returns: string
                            },
+"grade_mock_exam_items":
+{ Args: { "target": string }; Returns: undefined
+                           },
 "is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"mock_exam_open":
+{ Args: { "target": string }; Returns: boolean
                            },
 "orphan_uploads":
 { Args: { "max_rows"?: number,"min_age"?: string }; Returns: {
@@ -860,6 +961,9 @@ isOneToOne: false
 { Args: { "f": Json,"page_offset"?: number,"page_size"?: number }; Returns: {
               "id": string,"total": number
             }[]
+                           },
+"start_mock_exam":
+{ Args: { "target": string }; Returns: string
                            },
 "tables_without_rls":
 { Args: Record<PropertyKey, never>; Returns: {

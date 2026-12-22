@@ -10,7 +10,7 @@ agente começa por aqui.
 | 3. Cronograma manual e tela "Hoje" | **feita** e publicada |
 | 4. Banco de questões, envio de prova em PDF, listas, marcações, caderno de erros | **feita** e publicada |
 | 5. IA: edital, chat, propostas, cronograma conversado, materiais, classificação, perfil da banca, inéditas, dúvidas | **feita** (Gemini provisório), falta só o adaptador do Claude, que depende da chave |
-| 6. Simulados e discursiva | não começada |
+| 6. Simulados e discursiva | **feita** e publicada |
 | 7. Radar (PCI) e busca automática de provas | não começada |
 | 8. Fórum, desempenho, compartilhamento, avisos | não começada |
 
@@ -37,6 +37,9 @@ Pedidos feitos durante o trabalho que complementam a [spec](spec/prompt.md). Val
 - **Uso principal do site** (2026-12-21): a IA lê o edital, separa os conteúdos, gera os materiais em Markdown e
   monta o cronograma interativo (a tela "Hoje" desenha; a IA só gera os dados). Depois de criar o concurso pelo
   edital, oferecer um fluxo guiado: "gerar materiais dos tópicos sem material" e "montar meu cronograma com IA".
+- **Radar e busca de provas sem a PCI até haver autorização** (2026-12-22): os termos de uso da PCI proíbem integrar
+  o MCP a sites de terceiros sem autorização por escrito. O dono decidiu pedir a autorização; até lá o adaptador da PCI
+  fica escrito e desligado, e o Radar usa outras fontes ([decisions/0011](decisions/0011-radar-pci-depende-de-autorizacao.md)).
 - **Materiais globais** (2026-12-21): material gerado pela IA sobre um assunto comum fica global e é reaproveitado;
   acréscimos a um global, pedidos por usuários ou pela IA (mudança de regra, por exemplo), viram solicitação para o
   administrador ([decisions/0009](decisions/0009-materiais-globais-da-ia.md)).
@@ -55,7 +58,19 @@ Pedidos feitos durante o trabalho que complementam a [spec](spec/prompt.md). Val
 
 1. **Adaptador da Anthropic** quando houver chave (carregar a skill `claude-api` antes; modelos da decisão 0004).
    Hoje `AI_PROVIDER=anthropic` conta como "IA não configurada".
-2. **Etapa 6:** simulados e discursiva.
+2. **Etapa 7:** Radar e busca automática de provas, com a PCI desligada ([decisions/0011](decisions/0011-radar-pci-depende-de-autorizacao.md)).
+3. **Etapa 8:** fórum, desempenho, compartilhamento, avisos.
+
+Etapa 6 entregue:
+- **simulados** ([features/mocks/](features/mocks/README.md)): do banco pelas regras do edital (matérias por bloco,
+  incidência da banca, completo ou reduzido), prova anterior (questões na tela ou folha ao lado do caderno) e PDF
+  próprio com folha e gabarito digitado; modo prova com prazo no banco (o gabarito nunca chega à página), nota por
+  bloco com desconto e mínimos, lista com os erros; respostas entram no banco de questões ao finalizar;
+- **discursiva** ([features/essays/](features/essays/README.md)): temas à mão ou pela IA com espelho, escrita com
+  cronômetro, salvamento automático e linhas estimadas, conferência pelo espelho sem IA, correção com IA por critério
+  (nota estimada), versão reescrita e histórico;
+- chat ganhou `propor_simulado` (proposta `mock_exam`) e `corrigir_discursiva`; o "Hoje" mostra atalhos "Fazer um
+  simulado" e "Treinar a discursiva" nos blocos que pedem.
 
 Etapa 5 entregue ([features/ai/](features/ai/README.md)), com o Gemini provisório:
 - camada de IA (`src/lib/ai/`, cota em tokens, tarefas em etapas), leitura do edital com cache, propostas e chat do
@@ -88,7 +103,11 @@ Pendências técnicas conhecidas (não bloqueiam):
 - Perfil da banca recalculado a cada abertura (até 6000 questões por banca); pôr cache se ficar lento.
 - Inéditas entram direto no banco compartilhado (só com as duas conferências da spec), sem revisão do admin; a revisão
   das questões entra com a da etapa 8.
-- Publicar dúvida no fórum (etapa 8) e abrir a conversa só depois de finalizar no modo prova (etapa 6).
+- Publicar dúvida no fórum (etapa 8).
+- Simulado: a pessoa pode abrir uma questão do simulado em outra aba, pelo banco, e ver o gabarito lá (limitação
+  aceita, documentada em [features/mocks/](features/mocks/README.md)).
+- Smoke do navegador: rodar contra `next start`, não `next dev`. Nesta máquina (7,5 GB, com outros serviços) o
+  `next dev` com o Chromium derrubou o WSL duas vezes.
 - Retificação do edital (spec §4.3: nova versão, mostrar o que mudou e avisar quem está no concurso) ainda não existe;
   o aviso depende das notificações da etapa 8.
 - Conferência com 70 questões renderiza 70 formulários de correção: ~2 s em produção; classificar recarrega tudo.
