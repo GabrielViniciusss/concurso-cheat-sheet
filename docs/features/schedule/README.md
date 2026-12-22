@@ -7,8 +7,9 @@ O plano de estudo de cada "meu concurso" (spec §5) e a tela "Hoje", que é a pr
 ([decisão 0007](../../decisions/0007-cronograma-por-conteudo-e-sem-ia.md)). Tudo aqui é privado e funciona sem IA.
 
 Modelo: **cronograma → sessões (uma por dia) → blocos (temas do dia, até 3) → leituras** (material + seções exatas
-+ observação). Blocos também apontam para os tópicos do edital que cobrem. Listas de questões por bloco entram na
-etapa 4.
++ observação). Blocos também apontam para os tópicos do edital que cobrem e podem levar uma lista de questões
+(`schedule_blocks.list_id`): o bloco mostra "Resolver 10 questões", depois "4/10 respondidas · continuar" e
+"7/10 certas · rever".
 
 | Fluxo | Página |
 |---|---|
@@ -84,6 +85,7 @@ depende dele.
 
 ## Limitações
 
-- Sem listas de questões nos blocos ainda (etapa 4: "Resolver 10 questões", depois "7/10 certas · rever").
+- Listas de questões no bloco são criadas a partir da lista (`/questoes/listas/[id]`, "Pôr no cronograma"), não
+  pelo editor do dia; ver [../questions/lists_and_errors.md](../questions/lists_and_errors.md).
 - A IA (etapa 5) ainda não conversa nem propõe plano; `status = 'draft'` já existe para isso.
 - Mudar dias de estudo nas preferências não refaz os dias existentes; vale para os dias novos criados ao empurrar.

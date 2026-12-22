@@ -1,0 +1,49 @@
+# Resolver e marcar questões
+
+## O que faz
+
+Responder, ver certo ou errado com o gabarito e a explicação, marcar (difícil, revisar, favorita), anotar,
+reportar, e cadastrar questões próprias (spec §4.5 "Resolver" e "Marcar a questão").
+
+## Onde
+
+| Rota | O que mostra |
+|---|---|
+| `/questoes/[id]` | a questão, com anotação, "Adicionar a uma lista", "Reportar problema", link da prova oficial |
+| `/questoes/nova` | cadastrar questão própria (múltipla escolha ou certo/errado) |
+| `/questoes/[id]/editar` | editar questão própria (o formato não muda: as respostas dependem dele) |
+
+Componentes `question-card.tsx`, `answer-panel.tsx`, `mark-buttons.tsx`, `question-body.tsx`, `figure-crop.tsx`,
+`question-tools.tsx`, `manual-question-form.tsx` em `src/components/questions/`; actions em
+[src/app/(app)/questoes/actions.ts](../../../src/app/%28app%29/questoes/actions.ts).
+
+## Fluxo
+
+1. Escolhe a alternativa e toca em **Responder**. `answerQuestion` grava em `question_answers`; o banco corrige
+   (`grade_answer`) e só então `question_answer_key` devolve gabarito e explicação.
+2. As alternativas travam: a certa em verde, a escolhida errada em vermelho; "Você acertou!", "Você errou. Gabarito:
+   B." ou "Questão anulada: não conta acerto nem erro". A explicação, se houver, fica num bloco que abre.
+3. **Responder de novo** destrava. Só a primeira resposta de todas conta para o ranking e para a estatística.
+4. Marcas: um toque em Difícil, Revisar ou Favorita, antes ou depois de responder (otimista; volta atrás se falhar).
+5. Estatística anônima no pé: quantas pessoas responderam, % que acertou de primeira e quantas marcaram difícil.
+6. Questão já respondida aparece no banco com a última resposta e o gabarito.
+
+## Questões próprias
+
+- Privadas (`origin = manual`, `owner_id`). Enunciado, alternativas e explicação em **Markdown** de verdade
+  (inclusive código). Matéria e assunto por nome (`ensure_subject`/`ensure_subject_topic`).
+- **Propor ao banco** preenche `proposed_at`; a questão continua privada até a revisão (etapa 8, admin).
+- Excluir pede confirmação e leva as respostas junto.
+
+## Regras e detalhes
+
+- Reportar uma questão (`question_reports`, uma vez por pessoa) tira a questão dos números dessa pessoa no ranking e
+  manda para a revisão do admin. Não aparece para quem é dono da própria questão.
+- Admin vê "Ocultar do banco" na página da questão.
+- O texto-base fica recolhido quando é longo; a figura ou formatação aparece como recorte da página da prova.
+
+## Testes
+
+- `scripts/smoke.mjs`: cadastra questão própria, erra, vê o gabarito, marca como difícil.
+- `tests/integration/rls-questions.test.ts`: gabarito só depois de responder, correção no servidor, C/E em
+  certo/errado, marcas privadas, números anônimos, denúncia.

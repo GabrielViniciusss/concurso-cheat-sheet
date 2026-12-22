@@ -22,6 +22,16 @@ const NOTICES: Record<string, string> = {
   "nada-a-reorganizar": "Nada para reorganizar: o cronograma já estava em dia.",
   "preferencias-salvas": "Preferências salvas.",
   "dia-excluido": "Dia excluído do cronograma.",
+  "prova-extraida": "Prova lida. Confira as questões marcadas e publique.",
+  "prova-repetida": "Esta prova já tinha sido enviada: abrimos a que existe.",
+  "prova-publicada": "Prova publicada. As questões já estão no banco.",
+  "prova-descartada": "Prova descartada.",
+  "lista-criada": "Lista criada.",
+  "lista-zerada": "Lista zerada. As respostas continuam no seu histórico.",
+  "lista-excluida": "Lista excluída.",
+  "questao-criada": "Questão criada.",
+  "questao-salva": "Questão salva.",
+  "questao-excluida": "Questão excluída.",
 };
 
 // One-off messages passed through ?aviso=… after a redirect.

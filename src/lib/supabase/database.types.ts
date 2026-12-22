@@ -637,6 +637,11 @@ isOneToOne: false
 "ensure_subject_topic":
 { Args: { "target_subject": string,"topic_name": string }; Returns: string
                            },
+"error_notebook":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "last_answered_at": string,"pending": boolean,"question_id": string,"wrong_count": number
+            }[]
+                           },
 "fold_text":
 { Args: { "value": string }; Returns: string
                            },
@@ -646,6 +651,11 @@ isOneToOne: false
 "orphan_uploads":
 { Args: { "max_rows"?: number,"min_age"?: string }; Returns: {
               "bucket_id": string,"name": string
+            }[]
+                           },
+"prior_exam_question_counts":
+{ Args: { "exam_ids": (string)[] }; Returns: {
+              "prior_exam_id": string,"questions": number
             }[]
                            },
 "question_answer_key":
@@ -668,6 +678,11 @@ isOneToOne: false
                            },
 "save_material_version":
 { Args: { "p_author"?: Database["public"]['Enums']["content_author"],"p_content": string,"p_material_id": string }; Returns: number
+                           },
+"search_questions":
+{ Args: { "f": Json,"page_offset"?: number,"page_size"?: number }; Returns: {
+              "id": string,"total": number
+            }[]
                            },
 "tables_without_rls":
 { Args: Record<PropertyKey, never>; Returns: {

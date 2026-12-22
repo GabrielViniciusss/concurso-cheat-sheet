@@ -81,5 +81,11 @@ try {
   }
 } finally {
   await browser.close();
-  if (userId) await admin.auth.admin.deleteUser(userId);
+  if (userId) {
+    const removed = await admin.auth.admin.deleteUser(userId);
+    if (removed.error) {
+      console.error(`Conta temporária NÃO apagada: ${removed.error.message}`);
+      process.exitCode = 1;
+    }
+  }
 }

@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/auth/session";
 import { formatDate, isIsoDate, todayIn } from "@/lib/dates";
 import { lateBlocks, pickDay, progress, SESSION_KINDS } from "@/lib/schedule/model";
 import { getSchedule, toPlan, type Session } from "@/lib/schedule/queries";
+import { listProgress } from "@/lib/questions/queries";
 import { BlockCard } from "@/components/schedule/block-card";
 import { ScheduleList } from "@/components/schedule/schedule-list";
 import { WeekStrip } from "@/components/schedule/week-strip";
@@ -84,6 +85,11 @@ async function Today({ params, searchParams }: { params: Promise<{ id: string }>
   const late = lateBlocks(toPlan(schedule.sessions), today);
   const dayHref = (date: string) => (date === today ? base : `${base}?dia=${date}`);
   const longDate = formatDate(session.date, { weekday: "long", day: "numeric", month: "long" });
+  const lists = session.blocks.flatMap((block) => (block.list ? [block.list] : []));
+  const progress = await listProgress(
+    lists.map((l) => l.id),
+    Object.fromEntries(lists.map((l) => [l.id, l.count])),
+  );
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-x-8">
@@ -173,7 +179,12 @@ async function Today({ params, searchParams }: { params: Promise<{ id: string }>
           ) : (
             <div className="grid gap-3">
               {session.blocks.map((block) => (
-                <BlockCard key={block.id} block={block} onDone={setBlockDone.bind(null, myExam.id, block.id)} />
+                <BlockCard
+                  key={block.id}
+                  block={block}
+                  onDone={setBlockDone.bind(null, myExam.id, block.id)}
+                  listProgress={block.list ? progress[block.list.id] : undefined}
+                />
               ))}
             </div>
           )}

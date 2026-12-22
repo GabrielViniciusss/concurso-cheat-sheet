@@ -47,5 +47,7 @@ export async function deleteTestUser(user: TestUser | undefined): Promise<void> 
     if (paths.length > 0) await admin.storage.from(bucket).remove(paths);
   }
   await admin.from("exams").delete().eq("created_by", user.id).eq("is_public", false);
-  await admin.auth.admin.deleteUser(user.id);
+  const removed = await admin.auth.admin.deleteUser(user.id);
+  // A failed account deletion is a bug in the schema (a trigger or foreign key), not noise.
+  if (removed.error) throw new Error(`Could not delete test user: ${removed.error.message}`);
 }

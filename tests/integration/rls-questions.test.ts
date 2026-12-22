@@ -96,6 +96,12 @@ describe("prior exams and questions", () => {
     expect(back.data).toEqual([]);
   });
 
+  it("keep a published booklet in Storage, even for its uploader", async () => {
+    const path = (await a.client.from("prior_exams").select("booklet_path").eq("id", examId).single()).data!.booklet_path;
+    await a.client.storage.from("provas").remove([path]);
+    expect((await b.client.storage.from("provas").download(path)).error).toBeNull();
+  });
+
   it("hide originals when an admin hides the banca", async () => {
     await adminClient().from("bancas").update({ originals_hidden: true }).eq("id", bancaId);
     expect((await b.client.from("questions").select("id").eq("prior_exam_id", examId)).data).toEqual([]);
@@ -169,5 +175,54 @@ describe("marks, lists and ranking", () => {
     const mine = (await b.client.rpc("ranking", { kind: "answered" })).data!.find((r) => r.is_me);
     expect(mine).toMatchObject({ answered: 1, correct: 0 });
     expect((await a.client.from("question_reports").select("id")).data).toEqual([]);
+  });
+});
+
+describe("search and error notebook", () => {
+  it("filter by the caller's own history and hide annulled questions by default", async () => {
+    // b answered mcId wrong then right, and tfId right (reported later).
+    const all = await b.client.rpc("search_questions", { f: { exam: examId } });
+    expect(all.error).toBeNull();
+    expect(all.data!.map((r) => r.id).sort()).toEqual([mcId, tfId].sort());
+    expect(Number(all.data![0].total)).toBe(2);
+    const right = await b.client.rpc("search_questions", { f: { exam: examId, situation: "right" } });
+    expect(right.data!.length).toBe(2);
+    const unanswered = await a.client.rpc("search_questions", { f: { exam: examId, situation: "unanswered" } });
+    expect(unanswered.data!.length).toBe(2);
+    const text = await b.client.rpc("search_questions", { f: { exam: examId, q: "enunciado" } });
+    expect(text.data!.map((r) => r.id)).toEqual([mcId]);
+    const format = await b.client.rpc("search_questions", { f: { exam: examId, format: "true_false" } });
+    expect(format.data!.map((r) => r.id)).toEqual([tfId]);
+    const other = "00000000-0000-4000-8000-000000000000";
+    expect((await b.client.rpc("search_questions", { f: { exam: examId, scope_banca: other } })).data).toEqual([]);
+    expect((await b.client.rpc("search_questions", { f: { exam: examId, scope_banca: bancaId } })).data!.length).toBe(2);
+  });
+
+  it("list every question answered wrong, pending until redone right", async () => {
+    const notebook = await b.client.rpc("error_notebook");
+    expect(notebook.error).toBeNull();
+    expect(notebook.data).toEqual([expect.objectContaining({ question_id: mcId, wrong_count: 1, pending: false })]);
+    await b.client.from("question_answers").insert({ question_id: mcId, choice: "A" });
+    const again = await b.client.rpc("error_notebook");
+    expect(again.data).toEqual([expect.objectContaining({ question_id: mcId, wrong_count: 2, pending: true })]);
+    expect((await a.client.rpc("error_notebook")).data).toEqual([]);
+  });
+});
+
+describe("account deletion", () => {
+  it("works with own questions marked as difficult", async () => {
+    const c = await createTestUser("qc");
+    const own = await c.client
+      .from("questions")
+      .insert({ origin: "manual", owner_id: c.id, format: "true_false", statement: "Minha", options: [], answer: "E" })
+      .select("id")
+      .single();
+    expect(own.error).toBeNull();
+    expect((await c.client.from("question_marks").insert({ question_id: own.data!.id, difficult: true })).error).toBeNull();
+    expect((await c.client.from("question_marks").insert({ question_id: mcId, difficult: true })).error).toBeNull();
+    const before = (await adminClient().from("question_stats").select("difficult").eq("question_id", mcId).single()).data!.difficult;
+    expect((await adminClient().auth.admin.deleteUser(c.id)).error).toBeNull();
+    const after = (await adminClient().from("question_stats").select("difficult").eq("question_id", mcId).single()).data!.difficult;
+    expect(after).toBe(before - 1);
   });
 });

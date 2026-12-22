@@ -18,6 +18,8 @@ export type Block = {
   focus: string | null;
   position: number;
   done: boolean;
+  /** "Resolver N questões": a question list to solve in this block. */
+  list: { id: string; name: string; count: number } | null;
   readings: Reading[];
   topics: { id: string; text: string }[];
 };
@@ -31,6 +33,7 @@ const SCHEDULE_SELECT = `
     id, date, title, kind,
     blocks:schedule_blocks (
       id, discipline, title, focus, position, done_at, created_at,
+      list:question_lists ( id, name, items:question_list_items ( count ) ),
       readings:schedule_readings ( id, sections, note, position, material:materials ( id, title, kind ) ),
       topics:schedule_block_topics ( topic:edital_topics ( id, text ) )
     )
@@ -52,6 +55,7 @@ type Row = {
       position: number;
       done_at: string | null;
       created_at: string;
+      list: { id: string; name: string; items: { count: number }[] } | null;
       readings: { id: string; sections: string | null; note: string | null; position: number; material: Reading["material"] | null }[];
       topics: { topic: { id: string; text: string } | null }[];
     }[];
@@ -76,6 +80,7 @@ function toSchedule(row: Row): Schedule {
             focus: block.focus,
             position: block.position,
             done: block.done_at !== null,
+            list: block.list ? { id: block.list.id, name: block.list.name, count: block.list.items?.[0]?.count ?? 0 } : null,
             readings: [...block.readings]
               .sort((a, b) => a.position - b.position)
               .filter((reading) => reading.material)

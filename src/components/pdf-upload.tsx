@@ -14,7 +14,7 @@ export function formatBytes(bytes: number) {
 }
 
 type Props = {
-  bucket: "materials" | "editais";
+  bucket: "materials" | "editais" | "provas";
   userId: string;
   name: string; // hidden input with the storage path
   sizeName?: string; // hidden input with the size in bytes

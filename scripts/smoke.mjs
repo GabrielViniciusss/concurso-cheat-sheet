@@ -3,7 +3,7 @@
 // @example.com account that is deleted at the end (files and private concursos too).
 // Usage: node scripts/smoke.mjs [--base http://localhost:3100] [--headed] [--shots .screenshots] [--width 390]
 // Each stage adds its flow here. Fails with exit code 1 on the first broken step.
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -179,7 +179,8 @@ try {
     await expect.poll(async () => (await admin.storage.from("materials").list(userId)).data?.length ?? 0).toBe(before + 1);
     await page.getByRole("link", { name: "Cancelar" }).click();
     await page.waitForURL(/\/materiais$/);
-    await expect.poll(async () => (await admin.storage.from("materials").list(userId)).data?.length ?? 0).toBe(before);
+    // The cleanup runs when the hidden page's effects unmount, which can take a few seconds.
+    await expect.poll(async () => (await admin.storage.from("materials").list(userId)).data?.length ?? 0, { timeout: 15_000 }).toBe(before);
     await page.goBack();
     await expect(page.getByText("Nenhum arquivo escolhido.")).toBeVisible();
   });
@@ -282,11 +283,108 @@ try {
     await expect(page.getByText("ficou para trás").filter({ visible: true })).toHaveCount(0);
   });
 
+  // Stage 4 ---------------------------------------------------------------------------
+  await step("cadastrar questão própria e errar", async () => {
+    await page.goto(`${base}/questoes/nova`);
+    await page.getByLabel("Enunciado", { exact: true }).fill("Qual comando SQL **remove linhas** de uma tabela?");
+    const options = page.getByRole("group", { name: "Alternativas" });
+    await options.getByLabel("A)", { exact: true }).fill("DROP");
+    await options.getByLabel("B)", { exact: true }).fill("DELETE");
+    await options.getByLabel("C)", { exact: true }).fill("ALTER");
+    await page.getByLabel("Gabarito", { exact: true }).selectOption("B");
+    await page.getByLabel("Matéria (opcional)", { exact: true }).fill("Banco de dados");
+    await page.getByRole("button", { name: "Salvar questão" }).click();
+    await page.waitForURL(/\/questoes\/[0-9a-f-]+\?aviso=questao-criada/);
+    await page.waitForLoadState("networkidle"); // answering needs the hydrated page
+    await page.getByText("DROP", { exact: true }).click();
+    await page.getByRole("button", { name: "Responder" }).click();
+    await expect(page.getByText("Você errou.")).toBeVisible();
+    await expect(page.getByText("Gabarito: B.")).toBeVisible();
+    await page.getByRole("button", { name: "Difícil" }).click();
+    await expect(page.getByRole("button", { name: "Difícil" })).toHaveAttribute("aria-pressed", "true");
+    await shot("questao");
+  });
+
+  await step("caderno de erros vira lista e a questão é refeita", async () => {
+    await page.goto(`${base}/questoes/erros`);
+    await expect(page.getByText("1 para refazer")).toBeVisible();
+    await page.getByRole("button", { name: "Refazer em uma lista" }).click();
+    await page.waitForURL(/\/questoes\/listas\/[0-9a-f-]+\?aviso=lista-criada/);
+    await page.waitForLoadState("networkidle");
+    await page.getByText("DELETE", { exact: true }).filter({ visible: true }).click();
+    await page.getByRole("button", { name: "Responder" }).filter({ visible: true }).click();
+    await expect(page.getByText("Você acertou!").filter({ visible: true })).toBeVisible();
+    await page.goto(`${base}/questoes/erros`);
+    await expect(page.getByText("Tudo refeito")).toBeVisible();
+  });
+
+  await step("aba do concurso: filtro, lista e bloco no cronograma", async () => {
+    await page.goto(`${examUrl}/questoes`);
+    await expect(page.getByRole("heading", { name: "1 questão" })).toBeVisible();
+    await page.getByText("Criar uma lista com estas questões").filter({ visible: true }).click();
+    await page.getByLabel("Nome da lista", { exact: true }).fill("Treino SQL");
+    await page.getByRole("button", { name: "Criar lista" }).click();
+    await page.waitForURL(/\/questoes\/listas\/[0-9a-f-]+\?aviso=lista-criada/);
+    await page.getByText("Pôr no cronograma").filter({ visible: true }).click();
+    await page.getByRole("button", { name: "Pôr no cronograma" }).click();
+    await expect(page.getByText("Pronto: a lista está no cronograma.")).toBeVisible();
+    await page.goto(examUrl);
+    await expect(page.getByRole("link", { name: /Resolver 1 questão · Treino SQL/ })).toBeVisible();
+    await shot("bloco-questoes");
+  });
+
+  const fixtures = new URL("../.fixtures/provas/", import.meta.url);
+  const booklet = new URL("cns105-analista-judiciario-economia-t01.pdf", fixtures);
+  const key = new URL("tjmt_servidor_gabarito_definitivo.pdf", fixtures);
+  if (existsSync(booklet) && existsSync(key)) {
+    await step("enviar prova, conferir, classificar e descartar", async () => {
+      // The file input only reacts once the page is hydrated (first visit compiles the route in dev mode).
+      await page.goto(`${base}/questoes/provas/nova`, { waitUntil: "networkidle" });
+      await page.locator('input[type="file"]').nth(0).setInputFiles(booklet.pathname);
+      await expect(page.getByText("cns105-analista-judiciario-economia-t01.pdf")).toBeVisible({ timeout: 30_000 });
+      await page.locator('input[type="file"]').nth(1).setInputFiles(key.pathname);
+      await expect(page.getByText("tjmt_servidor_gabarito_definitivo.pdf")).toBeVisible({ timeout: 30_000 });
+      await page.getByLabel("Banca", { exact: true }).fill("FGV");
+      await page.getByLabel("Ano", { exact: true }).fill("2024");
+      await page.getByLabel("Órgão", { exact: true }).fill("TJ-MT");
+      await page.getByLabel("Cargo", { exact: true }).fill("Analista Judiciário – Economia");
+      await page.getByRole("button", { name: "Enviar e extrair" }).click();
+      await page.waitForURL(/\/questoes\/provas\/[0-9a-f-]+\?aviso=prova-(extraida|repetida)/, { timeout: 60_000 });
+      if (page.url().includes("prova-repetida")) return; // already in this bank: nothing to check
+      await page.waitForLoadState("networkidle"); // the bulk form needs the hydrated page
+      await expect(page.getByRole("heading", { name: "Questão 1", exact: true })).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByText("Gabarito: D").first()).toBeVisible();
+      await expect(page.getByRole("combobox", { name: "Parte do gabarito" }).locator("option:checked")).toHaveText(/Economia - TIPO 1/);
+      // Q1 says "sublinhado": the page crop is drawn in the browser from the PDF.
+      await expect(page.getByRole("img", { name: "Figura da questão 1" })).toBeVisible({ timeout: 30_000 });
+      await shot("conferencia");
+      await page.getByLabel("Selecionar a questão 1", { exact: true }).check();
+      const classify = page.locator("#classify-form");
+      await classify.getByLabel("Matéria", { exact: true }).fill("Economia");
+      await classify.getByRole("button", { name: "Classificar marcadas" }).click();
+      await expect(page.getByText("1 questão classificada.")).toBeVisible({ timeout: 20_000 }); // re-renders all questions
+      await page.getByRole("button", { name: "Descartar esta prova" }).click();
+      await page.getByRole("button", { name: "Descartar", exact: true }).click();
+      await page.waitForURL(/aviso=prova-descartada/);
+    });
+  } else {
+    console.log("• enviar prova … pulado (sem os PDFs em .fixtures/provas)");
+  }
+
+  await step("ranking mostra a temporada e deixa sair", async () => {
+    await page.goto(`${base}/questoes/ranking`);
+    await expect(page.getByText(/Termina em/)).toBeVisible();
+    await expect(page.getByText(/resolveu 1 questão pela primeira vez/)).toBeVisible();
+    await page.getByRole("button", { name: "Sair do ranking" }).click();
+    await expect(page.getByRole("button", { name: "Voltar ao ranking" })).toBeVisible();
+    await shot("ranking");
+  });
+
   await step("início mostra o concurso com contagem e o resumo do “Hoje”", async () => {
     await page.goto(`${base}/inicio`);
     await expect(page.getByRole("link", { name: "TRT Teste 2027" })).toBeVisible();
     await expect(page.getByText(/faltam \d+ dias/)).toBeVisible();
-    await expect(page.getByText(/Hoje: Banco de dados · 1\/2 blocos/)).toBeVisible();
+    await expect(page.getByText(/Hoje: Banco de dados · 1\/3 blocos/)).toBeVisible();
   });
 
   await step("excluir concurso mantém os materiais", async () => {
@@ -310,12 +408,17 @@ try {
   console.error(error.message ?? error);
 } finally {
   await browser.close();
-  for (const bucket of ["materials", "editais"]) {
+  await admin.from("prior_exams").delete().eq("uploaded_by", userId).eq("status", "review");
+  for (const bucket of ["materials", "editais", "provas"]) {
     const { data } = await admin.storage.from(bucket).list(userId, { limit: 1000 });
     if (data?.length) await admin.storage.from(bucket).remove(data.map((item) => `${userId}/${item.name}`));
   }
   await admin.from("exams").delete().eq("created_by", userId).eq("is_public", false);
-  await admin.auth.admin.deleteUser(userId);
+  const removed = await admin.auth.admin.deleteUser(userId);
+  if (removed.error) {
+    console.log(`Conta temporária NÃO apagada (${email}): ${removed.error.message}`);
+    failed = true;
+  }
   await admin.from("bancas").delete().eq("name", "Banca Fumaça");
 }
 process.exit(failed ? 1 : 0);

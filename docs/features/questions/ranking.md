@@ -1,0 +1,34 @@
+# Ranking
+
+## O que faz
+
+Dois rankings gerais por temporada de 2 meses: **% de acerto** e **questões resolvidas**, contando só a primeira
+resposta de cada questão. Critérios definidos pelo dono ([../../status.md](../../status.md)).
+
+## Onde
+
+`/questoes/ranking`; a saída do ranking também fica em `/conta` (seção "Ranking de questões"). Funções SQL
+`ranking(kind, max_rows, min_answers)` e `ranking_season()`.
+
+## Fluxo
+
+1. Mostra a temporada ("de 1 de novembro a 31 de dezembro") e a contagem até o fim, em dias e horas (ou horas e
+   minutos no último dia), atualizada a cada minuto no navegador.
+2. Resume a temporada da pessoa: quantas resolveu, quantas acertou e quanto falta para entrar no ranking de acerto.
+3. Duas tabelas (lado a lado no computador) com as 50 primeiras posições e a da pessoa destacada, mesmo fora das 50.
+4. "Sair do ranking" / "Voltar ao ranking" (`profiles.ranking_opt_out`): quem sai some para os outros e continua
+   vendo os próprios números.
+
+## Regras e detalhes
+
+- **Mínimo de 20 questões na temporada para o ranking de acerto** (`RANKING_MIN_ANSWERS`): escolha do agente, para
+  que 1 acerto em 1 questão não fique em primeiro. Não vale para o de resolvidas.
+- Temporadas fixas de 2 meses no horário de Brasília (jan–fev, mar–abr…); ao virar, tudo começa do zero.
+- Não contam: questões anuladas e as que a pessoa reportou. Empate no acerto desempata por quantidade.
+- Aparece o nome de exibição; o id de ninguém sai da função.
+
+## Testes
+
+- `tests/integration/rls-questions.test.ts`: primeira tentativa, saída do ranking, denúncia.
+- `src/lib/questions/model.test.ts`: texto da contagem.
+- `scripts/smoke.mjs`: a temporada aparece, a pessoa sai do ranking.

@@ -1,0 +1,133 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { ArrowLeft, ExternalLink, EyeOff, Flag, ListPlus, NotebookPen, Pencil, Send, Trash2 } from "lucide-react";
+import { ConfirmAction } from "@/components/confirm-action";
+import { SubmitButton } from "@/components/forms";
+import { QuestionCard } from "@/components/questions/question-card";
+import { AddToListForm, NoteForm, ReportForm } from "@/components/questions/question-tools";
+import { ListSkeleton } from "@/components/questions/skeletons";
+import { Button } from "@/components/ui/button";
+import { requireUser } from "@/lib/auth/session";
+import { isUuid } from "@/lib/exams/queries";
+import { bookletUrls, getQuestion, listMyLists } from "@/lib/questions/queries";
+import { deleteManualQuestion, proposeQuestion, setHidden } from "../actions";
+
+export const metadata: Metadata = { title: "Questão" };
+
+export default function QuestionPage({ params }: PageProps<"/questoes/[id]">) {
+  return (
+    <Suspense fallback={<ListSkeleton rows={3} />}>
+      <QuestionContent params={params} />
+    </Suspense>
+  );
+}
+
+function Panel({ icon: Icon, title, children, open }: { icon: typeof Flag; title: string; children: React.ReactNode; open?: boolean }) {
+  return (
+    <details className="group rounded-xl border bg-card" open={open}>
+      <summary className="flex min-h-12 cursor-pointer items-center gap-2 px-4 font-medium">
+        <Icon className="size-4.5 text-primary" aria-hidden /> {title}
+      </summary>
+      <div className="border-t p-4">{children}</div>
+    </details>
+  );
+}
+
+async function QuestionContent({ params }: { params: Promise<{ id: string }> }) {
+  const [user, { id }] = await Promise.all([requireUser(), params]);
+  if (!isUuid(id)) notFound();
+  const question = await getQuestion(id);
+  if (!question) notFound();
+  const [urls, lists] = await Promise.all([bookletUrls([question]), listMyLists()]);
+  const own = question.origin === "manual" && question.isMine;
+
+  return (
+    <div className="grid gap-6">
+      <Link href="/questoes" className="inline-flex min-h-10 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+        <ArrowLeft className="size-4" aria-hidden /> Banco de questões
+      </Link>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+        <div className="grid gap-3">
+          <QuestionCard
+            question={question}
+            bookletUrl={question.exam ? urls[question.exam.bookletPath] : null}
+            link={false}
+            headingLevel="h1"
+          />
+          {question.exam?.officialUrl && (
+            <a
+              href={question.exam.officialUrl}
+              target="_blank"
+              rel="noopener noreferrer nofollow"
+              className="inline-flex min-h-10 items-center gap-1.5 text-sm text-primary hover:underline"
+            >
+              Prova oficial <ExternalLink className="size-4" aria-hidden />
+            </a>
+          )}
+          {question.exam && (
+            <Link href={`/questoes/provas/${question.exam.id}`} className="inline-flex min-h-10 items-center text-sm text-primary hover:underline">
+              Ver a prova inteira
+            </Link>
+          )}
+        </div>
+
+        <aside className="grid gap-3" aria-label="Ferramentas da questão">
+          <Panel icon={NotebookPen} title="Anotação" open={!!question.mine.marks.note}>
+            <NoteForm questionId={question.id} note={question.mine.marks.note} />
+          </Panel>
+          <Panel icon={ListPlus} title="Adicionar a uma lista">
+            <AddToListForm questionId={question.id} lists={lists.map((l) => ({ id: l.id, name: l.name }))} />
+          </Panel>
+          {!own && (
+            <Panel icon={Flag} title="Reportar problema">
+              <ReportForm questionId={question.id} />
+            </Panel>
+          )}
+          {own && (
+            <section aria-label="Sua questão" className="grid gap-3 rounded-xl border bg-card p-4">
+              <p className="text-sm text-muted-foreground">
+                Questão cadastrada por você: só você a vê.
+                {question.proposedAt && " Você propôs que ela entre no banco; ela será revisada."}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button variant="outline" asChild>
+                  <Link href={`/questoes/${question.id}/editar`}>
+                    <Pencil aria-hidden /> Editar
+                  </Link>
+                </Button>
+                {!question.proposedAt && (
+                  <form action={proposeQuestion.bind(null, question.id)}>
+                    <SubmitButton variant="outline" pendingText="Enviando…">
+                      <Send aria-hidden /> Propor ao banco
+                    </SubmitButton>
+                  </form>
+                )}
+                <ConfirmAction
+                  action={deleteManualQuestion.bind(null, question.id)}
+                  trigger={
+                    <>
+                      <Trash2 aria-hidden /> Excluir
+                    </>
+                  }
+                  title="Excluir esta questão?"
+                  description="A questão e suas respostas a ela somem. Não dá para desfazer."
+                  confirm="Excluir questão"
+                  pending="Excluindo…"
+                />
+              </div>
+            </section>
+          )}
+          {user.isAdmin && !own && (
+            <form action={setHidden.bind(null, "question", question.id, !question.hidden)} className="rounded-xl border border-dashed p-4">
+              <SubmitButton variant="outline" pendingText="Salvando…">
+                <EyeOff aria-hidden /> {question.hidden ? "Mostrar no banco" : "Ocultar do banco"}
+              </SubmitButton>
+            </form>
+          )}
+        </aside>
+      </div>
+    </div>
+  );
+}

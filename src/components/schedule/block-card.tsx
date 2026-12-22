@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { BookOpenText } from "lucide-react";
+import { BookOpenText, ListChecks } from "lucide-react";
 import type { Block } from "@/lib/schedule/queries";
+import type { ListProgress } from "@/lib/questions/queries";
 import { formatSectionList, parseSectionList } from "@/lib/materials/sections";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -13,7 +14,13 @@ export function sectionsLabel(sections: string | null): string | null {
   return `${numbers.length === 1 ? "seção" : "seções"} ${formatSectionList(numbers)}`;
 }
 
-export function BlockCard({ block, onDone }: { block: Block; onDone?: (done: boolean) => Promise<{ ok: boolean }> }) {
+export function listLabel(progress: ListProgress | undefined, count: number) {
+  if (!progress || progress.answered === 0) return `Resolver ${count} ${count === 1 ? "questão" : "questões"}`;
+  if (progress.answered < progress.total) return `${progress.answered}/${progress.total} respondidas · continuar`;
+  return `${progress.correct}/${progress.total} certas · rever`;
+}
+
+export function BlockCard({ block, onDone, listProgress }: { block: Block; onDone?: (done: boolean) => Promise<{ ok: boolean }>; listProgress?: ListProgress }) {
   return (
     <article
       aria-label={block.title}
@@ -43,6 +50,18 @@ export function BlockCard({ block, onDone }: { block: Block; onDone?: (done: boo
             );
           })}
         </ul>
+      )}
+      {block.list && (
+        <Link
+          href={`/questoes/listas/${block.list.id}`}
+          className="flex min-h-10 items-center gap-2 rounded-lg border bg-background px-3 py-2 text-sm font-medium hover:border-ring/60 hover:bg-muted"
+        >
+          <ListChecks className="size-4 shrink-0 text-primary" aria-hidden />
+          <span className="min-w-0 flex-1">
+            {listLabel(listProgress, block.list.count)}
+            <span className="font-normal text-muted-foreground"> · {block.list.name}</span>
+          </span>
+        </Link>
       )}
       {onDone && (
         <div className="flex justify-end">

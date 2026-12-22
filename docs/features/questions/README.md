@@ -16,11 +16,32 @@ Três origens de questão, sempre identificadas na tela:
 | Fluxo | Página |
 |---|---|
 | Extração de prova e gabarito em PDF (por código) | [extraction.md](extraction.md) |
+| Enviar prova, conferir, classificar em lote e publicar | [upload_and_review.md](upload_and_review.md) |
+| Banco com filtros, aba do concurso, filtros salvos | [bank.md](bank.md) |
+| Resolver, marcar, anotar, reportar; questões próprias | [solving.md](solving.md) |
+| Listas, caderno de erros, questões no cronograma | [lists_and_errors.md](lists_and_errors.md) |
+| Ranking por temporada | [ranking.md](ranking.md) |
+
+## Rotas
+
+| Rota | Página |
+|---|---|
+| `/questoes` | banco geral (abas: Banco, Listas, Caderno de erros, Provas, Ranking) |
+| `/questoes/[id]`, `/questoes/[id]/editar`, `/questoes/nova` | questão; questão própria |
+| `/questoes/listas`, `/questoes/listas/[id]` | listas |
+| `/questoes/erros` | caderno de erros |
+| `/questoes/provas`, `/questoes/provas/nova`, `/questoes/provas/[id]` | provas anteriores, envio, conferência |
+| `/questoes/ranking` | ranking |
+| `/concursos/[id]/questoes` | aba do concurso (matérias do edital, banca do concurso) |
+
+Código: `src/lib/questions/` (`model.ts` puro: rótulos, filtros, Markdown escapado, contagem; `queries.ts`;
+`import.ts` grava a extração; `schemas.ts`), `src/components/questions/`, `src/app/(app)/questoes/`.
 
 ## Dados
 
-Migrations `supabase/migrations/20261223100000_question_bank.sql` (catálogo compartilhado) e
-`20261223110000_question_study.sql` (o que cada pessoa faz).
+Migrations `supabase/migrations/20261223100000_question_bank.sql` (catálogo compartilhado),
+`20261223110000_question_study.sql` (o que cada pessoa faz) e as seguintes do dia 23 (busca, caderno de erros,
+contagens, correções).
 
 **Compartilhado**
 
@@ -44,11 +65,15 @@ Migrations `supabase/migrations/20261223100000_question_bank.sql` (catálogo com
   - **O gabarito não é legível pela API antes de responder**: `answer` e `explanation` ficam fora do `grant select`.
     `question_answer_key(ids)` devolve gabarito e explicação só das questões que a pessoa já respondeu (ou dela, ou
     de prova que ela está conferindo, ou para o admin). Por isso consultas em `questions` listam as colunas, nunca
-    `select *`.
+    `select *`, e contagem embutida (`questions ( count )`) não funciona: o PostgREST pede `select` na tabela
+    toda. Para contar questões por prova use `prior_exam_question_counts(ids)`.
 - `question_stats`: números anônimos por questão (primeiras respostas, acertos de primeira, marcadas como difícil),
-  mantidos por triggers.
+  mantidos por triggers. Desmarcar "difícil" só diminui uma contagem que existe: ao apagar uma conta, as questões
+  próprias e as marcas somem juntas, e o gatilho não pode tentar criar estatística de questão apagada (era o que
+  fazia a exclusão de conta falhar).
 - Bucket privado `provas`: PDFs em `<id de quem enviou>/…`. Quem enviou lê sempre; os outros, quando a prova
-  aparece para eles (RLS de `prior_exams`). Arquivo sem prova apontando para ele é apagado pela limpeza diária
+  aparece para eles (RLS de `prior_exams`). Quem enviou apaga o próprio arquivo só enquanto nenhuma prova
+  **publicada** aponta para ele. Arquivo sem prova apontando para ele é apagado pela limpeza diária
   (`orphan_uploads`). Na exclusão de conta, provas em conferência e seus arquivos saem; as publicadas ficam.
 
 **Privado (de cada pessoa)**
@@ -62,16 +87,38 @@ Migrations `supabase/migrations/20261223100000_question_bank.sql` (catálogo com
 - `schedule_blocks.list_id`: a lista de questões do bloco ("Resolver 10 questões").
 - `profiles.ranking_opt_out`.
 
+**Funções de leitura** (rodam como quem chama; o RLS decide o que existe):
+
+- `search_questions(f jsonb, page_size, page_offset)`: ids do banco na ordem de exibição + `total`. Chaves em
+  [bank.md](bank.md); `statuses` padrão só `valid`; `scope_banca` é o recorte da aba do concurso.
+- `error_notebook()`: questões que a pessoa errou, com quantas vezes e se ainda está pendente.
+- `prior_exam_question_counts(ids)`: questões por prova.
+
 **Ranking** (pedido do dono, ver [../../status.md](../../status.md)): `ranking(kind, max_rows, min_answers)` com
 `kind` = `accuracy` (% de acerto, mínimo de 20 respostas na temporada) ou `answered` (questões resolvidas). Conta só
 a primeira tentativa, sem anuladas e sem questões que a pessoa denunciou. Temporadas de 2 meses (jan–fev, mar–abr…,
 horário de Brasília): `ranking_season()` dá início e fim, para a contagem regressiva. Quem saiu não aparece para os
 outros, mas recebe a própria linha (`listed = false`). Não expõe o id de ninguém.
 
+## Navegação
+
+"Questões" está no menu geral e no menu do concurso; no celular, dentro do concurso, a barra é Hoje, Materiais,
+Questões, Mais e Início (Cronograma foi para "Mais"). Ver [../ui/navigation.md](../ui/navigation.md).
+
 ## Testes
 
 - `tests/integration/rls-questions.test.ts`: prova em conferência fica com quem enviou (inclusive o PDF); ninguém
   pendura questão na prova alheia; `answer` não sai por `select`; publicada aparece para todos e só o admin edita;
-  banca escondida some; gabarito só depois de responder; correção pelo servidor, sem forjar `correct`; C/E em
-  certo/errado; números anônimos; marcações e listas privadas; ranking com saída e denúncia.
+  PDF publicado não é apagado nem por quem enviou; banca escondida some; gabarito só depois de responder; correção
+  pelo servidor, sem forjar `correct`; C/E em certo/errado; números anônimos; marcações e listas privadas; ranking
+  com saída e denúncia; busca e caderno de erros; exclusão de conta com questão própria marcada.
+- `src/lib/questions/model.test.ts`: filtros, Markdown escapado, títulos de seção, contagem, gabarito por número.
+- `scripts/smoke.mjs`: questão própria, caderno de erros, aba do concurso com lista no cronograma, envio e
+  conferência de prova real, ranking.
 - Extração: ver [extraction.md](extraction.md).
+
+## Limitações
+
+- OCR de PDF digitalizado, revisão das questões propostas ao banco e das denúncias (etapa 8) ainda não existem.
+- "Com dúvida salva" (filtro de situação) chega com as dúvidas da IA (etapa 5); simulado a partir do filtro, na
+  etapa 6.

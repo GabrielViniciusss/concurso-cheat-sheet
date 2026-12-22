@@ -8,7 +8,7 @@ agente começa por aqui.
 | 1. Base: projeto, banco com RLS, conta, visual, primeira publicação | **feita** e publicada |
 | 2. Concurso na mão e biblioteca de materiais (leitor e editor) | **feita** e publicada |
 | 3. Cronograma manual e tela "Hoje" | **feita** e publicada |
-| 4. Banco de questões, envio de prova em PDF, listas, marcações, caderno de erros | **próxima** |
+| 4. Banco de questões, envio de prova em PDF, listas, marcações, caderno de erros | **feita** e publicada |
 | 5. IA: edital, chat, propostas, cronograma conversado, materiais, classificação, perfil da banca, inéditas, dúvidas | não começada; depende da chave (provisório: Gemini, [setup/gemini.md](setup/gemini.md)) |
 | 6. Simulados e discursiva | não começada |
 | 7. Radar (PCI) e busca automática de provas | não começada |
@@ -46,14 +46,22 @@ Pedidos feitos durante o trabalho que complementam a [spec](spec/prompt.md). Val
 
 ## Próximo passo
 
-Etapa 4 (spec §4.5): lista comum de assuntos (matéria → assunto) ligada aos tópicos do edital; provas anteriores e
-questões (originais), com envio de prova e gabarito em PDF e extração por código (FGV e Cebraspe primeiro); tela de
-conferência com **classificação manual em lote**; banco com filtros; listas; respostas; marcações (difícil, revisar,
-favorita, anotação); caderno de erros; e o botão de questões nos blocos do cronograma ("Resolver 10 questões", depois
-"7/10 certas · rever"), que fica em `schedule_blocks` via tabela de listas do bloco. Ranking conforme os pedidos
-abaixo.
+Etapa 5 (spec §4.6 e §8 item 5), a IA, atrás de `src/lib/ai/` com o provedor em `AI_PROVIDER` (Gemini por enquanto):
+ler o edital, chat do concurso, propostas (pendente → aceita/recusada), cronograma conversado, materiais,
+**classificação de questões** (preenche a mesma classificação manual da conferência como sugestão), perfil da
+banca, questões inéditas e dúvidas. Antes, a segunda chave do Gemini na Vercel (pendência do dono).
+
+Etapa 4 entregue ([features/questions/](features/questions/README.md)): envio de prova e gabarito em PDF com
+extração por código (FGV e Cebraspe), conferência com classificação em lote, banco com filtros (geral e na aba do
+concurso), questões próprias, marcas, listas, caderno de erros, bloco de questões no cronograma e ranking.
+**Decisão do agente a confirmar com o dono:** o ranking de acerto exige 20 questões na temporada
+(`RANKING_MIN_ANSWERS`).
 
 Pendências técnicas conhecidas (não bloqueiam):
+- OCR para prova em PDF digitalizado (hoje a extração recusa com aviso).
+- Conferência com 70 questões renderiza 70 formulários de correção: ~2 s em produção; classificar recarrega tudo.
+  Se ficar lento com provas maiores, abrir o formulário só ao clicar.
+- Revisão pelo admin das questões propostas ao banco e das denúncias (etapa 8).
 - 404 intermitente no console do smoke em 390 px (`/inicio`, `/materiais/novo`); o smoke agora registra a URL que
   falhou. Suspeita: prefetch de link para um dia excluído numa página escondida (Activity).
 - Erro de hidratação no menu inferior visto só no `next dev` durante compilação sob demanda (servidor renderiza o
