@@ -11,13 +11,15 @@ URLs `/concursos/[id]/…`.
 |---|---|
 | Cadastrar, editar e excluir um concurso na mão | [manage_exam.md](manage_exam.md) |
 | Conteúdo programático, regras da prova e cobertura | [edital.md](edital.md) |
+| Ler o edital com IA e criar o concurso | [edital_reading.md](edital_reading.md) |
 
 ## Rotas
 
 | Rota | O que é |
 |---|---|
 | `/inicio` | lista dos meus concursos (ordenados pela data da prova) ou estado vazio |
-| `/concursos/novo` | cadastro na mão |
+| `/concursos/novo` | ler o edital com IA (se configurada) ou cadastro na mão |
+| `/concursos/novo/edital/[jobId]` | andamento da leitura, escolha do cargo e revisão ([edital_reading.md](edital_reading.md)) |
 | `/concursos/[id]` | "Hoje" do cronograma ([../schedule/](../schedule/README.md)) |
 | `/concursos/[id]/sobre` | sobre o concurso: edital, materiais, prova, datas, botões de editar e PDF |
 | `/concursos/[id]/mais` | menu "Mais" do celular |
@@ -25,6 +27,7 @@ URLs `/concursos/[id]/…`.
 | `/concursos/[id]/edital` | conteúdo programático com cobertura e regras; `?editar=conteudo`, `?editar=regras`, `?cobertura=sem-material` |
 | `/concursos/[id]/editar` | dados do concurso e do cargo, troca do edital em PDF, exclusão |
 | `/concursos/[id]/materiais` (e `/adicionar`) | ver [../materials/](../materials/README.md) |
+| `/concursos/[id]/chat` | chat do concurso ([../ai/chat.md](../ai/chat.md)) |
 
 `[id]` é o `user_exams.id`. Um id de outra pessoa ou inexistente dá 404 (`getMyExam` devolve `null` e a página
 chama `notFound()`).
@@ -36,7 +39,7 @@ Migration `supabase/migrations/20261221100000_exams_and_materials.sql`.
 - `bancas` (compartilhada): `name` único sem diferenciar maiúsculas. Usuário não insere direto: `ensure_banca(name)`
   acha ou cria.
 - `exams` (catálogo): `title`, `organization`, `banca_id`, `official_url`, `edital_path` (bucket `editais`),
-  `edital_version`, `registration_end`, `exam_date`, `is_public`, `created_by`.
+  `edital_sha256` (do PDF lido pela IA, para reaproveitar o catálogo), `edital_version`, `registration_end`, `exam_date`, `is_public`, `created_by`.
 - `exam_roles` (cargo): `name`, `vacancies`, `salary` (texto livre), `rules` (`jsonb`, formato em
   [src/lib/exams/rules.ts](../../../src/lib/exams/rules.ts)), `position`.
 - `edital_topics`: `role_id`, `discipline` (matéria), `text`, `position`. A ligação com a lista comum de assuntos

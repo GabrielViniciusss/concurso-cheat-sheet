@@ -40,7 +40,7 @@ async function More({ params }: { params: Promise<{ id: string }> }) {
   const myExam = await loadExam(params);
   const base = `/concursos/${myExam.id}`;
   const items: NavItem[] = [
-    ...examNav(myExam.id).slice(3),
+    ...examNav(myExam.id).slice(4),
     { href: `${base}/cronograma/preferencias`, label: "Preferências de estudo", icon: SlidersHorizontal },
   ];
   return (

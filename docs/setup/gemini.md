@@ -28,6 +28,10 @@ chave será criada para a Vercel. Uso: testes com conteúdo próprio (ver cuidad
 | `GEMINI_API_KEY` | chave do AI Studio | sim |
 | `AI_MODEL_HEAVY` | `gemini-3.8-flash` | não |
 | `AI_MODEL_LIGHT` | `gemini-3.5-flash-lite` | não |
+| `AI_USER_MONTHLY_TOKENS` | cota por pessoa e mês, em tokens (padrão `2000000`) | não |
+| `AI_GLOBAL_MONTHLY_TOKENS` | teto do site no mês (padrão `20000000`) | não |
+
+As duas cotas valem para qualquer provedor ([../features/ai/README.md](../features/ai/README.md)).
 
 Sem chave, ou com cota ou crédito esgotado, só a IA para (regra 3 do produto).
 
@@ -46,3 +50,30 @@ Lista pela própria API (`GET /v1beta/models`, cabeçalho `x-goog-api-key`) e um
 
 Para conferir de novo sem mostrar a chave, um `fetch` em Node lendo `.env.local` com `dotenv` basta.
 - `gemini-2.5-pro` está descontinuado. Prévias mudam: confira a página de modelos do Gemini API antes de usar.
+
+## API usada pelo adaptador (conferida em 2026-12-21)
+
+[src/lib/ai/gemini.ts](../../src/lib/ai/gemini.ts) chama a REST `v1beta/models/<modelo>:generateContent` (e
+`:streamGenerateContent?alt=sse`) com o cabeçalho `x-goog-api-key`. Formato que funcionou com a chave:
+
+- `systemInstruction: { parts: [{ text }] }`; `contents` com papéis `user` e `model`.
+- `generationConfig`: `maxOutputTokens`, `thinkingConfig: { thinkingLevel: "LOW" | "MEDIUM" | "HIGH" }`,
+  `responseMimeType: "application/json"` com `responseJsonSchema`. `temperature` é ignorada nos modelos 3.5+.
+- Ferramentas: `tools: [{ functionDeclarations: [{ name, description, parametersJsonSchema }] }]` e
+  `toolConfig.functionCallingConfig.mode = "AUTO"`. A chamada vem como parte `functionCall { name, args, id }` com
+  `thoughtSignature`: o conteúdo do modelo volta **igual** na rodada seguinte (o adaptador guarda em `raw`), e a
+  resposta vai como parte `functionResponse { name, id, response: { result } }` em turno `user`.
+- Uso: `usageMetadata` — entrada = `promptTokenCount` + `toolUsePromptTokenCount`; saída = `candidatesTokenCount` +
+  `thoughtsTokenCount`.
+- **Schemas complexos são recusados** ("too many states"): `maxItems`, `minLength`, `pattern`, `minimum` etc. O
+  `jsonSchemaOf` manda só a forma (tipos, propriedades, descrições, enums) e o zod confere os limites depois.
+- A documentação do Google agora ensina mais a Interactions API; o adaptador continua no `generateContent`, que é o
+  que o resto do código espera (turnos sem estado no servidor).
+
+## Velocidade observada (plano gratuito, 2026-12-21)
+
+- `gemini-3.8-flash`: 30–90 s mesmo em chamadas pequenas, com 503 frequente. Leitura geral do edital da PF (128 mil
+  tokens de entrada): ~72 s.
+- `gemini-3.6-flash`: 10–25 s. `gemini-3.5-flash-lite`: 1–8 s.
+- Por isso o modelo pesado cai para o leve após 2 tentativas, o chat usa o leve, e a leitura do edital roda em
+  etapas, uma por requisição ([../decisions/0010-ia-cota-e-tarefas-em-etapas.md](../decisions/0010-ia-cota-e-tarefas-em-etapas.md)).

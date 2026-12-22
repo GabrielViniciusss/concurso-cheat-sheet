@@ -35,6 +35,7 @@ npm run dev                  # http://localhost:3100
 | `AI_PROVIDER` | `gemini` (provisório, ver `docs/setup/gemini.md`) ou `anthropic` | sim, na etapa 5 |
 | `GEMINI_API_KEY` | Google AI Studio → Get API key (provisório, etapa 5) | sim, quando existir |
 | `AI_MODEL_HEAVY` / `AI_MODEL_LIGHT` | modelos de tarefas pesadas e leves (`docs/setup/gemini.md`) | sim, na etapa 5 |
+| `AI_USER_MONTHLY_TOKENS` / `AI_GLOBAL_MONTHLY_TOKENS` | cota de IA por pessoa e teto do site, tokens por mês (padrão 2 e 20 milhões) | não |
 | `ANTHROPIC_API_KEY` | Console da Anthropic → API Keys (destino final da IA) | quando existir |
 | `CRON_SECRET` | valor aleatório (`openssl rand -hex 32`), protege as tarefas agendadas | só na Vercel |
 | `SUPABASE_ACCESS_TOKEN` | token pessoal do Supabase, para `scripts/supabase-auth.mjs` | nunca |

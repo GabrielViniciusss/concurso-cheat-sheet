@@ -13,3 +13,5 @@ Uma decisão por arquivo, numerada, com: **contexto**, **decisão**, **por quê*
 | [0006](0006-concurso-manual-privado.md) | Concurso cadastrado na mão fica privado até um admin publicar | 2026-12-21 |
 | [0007](0007-cronograma-por-conteudo-e-sem-ia.md) | Cronograma só por conteúdo, montado e reorganizado sem IA | 2026-12-22 |
 | [0008](0008-gemini-provisorio.md) | Gemini como IA provisória para testes; o objetivo continua sendo o Claude | 2026-12-22 |
+| [0009](0009-materiais-globais-da-ia.md) | Material gerado pela IA sobre assunto comum fica global; acréscimos viram solicitação | 2026-12-21 |
+| [0010](0010-ia-cota-e-tarefas-em-etapas.md) | Cota de IA em tokens; tarefas longas em etapas puxadas pela página; edital em cache pelo SHA-256 | 2026-12-21 |

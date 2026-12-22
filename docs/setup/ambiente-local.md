@@ -24,6 +24,7 @@ por outro projeto nesta máquina; não mate processos que você não iniciou.
 | `SUPABASE_ACCESS_TOKEN` | configuração do Auth pela Management API | https://supabase.com/dashboard/account/tokens (acesso total) | **nunca** |
 | `AI_PROVIDER`, `AI_MODEL_HEAVY`, `AI_MODEL_LIGHT` | provedor e modelos da IA (etapa 5) | ver [gemini.md](gemini.md) | sim |
 | `GEMINI_API_KEY` | IA provisória (etapa 5) | ver [gemini.md](gemini.md) | sim, sensível |
+| `AI_USER_MONTHLY_TOKENS`, `AI_GLOBAL_MONTHLY_TOKENS` | cota de IA (opcional; padrão 2 e 20 milhões de tokens/mês) | — | não |
 | `ANTHROPIC_API_KEY` | IA, destino final | ver [anthropic.md](anthropic.md) | sim, sensível |
 | `CRON_SECRET` | autentica as tarefas agendadas ([vercel.md](vercel.md#tarefas-agendadas-vercel-cron)) | gerado aleatório direto na Vercel | só lá, sensível |
 | `VERCEL_OIDC_TOKEN` | escrito pela CLI da Vercel ao ligar o projeto; o app não usa | automático | não |
@@ -39,12 +40,13 @@ sem `=` quebra a CLI do Supabase.
 | `npm run dev` / `build` / `start` | Next.js |
 | `npm run typecheck` / `lint` | TypeScript e ESLint |
 | `npm test` | Vitest, unitários (`src/**/*.test.ts`) |
-| `npm run test:integration` | Vitest contra o Supabase real (`tests/integration/`), cria e apaga contas `@example.com` |
+| `npm run test:integration` | Vitest contra o Supabase real (`tests/integration/`), cria e apaga contas `@example.com`. `ai-live.test.ts` só chama a IA com `AI_LIVE=1` (e lê o edital com `AI_LIVE_EDITAL=1`) |
 | `npm run db:push` / `db:types` | migrations e tipos (ver [supabase.md](supabase.md)) |
 | `npm run admin:grant -- email` | torna uma conta administradora |
 | `node scripts/supabase-auth.mjs [--apply]` | confere/aplica URLs e modelos de e-mail do Auth |
 | `node scripts/screenshots.mjs --dark` | prints 390/1280 px, claro e escuro, com conta temporária |
 | `node scripts/smoke.mjs [--width 390] [--shots .screenshots]` | teste de ponta a ponta no navegador (fluxos principais, erros de console) com conta temporária; precisa do servidor na 3100 (`npm run dev`, ou `npm run build && npx next start -p 3100`, mais rápido e estável). O envio de prova real só roda com os PDFs de `.fixtures/provas/` ([../features/questions/extraction.md](../features/questions/extraction.md)) |
+| `node scripts/smoke-ai.mjs [--width 390] [--shots .screenshots]` | fluxos com IA no navegador: lê o edital da PF (`.fixtures/editais/pf25-edital.pdf`, ver [../features/exams/edital_reading.md](../features/exams/edital_reading.md)), cria o concurso, pede um cronograma no chat e aceita. Primeira leitura leva minutos; depois vem do cache. Gasta cota |
 
 ## Particularidades do WSL
 

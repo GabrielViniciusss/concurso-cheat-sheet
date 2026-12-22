@@ -17,7 +17,7 @@ Entrar, cadastro e recuperação de senha estão em [../auth/](../auth/README.md
 
 | Rota | Acesso | O que é |
 |---|---|---|
-| `/conta` | logado | perfil, ranking de questões (sair/voltar), senha e exclusão, em cartões |
+| `/conta` | logado | perfil, uso de IA no mês, ranking de questões (sair/voltar), senha e exclusão, em cartões |
 | `/inicio` | logado | página inicial (hoje: saudação pelo fuso e estado vazio) |
 
 ## Dados
@@ -38,6 +38,9 @@ Migrations: `supabase/migrations/20261221000000_base_profiles.sql`, `…000100_b
 - O usuário lê e edita só o próprio perfil, e só `display_name` e `timezone` (grant por coluna). `role` nunca muda
   pelo app.
 - `anon` não lê nada. O e-mail nunca sai de `auth.users`.
+- **Uso de IA** (cartão em `/conta`, só com IA configurada): barra com a porcentagem da cota do mês ("Você usou X% da
+  cota deste mês (… de … tokens). Renova em 1º de …") e aviso quando o teto do site foi atingido. Dados em
+  `ai_usage` ([../ai/README.md](../ai/README.md)).
 - Toda action de `/conta` começa por `requireUser()`.
 
 ## Arquivos principais

@@ -4,7 +4,10 @@ import type { Database } from "@/lib/supabase/database.types";
 
 // Removes PDFs that were uploaded from a form that was never saved (nothing references them)
 // and are older than a day, so a form being filled right now is never touched.
-export async function removeOrphanUploads(admin: SupabaseClient<Database>): Promise<{ removed: number }> {
+export async function removeOrphanUploads(admin: SupabaseClient<Database>): Promise<{ removed: number; staleJobs: number }> {
+  // AI readings abandoned for a month first, so their files count as orphans below.
+  const stale = await admin.rpc("delete_stale_ai_jobs", { max_age: "30 days" });
+  if (stale.error) throw stale.error;
   const { data, error } = await admin.rpc("orphan_uploads", { min_age: "24 hours", max_rows: 1000 });
   if (error) throw error;
 
@@ -19,5 +22,5 @@ export async function removeOrphanUploads(admin: SupabaseClient<Database>): Prom
       removed += gone?.length ?? 0;
     }
   }
-  return { removed };
+  return { removed, staleJobs: stale.data ?? 0 };
 }

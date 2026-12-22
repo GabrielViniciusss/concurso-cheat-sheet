@@ -5,7 +5,69 @@ export type Database = {
   
   "public": {
           Tables: {
-            "bancas": {
+            "ai_jobs": {
+                  Row: {
+                    "created_at": string,"error": string | null,"id": string,"kind": string,"state": NonNullable<Json>,"status": Database["public"]['Enums']["ai_job_status"],"step": number,"target_id": string | null,"total_steps": number,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"error"?: string | null,"id"?: string,"kind": string,"state"?: NonNullable<Json>,"status"?: Database["public"]['Enums']["ai_job_status"],"step"?: number,"target_id"?: string | null,"total_steps"?: number,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"error"?: string | null,"id"?: string,"kind"?: string,"state"?: NonNullable<Json>,"status"?: Database["public"]['Enums']["ai_job_status"],"step"?: number,"target_id"?: string | null,"total_steps"?: number,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"ai_proposals": {
+                  Row: {
+                    "created_at": string,"decided_at": string | null,"id": string,"kind": string,"payload": NonNullable<Json>,"result": Json | null,"status": Database["public"]['Enums']["ai_proposal_status"],"summary": string,"title": string,"updated_at": string,"user_exam_id": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"decided_at"?: string | null,"id"?: string,"kind": string,"payload": NonNullable<Json>,"result"?: Json | null,"status"?: Database["public"]['Enums']["ai_proposal_status"],"summary"?: string,"title": string,"updated_at"?: string,"user_exam_id"?: string | null,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"decided_at"?: string | null,"id"?: string,"kind"?: string,"payload"?: NonNullable<Json>,"result"?: Json | null,"status"?: Database["public"]['Enums']["ai_proposal_status"],"summary"?: string,"title"?: string,"updated_at"?: string,"user_exam_id"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ai_proposals_user_exam_id_user_id_fkey"
+      columns: ["user_exam_id","user_id"]
+isOneToOne: false
+      referencedRelation: "user_exams"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
+                },"ai_usage": {
+                  Row: {
+                    "input_tokens": number,"month": string,"output_tokens": number,"requests": number,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "input_tokens"?: number,"month": string,"output_tokens"?: number,"requests"?: number,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "input_tokens"?: number,"month"?: string,"output_tokens"?: number,"requests"?: number,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"ai_usage_global": {
+                  Row: {
+                    "input_tokens": number,"month": string,"output_tokens": number,"requests": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "input_tokens"?: number,"month": string,"output_tokens"?: number,"requests"?: number,"updated_at"?: string
+                  }
+                  Update: {
+                    "input_tokens"?: number,"month"?: string,"output_tokens"?: number,"requests"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"bancas": {
                   Row: {
                     "created_at": string,"id": string,"name": string,"originals_hidden": boolean,"website": string | null
                   }
@@ -15,6 +77,40 @@ export type Database = {
                   }
                   Update: {
                     "created_at"?: string,"id"?: string,"name"?: string,"originals_hidden"?: boolean,"website"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"chat_messages": {
+                  Row: {
+                    "content": string,"created_at": string,"id": string,"proposal_ids": (string)[],"role": string,"sources": NonNullable<Json>,"turns": Json | null,"user_exam_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "content": string,"created_at"?: string,"id"?: string,"proposal_ids"?: (string)[],"role": string,"sources"?: NonNullable<Json>,"turns"?: Json | null,"user_exam_id": string,"user_id"?: string
+                  }
+                  Update: {
+                    "content"?: string,"created_at"?: string,"id"?: string,"proposal_ids"?: (string)[],"role"?: string,"sources"?: NonNullable<Json>,"turns"?: Json | null,"user_exam_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "chat_messages_user_exam_id_user_id_fkey"
+      columns: ["user_exam_id","user_id"]
+isOneToOne: false
+      referencedRelation: "user_exams"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
+                },"edital_readings": {
+                  Row: {
+                    "created_at": string,"general": Json | null,"model": string | null,"pages": number,"roles": NonNullable<Json>,"sha256": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"general"?: Json | null,"model"?: string | null,"pages": number,"roles"?: NonNullable<Json>,"sha256": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"general"?: Json | null,"model"?: string | null,"pages"?: number,"roles"?: NonNullable<Json>,"sha256"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -73,14 +169,14 @@ isOneToOne: false
                   ]
                 },"exams": {
                   Row: {
-                    "banca_id": string | null,"created_at": string,"created_by": string | null,"edital_path": string | null,"edital_version": number,"exam_date": string | null,"id": string,"is_public": boolean,"official_url": string | null,"organization": string | null,"registration_end": string | null,"title": string,"updated_at": string
+                    "banca_id": string | null,"created_at": string,"created_by": string | null,"edital_path": string | null,"edital_sha256": string | null,"edital_version": number,"exam_date": string | null,"id": string,"is_public": boolean,"official_url": string | null,"organization": string | null,"registration_end": string | null,"title": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "banca_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"edital_path"?: string | null,"edital_version"?: number,"exam_date"?: string | null,"id"?: string,"is_public"?: boolean,"official_url"?: string | null,"organization"?: string | null,"registration_end"?: string | null,"title": string,"updated_at"?: string
+                    "banca_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"edital_path"?: string | null,"edital_sha256"?: string | null,"edital_version"?: number,"exam_date"?: string | null,"id"?: string,"is_public"?: boolean,"official_url"?: string | null,"organization"?: string | null,"registration_end"?: string | null,"title": string,"updated_at"?: string
                   }
                   Update: {
-                    "banca_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"edital_path"?: string | null,"edital_version"?: number,"exam_date"?: string | null,"id"?: string,"is_public"?: boolean,"official_url"?: string | null,"organization"?: string | null,"registration_end"?: string | null,"title"?: string,"updated_at"?: string
+                    "banca_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"edital_path"?: string | null,"edital_sha256"?: string | null,"edital_version"?: number,"exam_date"?: string | null,"id"?: string,"is_public"?: boolean,"official_url"?: string | null,"organization"?: string | null,"registration_end"?: string | null,"title"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -611,7 +707,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "apply_schedule_plan":
+            "ai_month":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"apply_schedule_plan":
 { Args: { "p_plan": Json,"p_schedule_id": string }; Returns: undefined
                            },
 "can_edit_exam":
@@ -622,6 +721,9 @@ isOneToOne: false
                            },
 "can_read_exam":
 { Args: { "target": string }; Returns: boolean
+                           },
+"delete_stale_ai_jobs":
+{ Args: { "max_age"?: string }; Returns: number
                            },
 "display_names":
 { Args: { "user_ids": (string)[] }; Returns: {
@@ -673,6 +775,9 @@ isOneToOne: false
               "ends_at": string,"starts_at": string
             }[]
                            },
+"record_ai_usage":
+{ Args: { "p_input": number,"p_output": number,"p_user": string }; Returns: undefined
+                           },
 "role_exam":
 { Args: { "target": string }; Returns: string
                            },
@@ -691,7 +796,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "app_role": "user"|"admin","content_author": "user"|"ai","material_kind": "markdown"|"pdf"|"link"|"note","prior_exam_status": "review"|"published","question_format": "multiple_choice"|"true_false","question_origin": "original"|"ai"|"manual","question_status": "valid"|"annulled"|"outdated","schedule_status": "draft"|"active","session_kind": "study"|"mock"|"review"|"rest"
+            "ai_job_status": "running"|"done"|"failed","ai_proposal_status": "pending"|"accepted"|"rejected","app_role": "user"|"admin","content_author": "user"|"ai","material_kind": "markdown"|"pdf"|"link"|"note","prior_exam_status": "review"|"published","question_format": "multiple_choice"|"true_false","question_origin": "original"|"ai"|"manual","question_status": "valid"|"annulled"|"outdated","schedule_status": "draft"|"active","session_kind": "study"|"mock"|"review"|"rest"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -807,7 +912,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "app_role": ["user", "admin"],"content_author": ["user", "ai"],"material_kind": ["markdown", "pdf", "link", "note"],"prior_exam_status": ["review", "published"],"question_format": ["multiple_choice", "true_false"],"question_origin": ["original", "ai", "manual"],"question_status": ["valid", "annulled", "outdated"],"schedule_status": ["draft", "active"],"session_kind": ["study", "mock", "review", "rest"]
+            "ai_job_status": ["running", "done", "failed"],"ai_proposal_status": ["pending", "accepted", "rejected"],"app_role": ["user", "admin"],"content_author": ["user", "ai"],"material_kind": ["markdown", "pdf", "link", "note"],"prior_exam_status": ["review", "published"],"question_format": ["multiple_choice", "true_false"],"question_origin": ["original", "ai", "manual"],"question_status": ["valid", "annulled", "outdated"],"schedule_status": ["draft", "active"],"session_kind": ["study", "mock", "review", "rest"]
           }
         }
 } as const

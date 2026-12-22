@@ -9,7 +9,7 @@ agente começa por aqui.
 | 2. Concurso na mão e biblioteca de materiais (leitor e editor) | **feita** e publicada |
 | 3. Cronograma manual e tela "Hoje" | **feita** e publicada |
 | 4. Banco de questões, envio de prova em PDF, listas, marcações, caderno de erros | **feita** e publicada |
-| 5. IA: edital, chat, propostas, cronograma conversado, materiais, classificação, perfil da banca, inéditas, dúvidas | não começada; depende da chave (provisório: Gemini, [setup/gemini.md](setup/gemini.md)) |
+| 5. IA: edital, chat, propostas, cronograma conversado, materiais, classificação, perfil da banca, inéditas, dúvidas | **em andamento** (Gemini provisório): base, leitura do edital, chat e propostas feitos; faltam materiais, classificação, perfil da banca, inéditas e dúvidas |
 | 6. Simulados e discursiva | não começada |
 | 7. Radar (PCI) e busca automática de provas | não começada |
 | 8. Fórum, desempenho, compartilhamento, avisos | não começada |
@@ -18,8 +18,8 @@ Construído até agora: [features/](features/README.md). Publicado em https://co
 
 ## Pendências do dono do projeto
 
-- [ ] Segunda chave do Gemini, para a Vercel (a local já está no `.env.local` e foi testada;
-  [setup/gemini.md](setup/gemini.md)). IA no plano gratuito = só testes com conteúdo próprio.
+- [x] Chave do Gemini na Vercel (2026-12-21, sensível, com `AI_PROVIDER` e os modelos). IA no plano gratuito = só
+  testes com conteúdo próprio ([setup/gemini.md](setup/gemini.md)).
 - [ ] Chave da API do Claude, destino final da IA ([setup/anthropic.md](setup/anthropic.md)).
 
 Feito em 2026-12-21: Auth do Supabase em produção (URLs e modelos de e-mail via `scripts/supabase-auth.mjs`), conta
@@ -34,6 +34,12 @@ Pedidos feitos durante o trabalho que complementam a [spec](spec/prompt.md). Val
   ([decisions/0007](decisions/0007-cronograma-por-conteudo-e-sem-ia.md)).
 - **IA provisória no Gemini** (2026-12-22): até haver chave do Claude, a etapa 5 usa o Gemini só para testes, atrás
   de uma camada de provedor; o objetivo final é o Claude ([decisions/0008](decisions/0008-gemini-provisorio.md)).
+- **Uso principal do site** (2026-12-21): a IA lê o edital, separa os conteúdos, gera os materiais em Markdown e
+  monta o cronograma interativo (a tela "Hoje" desenha; a IA só gera os dados). Depois de criar o concurso pelo
+  edital, oferecer um fluxo guiado: "gerar materiais dos tópicos sem material" e "montar meu cronograma com IA".
+- **Materiais globais** (2026-12-21): material gerado pela IA sobre um assunto comum fica global e é reaproveitado;
+  acréscimos a um global, pedidos por usuários ou pela IA (mudança de regra, por exemplo), viram solicitação para o
+  administrador ([decisions/0009](decisions/0009-materiais-globais-da-ia.md)).
 
 - **Etapa 4 — classificação manual das questões** (2026-12-21): na tela de conferência da prova, selecionar várias
   questões de uma vez e definir matéria, assunto e dificuldade em lote. Na etapa 5 a IA só automatiza essa mesma
@@ -47,10 +53,19 @@ Pedidos feitos durante o trabalho que complementam a [spec](spec/prompt.md). Val
 
 ## Próximo passo
 
-Etapa 5 (spec §4.6 e §8 item 5), a IA, atrás de `src/lib/ai/` com o provedor em `AI_PROVIDER` (Gemini por enquanto):
-ler o edital, chat do concurso, propostas (pendente → aceita/recusada), cronograma conversado, materiais,
-**classificação de questões** (preenche a mesma classificação manual da conferência como sugestão), perfil da
-banca, questões inéditas e dúvidas. Antes, a segunda chave do Gemini na Vercel (pendência do dono).
+Continuar a etapa 5 ([features/ai/](features/ai/README.md)). Feito: camada de IA (`src/lib/ai/`, adaptador do
+Gemini, cota em tokens, tarefas em etapas), leitura do edital com cache ([features/exams/edital_reading.md](features/exams/edital_reading.md)),
+propostas e chat do concurso com ferramentas e fontes ([features/ai/chat.md](features/ai/chat.md)). Na ordem:
+
+1. **Materiais com IA** (spec §4.4 e [decisão 0009](decisions/0009-materiais-globais-da-ia.md)): gerar a partir de
+   tópicos (por partes, seção a seção), globais por assunto comum com cópia própria, solicitações de acréscimo ao
+   global para o admin, melhorar um existente, notas/PDF → material, "gerado por IA, não revisado".
+2. **Fluxo guiado** depois de criar o concurso pelo edital: gerar materiais dos tópicos sem material e montar o
+   cronograma com IA (modelo pesado, em etapas).
+3. Classificação de questões na conferência (sugestão, com aviso de divergência).
+4. Perfil da banca (por código, mostrando a amostra), inéditas (com conferência por segunda chamada), dúvidas nas
+   questões ("Minhas dúvidas").
+5. Adaptador da Anthropic quando houver chave.
 
 Etapa 4 entregue ([features/questions/](features/questions/README.md)): envio de prova e gabarito em PDF com
 extração por código (FGV e Cebraspe), conferência com classificação em lote, banco com filtros (geral e na aba do

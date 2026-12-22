@@ -6,6 +6,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { siteConfig } from "@/config/site";
 import { SubmitButton } from "@/components/forms";
 import { createClient } from "@/lib/supabase/server";
+import { aiAvailable } from "@/lib/ai";
+import { formatTokens, renewalDate, usagePercent } from "@/lib/ai/format";
+import { usageOf } from "@/lib/ai/usage";
 import { setRankingOptOut } from "../questoes/actions";
 import { DeleteAccountForm, PasswordForm, ProfileForm } from "./forms";
 
@@ -14,7 +17,7 @@ export const metadata: Metadata = { title: "Conta" };
 export default function AccountPage() {
   return (
     <div className="mx-auto max-w-reading">
-      <PageHeader title="Conta" description="Seus dados, o ranking, sua senha e a exclusão da conta." />
+      <PageHeader title="Conta" description="Seus dados, o uso de IA, o ranking, sua senha e a exclusão da conta." />
       <Suspense fallback={<AccountSkeleton />}>
         <AccountContent />
       </Suspense>
@@ -41,6 +44,9 @@ async function AccountContent() {
       <Section id="perfil" title="Perfil" description="Seu nome aparece para outras pessoas no fórum e no ranking. O e-mail, nunca.">
         <ProfileForm displayName={user.displayName} timezone={user.timezone} email={user.email} />
       </Section>
+      <Section id="uso-ia" title="Uso de IA" description="Leitura de edital, chat, materiais e dúvidas gastam da sua cota mensal. Sem cota, só a IA para.">
+        <AiUsage />
+      </Section>
       <Section id="ranking" title="Ranking de questões" description="Seu nome de exibição aparece no ranking da temporada. Você pode sair a qualquer momento.">
         <RankingChoice />
       </Section>
@@ -54,6 +60,39 @@ async function AccountContent() {
       >
         <DeleteAccountForm />
       </Section>
+    </div>
+  );
+}
+
+async function AiUsage() {
+  const user = await requireUser();
+  if (!aiAvailable()) return <p className="text-sm text-muted-foreground">A IA não está configurada neste site.</p>;
+  let usage;
+  try {
+    usage = await usageOf(user.id);
+  } catch {
+    return <p className="text-sm text-muted-foreground">Não deu para ler o seu uso agora.</p>;
+  }
+  const percent = usagePercent(usage.used, usage.limit);
+  return (
+    <div className="grid gap-2">
+      <div
+        className="h-2.5 overflow-hidden rounded-full bg-muted"
+        role="progressbar"
+        aria-label="Cota de IA usada neste mês"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percent}
+      >
+        <div className="h-full rounded-full bg-primary" style={{ width: `${percent}%` }} />
+      </div>
+      <p className="text-sm">
+        Você usou <strong>{percent}%</strong> da cota deste mês ({formatTokens(usage.used)} de {formatTokens(usage.limit)} tokens).
+        Renova em {renewalDate(usage.month)}.
+      </p>
+      {usage.globalReached && (
+        <p className="text-sm text-destructive">A IA do site atingiu o limite deste mês e volta em {renewalDate(usage.month)}.</p>
+      )}
     </div>
   );
 }

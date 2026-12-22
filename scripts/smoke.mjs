@@ -2,6 +2,7 @@
 // End-to-end smoke test of the main flows in a real browser, with a throwaway
 // @example.com account that is deleted at the end (files and private concursos too).
 // Usage: node scripts/smoke.mjs [--base http://localhost:3100] [--headed] [--shots .screenshots] [--width 390]
+// The flows that call the AI are in scripts/smoke-ai.mjs (slow, and they spend quota).
 // Each stage adds its flow here. Fails with exit code 1 on the first broken step.
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
@@ -80,7 +81,8 @@ try {
     await page.getByLabel("Nome do concurso", { exact: true }).fill("TRT Teste 2027");
     await page.getByLabel("Banca", { exact: true }).fill("Banca Fumaça");
     await page.getByLabel("Data da prova", { exact: true }).fill("2027-03-14");
-    await page.locator('input[type="file"]').setInputFiles(pdfPath);
+    // With the AI on, the page also has the "read the edital" upload above the manual form.
+    await page.locator('section[aria-labelledby="manual-title"] input[type="file"]').setInputFiles(pdfPath);
     await expect(page.getByText(/smoke-.*\.pdf/)).toBeVisible();
     await page.getByLabel("Cargo", { exact: true }).fill("Analista de TI");
     await page.getByRole("button", { name: "Criar concurso" }).click();

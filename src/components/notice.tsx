@@ -8,6 +8,7 @@ const NOTICES: Record<string, string> = {
   "senha-alterada": "Senha alterada.",
   "conta-excluida": "Sua conta e seus dados foram excluídos.",
   "concurso-criado": "Concurso criado. Agora cadastre as matérias e os tópicos do edital.",
+  "edital-lido": "Concurso criado a partir do edital. Confira o conteúdo e as regras: dá para corrigir aqui.",
   "concurso-salvo": "Concurso salvo.",
   "concurso-excluido": "Concurso excluído. Seus materiais continuam na biblioteca.",
   "material-criado": "Material criado.",

@@ -13,7 +13,7 @@ import { splitTopicLines } from "@/lib/exams/topics";
 type Group = { discipline: string; text: string };
 
 export function TopicsEditor({
-  groups: initial,
+  groups,
   action,
   onDone,
 }: {
@@ -22,8 +22,37 @@ export function TopicsEditor({
   onDone?: string;
 }) {
   const [state, formAction] = useActionState(action, {});
-  const [groups, setGroups] = useState<Group[]>(() =>
-    initial.length ? initial.map((group) => ({ discipline: group.discipline, text: group.topics.join("\n") })) : [{ discipline: "", text: "" }],
+  return (
+    <form action={formAction} className="grid gap-4">
+      <TopicsFields groups={groups} />
+      <FormMessage state={state} />
+      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end">
+        {onDone && (
+          <Button variant="ghost" asChild>
+            <a href={onDone}>Voltar</a>
+          </Button>
+        )}
+        <SubmitButton pendingText="Salvando…">Salvar conteúdo</SubmitButton>
+      </div>
+    </form>
+  );
+}
+
+// The cards alone, posting a JSON "topics" field: used by the editor above and by the review of an edital
+// read by the AI, where they sit inside a bigger form.
+export function TopicsFields({
+  groups: initial,
+  pages,
+  editalUrl,
+}: {
+  groups: { discipline: string; topics: string[] }[];
+  pages?: (number | null)[];
+  editalUrl?: string | null;
+}) {
+  const [groups, setGroups] = useState<(Group & { page?: number | null })[]>(() =>
+    initial.length
+      ? initial.map((group, i) => ({ discipline: group.discipline, text: group.topics.join("\n"), page: pages?.[i] }))
+      : [{ discipline: "", text: "" }],
   );
   const update = (index: number, patch: Partial<Group>) => setGroups((current) => current.map((group, i) => (i === index ? { ...group, ...patch } : group)));
 
@@ -35,7 +64,7 @@ export function TopicsEditor({
   const total = groups.reduce((sum, group) => sum + splitTopicLines(group.text).length, 0);
 
   return (
-    <form action={formAction} className="grid gap-4">
+    <div className="grid gap-4">
       <input type="hidden" name="topics" value={payload} />
       <p className="text-sm text-muted-foreground">
         Uma matéria por cartão e um tópico por linha. Dá para colar a lista do edital: marcadores como “1.” e “-” saem
@@ -54,7 +83,18 @@ export function TopicsEditor({
             </Button>
           </div>
           <div className="grid gap-1.5">
-            <Label htmlFor={`g${index}-topics`}>Tópicos ({splitTopicLines(group.text).length})</Label>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <Label htmlFor={`g${index}-topics`}>Tópicos ({splitTopicLines(group.text).length})</Label>
+              {group.page ? (
+                editalUrl ? (
+                  <a href={`${editalUrl}#page=${group.page}`} target="_blank" rel="noreferrer" className="text-sm text-muted-foreground underline underline-offset-2">
+                    Edital, página {group.page}
+                  </a>
+                ) : (
+                  <span className="text-sm text-muted-foreground">Edital, página {group.page}</span>
+                )
+              ) : null}
+            </div>
             <Textarea
               id={`g${index}-topics`}
               value={group.text}
@@ -65,19 +105,12 @@ export function TopicsEditor({
           </div>
         </fieldset>
       ))}
-      <Button type="button" variant="outline" className="justify-self-start" onClick={() => setGroups([...groups, { discipline: "", text: "" }])}>
-        <Plus aria-hidden /> Adicionar matéria
-      </Button>
-      <FormMessage state={state} />
-      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end">
-        <p className="text-sm text-muted-foreground sm:mr-auto">{total} tópicos no total.</p>
-        {onDone && (
-          <Button variant="ghost" asChild>
-            <a href={onDone}>Voltar</a>
-          </Button>
-        )}
-        <SubmitButton pendingText="Salvando…">Salvar conteúdo</SubmitButton>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="button" variant="outline" onClick={() => setGroups([...groups, { discipline: "", text: "" }])}>
+          <Plus aria-hidden /> Adicionar matéria
+        </Button>
+        <p className="text-sm text-muted-foreground">{total} tópicos no total.</p>
       </div>
-    </form>
+    </div>
   );
 }

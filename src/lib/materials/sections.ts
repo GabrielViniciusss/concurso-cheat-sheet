@@ -104,28 +104,36 @@ export function formatSectionList(numbers: number[]): string {
   return parts.join(", ");
 }
 
-// Share of the text taken by the given top-level sections (0 to 1), and which of them exist.
-export function sectionShare(markdown: string, tops: number[]): { share: number; found: number[] } {
+export type SectionRange = { top: number; title: string; start: number; end: number };
+
+// Where each top-level section starts and ends in the text (offsets), in order.
+export function topSectionRanges(markdown: string): SectionRange[] {
   const tree = parser.parse(markdown) as Root;
   const sections = sectionsFromTree(tree);
-  const starts: { top: number; offset: number }[] = [];
+  const starts: { top: number; title: string; offset: number }[] = [];
   let index = 0;
   visit(tree, "heading", (node) => {
     const section = sections[index++];
     if (section?.number && !section.number.includes(".") && node.position) {
-      starts.push({ top: Number(section.number), offset: node.position.start.offset ?? 0 });
+      starts.push({ top: Number(section.number), title: section.title, offset: node.position.start.offset ?? 0 });
     }
   });
+  return starts.map((start, i) => ({ top: start.top, title: start.title, start: start.offset, end: starts[i + 1]?.offset ?? markdown.length }));
+}
+
+// Share of the text taken by the given top-level sections (0 to 1), and which of them exist.
+export function sectionShare(markdown: string, tops: number[]): { share: number; found: number[] } {
+  const ranges = topSectionRanges(markdown);
   const total = markdown.length;
-  if (total === 0 || starts.length === 0) return { share: 0, found: [] };
+  if (total === 0 || ranges.length === 0) return { share: 0, found: [] };
   const wanted = new Set(tops);
   let covered = 0;
   const found: number[] = [];
-  starts.forEach((start, i) => {
-    if (!wanted.has(start.top)) return;
-    found.push(start.top);
-    covered += (starts[i + 1]?.offset ?? total) - start.offset;
-  });
+  for (const range of ranges) {
+    if (!wanted.has(range.top)) continue;
+    found.push(range.top);
+    covered += range.end - range.start;
+  }
   return { share: covered / total, found };
 }
 

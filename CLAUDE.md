@@ -110,6 +110,8 @@ edital, materiais, cronograma, questões, simulados e discursiva, com uma IA que
 | `node scripts/supabase-auth.mjs [--apply]` | URLs e modelos de e-mail do Auth como código (nunca edite pelo painel) |
 | `node scripts/screenshots.mjs --dark` | prints em 390 px e 1280 px, claro e escuro (skill `conferir-telas`) |
 | `node scripts/smoke.mjs` | ponta a ponta no navegador com conta temporária; cada etapa acrescenta seu fluxo |
+| `node scripts/smoke-ai.mjs` | fluxos com IA no navegador (lê o edital, chat, propostas); lento e gasta cota |
+| `AI_LIVE=1 npx vitest run tests/integration/ai-live.test.ts` | chamadas reais à IA (`AI_LIVE_EDITAL=1` lê o edital da PF); gasta cota |
 
 ## Documentação (obrigatória)
 

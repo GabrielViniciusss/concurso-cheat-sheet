@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { BACK_TO_HOME, MAIN_NAV, examBottomNav, examIdFromPath, examMore, examNav, isActive, isInMore, type NavItem } from "./nav-items";
+import { MAIN_NAV, examBottomNav, examIdFromPath, examMore, examNav, isActive, isInMore, type NavItem } from "./nav-items";
 
 function SidebarLink({ item, pathname }: { item: NavItem; pathname: string }) {
   const active = isActive(pathname, item);
@@ -55,7 +55,7 @@ function SidebarNavFor({ pathname }: { pathname: string }) {
 
 function BottomNavFor({ pathname }: { pathname: string }) {
   const examId = examIdFromPath(pathname);
-  const items = examId ? [...examBottomNav(examId), BACK_TO_HOME] : MAIN_NAV;
+  const items = examId ? examBottomNav(examId) : MAIN_NAV;
   const more = examId ? examMore(examId) : null;
   return (
     <nav
@@ -64,7 +64,7 @@ function BottomNavFor({ pathname }: { pathname: string }) {
     >
       <ul className="mx-auto flex h-(--bottom-nav-height) max-w-md items-stretch justify-around">
         {items.map((item) => {
-          const active = item === more ? isInMore(pathname, examId!) : item !== BACK_TO_HOME && isActive(pathname, item);
+          const active = item === more ? isInMore(pathname, examId!) : isActive(pathname, item);
           const Icon = item.icon;
           return (
             <li key={item.href} className="flex-1">
