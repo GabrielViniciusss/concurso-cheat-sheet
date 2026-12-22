@@ -1,6 +1,7 @@
 // Parser of the Diário Oficial da União XML files that INlabs (Imprensa Nacional open data) ships inside each day's
-// ZIP: one file per act, `<código do jornal>_<AAAAMMDD>_<idMateria>[-n].xml`, UTF-8 with BOM. Pure: unit-tested with
-// a hand-written fixture in dou-xml.test.ts.
+// ZIP: one file per act, `<código do jornal>_<AAAAMMDD>_<idMateria>[-n].xml` (long acts split in parts -1, -2…), UTF-8
+// with BOM. Pure: unit-tested with short snippets in dou-xml.test.ts and text.test.ts; the rules were calibrated on
+// the real section 3 ZIPs of 17, 18 and 21/12/2026 (docs/features/radar/sync.md has the measurement).
 //
 // Schema (element and attribute names, pubDate as dd/mm/aaaa, HTML inside the Texto CDATA, pdfPage as the link):
 // - Imprensa Nacional's "Dicionário de Dados do XML" (LAI request NUP 00137.009396/2023-18), reproduced in
@@ -31,7 +32,6 @@ import {
   fold,
   htmlToText,
   isConcursoOpening,
-  mentionsConcursoPublico,
   parseDate,
   registrationPeriod,
   rolesFromNotice,
@@ -104,56 +104,197 @@ export function parseDouArticle(xml: string): DouArticle | null {
 const ATTACHMENTS = new Set(["anexo", "quadro", "tabela"]);
 // Frequent "Edital de …" acts that are never a concurso (bot-concurso counted 388 notifications in 6 days).
 const OTHER_EDITAIS = /^edital de (notificacao|intimacao|citacao|leilao|credenciamento|chamamento)/;
-const INSTITUTION = /\b(universidade|instituto|tribunal|agencia|fundacao|conselho|prefeitura|camara|banco|empresa|comando|departamento|policia|ministerio publico|defensoria|secretaria|hospital|centro federal|colegio|escola|autarquia|superintendencia)\b/;
+// Act types that never open a concurso (seen in real section 3 files, December 2026).
+const NOT_OPENING_TYPES = /^(resultado|retificacao|aviso de (prorrogacao|anulacao|licitacao|suspensao|revogacao)|extrato|ratificacao|edital de convocacao|homologacao)/;
+const INSTITUTION = /\b(universidade|instituto|tribunal|agencia|fundacao|conselho|prefeitura|camara|banco|empresa|companhia|comando|departamento|policia|ministerio publico|defensoria|secretaria|receita federal|hospital|centro federal|colegio|escola|autarquia|superintendencia|petroleo|caixa)\b/;
+// Units inside an órgão that sign its editais but are not who hires.
+const SUBUNIT = /^(pro-reitoria|diretoria|coordena|secretaria-adjunta|subsecretaria|secretaria de gestao|departamento de (administracao|gestao|pessoal)|divisao|setor|gabinete|reitoria|campus|comissao|servico de|presidencia|centro de (ciencias|educacao)|faculdade|escola de|instituto de (?!pesquisa)|vice-diretor|\d)/;
 
 /** The órgão from artCategory ("Ministério da Educação/Universidade Federal de X/Pró-Reitoria…"). */
 export function organizationOf(category: string): string | null {
   const parts = category
     .split("/")
     .map((part) => squash(part))
-    .filter((part) => part && !/^(editais e avisos|prefeituras|entidades de fiscalizacao)/.test(fold(part)));
+    .filter((part) => part && !/^(editais e avisos|prefeituras|entidades de fiscalizacao|poder judiciario|estado d)/.test(fold(part)));
   if (parts.length === 0) return null;
-  const institution = [...parts].reverse().find((part) => INSTITUTION.test(fold(part)) && !/^(pro-reitoria|diretoria|coordena)/.test(fold(part)));
-  return institution ?? parts[parts.length - 1];
+  const institution = [...parts].reverse().find((part) => INSTITUTION.test(fold(part)) && !SUBUNIT.test(fold(part)));
+  return institution ?? parts.find((part) => !SUBUNIT.test(fold(part))) ?? parts[parts.length - 1];
 }
 
-/** An act → a Radar item when it is the opening notice of a concurso público; null otherwise. */
+/**
+ * Long acts come split in several files ("…_24776346-1.xml", "-2", …) with the same idMateria; only the first has the
+ * identifica. Joins them in page order, so the schedule in the last part is read with the first.
+ */
+export function mergeDouParts(parts: DouArticle[]): DouArticle {
+  const ordered = [...parts].sort((a, b) => Number(a.id) - Number(b.id) || 0);
+  const first = ordered.find((part) => part.identifica) ?? ordered[0];
+  return { ...first, pdfPage: ordered[0].pdfPage ?? first.pdfPage, texto: ordered.map((part) => part.texto).join("\n") };
+}
+
+/** The INlabs links are http; the same viewer answers on https (checked on 2026-12-22). */
+function secureLink(url: string | null): string | null {
+  return url ? url.replace(/^http:\/\/(pesquisa|www)\.in\.gov\.br\//i, "https://$1.in.gov.br/") : null;
+}
+
+/** Lines before the preamble ("O Reitor da Universidade…, no uso de suas atribuições"): the act's own heading. */
+function headingLines(lines: string[]): string[] {
+  const heading: string[] = [];
+  for (const line of lines.slice(0, 5)) {
+    if (line.length > 300 || /\bno uso d|\btorna(?:r|m)? p[úu]blic|\bresolve\b|\bfaz saber\b/i.test(line)) break;
+    heading.push(line);
+  }
+  return heading;
+}
+
+const MAX_TITLE_NAME = 140;
+
+/** "CONCURSO PÚBLICO DE ADMISSÃO" → "Concurso público de admissão"; mixed case stays. */
+function sentenceCase(line: string): string {
+  const clean = squash(line);
+  if (clean !== clean.toUpperCase()) return clean;
+  // Codes keep their capitals: "(CPAEAM/2027)", "CPNU-2".
+  const lower = clean
+    .split(" ")
+    .map((word) => (/[\d/]/.test(word) ? word : word.toLowerCase()))
+    .join(" ");
+  return lower.charAt(0).toUpperCase() + lower.slice(1);
+}
+
+/** An act → a Radar item when it is the opening notice of a concurso for permanent posts; null otherwise. */
 export function douItemFromArticle(article: DouArticle): RadarItemInput | null {
   const type = fold(article.artType);
-  if (ATTACHMENTS.has(type) || OTHER_EDITAIS.test(type) || type.startsWith("resultado")) return null;
+  if (ATTACHMENTS.has(type) || OTHER_EDITAIS.test(type) || NOT_OPENING_TYPES.test(type)) return null;
   if (!article.identifica && !article.titulo) return null;
+  if (!/concurso|processo seletivo/i.test(article.texto)) return null;
 
   const text = htmlToText(article.texto);
-  const heading = [article.artType, article.identifica, article.ementa, article.titulo, article.subTitulo].join(" ");
-  const explicit = type === "edital de concurso publico" && mentionsConcursoPublico(`${heading} ${text}`);
-  if (!explicit && !isConcursoOpening(heading, text)) return null;
-
+  const name = article.identifica || article.titulo;
+  // The first paragraph repeats the identifica.
+  const lines = text.split("\n").filter((line) => squash(line) !== squash(name));
+  const heading = headingLines(lines);
   const year = article.pubDate ? Number(article.pubDate.slice(0, 4)) : undefined;
-  const { opensAt, closesAt } = registrationPeriod(text, year);
+  const headingText = [article.artType, article.identifica, article.ementa, article.titulo, article.subTitulo, ...heading].join("\n");
+  if (!isConcursoOpening(headingText, text, year)) return null;
+
+  const { opensAt, closesAt } = registrationPeriod(text, year, article.pubDate);
   const salary = salaryFromNotice(text);
   const organization = organizationOf(article.artCategory);
-  const uf = ufFromText(`${article.artCategory} ${article.identifica} ${text.slice(0, 1500)}`);
-  const name = article.identifica || article.titulo;
-  // The first paragraph repeats the identifica: the summary starts after it.
-  const lines = text.split("\n").filter((line) => squash(line) !== squash(name));
+  const place = `${article.artCategory}\n${article.identifica}\n${text.slice(0, 3000)}`.replace(/hor[áa]rio\s+(?:oficial\s+)?de\s+bras[íi]lia(?:\s*[/-]\s*DF)?/gi, "");
+  const uf = ufFromText(place);
+  // "EDITAL DE 17 DE DEZEMBRO DE 2026" says nothing alone: the heading line names the concurso.
+  const numbered = /\bn\s*[.o]?\s*\d/.test(fold(name).replace(/[º°]/g, ""));
+  const subject = !numbered && heading[0] && !/^processo n/i.test(fold(heading[0])) ? ` (${clip(sentenceCase(heading[0]), 110)})` : "";
+  const shortName = clip(name, MAX_TITLE_NAME) + subject;
 
   return {
     externalId: article.idMateria || article.id,
-    title: organization ? `${organization}: ${name}` : name,
+    title: organization ? `${organization}: ${shortName}` : shortName,
     organization,
     banca: bancaFromText(text),
-    roles: rolesFromNotice(text),
-    vacancies: vacanciesFromText(text),
+    roles: rolesFromNotice([...heading, ...lines.slice(heading.length)].join("\n")),
+    vacancies: vacanciesFromText(text.slice(0, 20_000)),
     salaryText: salary?.text ?? null,
     salaryMax: salary?.max ?? null,
-    education: educationFromText(text),
+    education: educationFromText(text.slice(0, 30_000)),
     uf,
     region: ufToRegion(uf) ?? "nacional",
     opensAt,
     closesAt,
-    pageUrl: article.pdfPage,
+    pageUrl: secureLink(article.pdfPage),
     editalUrl: null,
     publishedOn: article.pubDate,
-    summary: clip(article.ementa || lines.join(" "), 500),
+    summary: summaryOf(article.ementa, heading, lines.slice(heading.length)),
   };
+}
+
+/** The heading plus what the preamble says the act does ("torna pública a realização de concurso…"), without the legal basis. */
+function summaryOf(ementa: string, heading: string[], body: string[]): string {
+  if (ementa) return clip(ementa, 500);
+  const preamble = body.slice(0, 3).join(" ");
+  const act = /\b(?:resolve\s+)?torna(?:r|m)?\s+p[úu]blic[oa]s?\b[^.]{10,400}/i.exec(preamble)?.[0];
+  const parts = [...heading.filter((line) => !/^processo n/i.test(fold(line))).map(sentenceCase)];
+  if (act) parts.push(act.charAt(0).toUpperCase() + act.slice(1));
+  return clip(parts.length > 0 ? parts.join(". ") : body.join(" "), 500);
+}
+
+function editalNumber(text: string): string | null {
+  const match = /\bn\s*[.o]?\s*(\d{1,4}(?:\.\d{3})?)\s*\/\s*(\d{4})\b/.exec(fold(text).replace(/[º°]/g, ""));
+  return match ? `${match[1].replace(".", "")}/${match[2]}` : null;
+}
+
+/** "Complementar ao Edital PROGEP nº 206/2026" → "206/2026": one edital per vacancy area, all under the main one. */
+function complementOf(article: DouArticle): string | null {
+  const heading = fold(htmlToText(article.texto).slice(0, 600));
+  const match = /complementar ao edital([^\n]{0,60})/.exec(heading);
+  return match ? editalNumber(match[1]) : null;
+}
+
+/**
+ * Every Radar item among one day's acts. Split acts are joined first. Universities publish a main concurso edital
+ * plus one "edital complementar" per vacancy area on the same day (UFU: 1 + 15): the complementary ones are folded
+ * into the main item (registration from the earliest opening to the latest closing, posts and vacancies added up),
+ * or into the first of them when the main edital is not in the batch.
+ */
+export function douItemsFromArticles(articles: DouArticle[]): RadarItemInput[] {
+  const byMateria = new Map<string, DouArticle[]>();
+  for (const article of articles) {
+    const key = article.idMateria || article.id;
+    byMateria.set(key, [...(byMateria.get(key) ?? []), article]);
+  }
+  const items: RadarItemInput[] = [];
+  const groups = new Map<string, { main?: RadarItemInput; parts: RadarItemInput[] }>();
+  for (const parts of byMateria.values()) {
+    const article = mergeDouParts(parts);
+    const item = douItemFromArticle(article);
+    if (!item) continue;
+    const complement = complementOf(article);
+    const own = editalNumber(article.identifica);
+    const key = (number: string) => `${item.organization ?? ""}|${number}`;
+    if (complement) {
+      const group = groups.get(key(complement)) ?? { parts: [] };
+      group.parts.push(item);
+      groups.set(key(complement), group);
+    } else {
+      if (own) {
+        const group = groups.get(key(own)) ?? { parts: [] };
+        group.main = item;
+        groups.set(key(own), group);
+      }
+      items.push(item);
+    }
+  }
+  for (const { main, parts } of groups.values()) {
+    if (parts.length === 0) continue;
+    const target = main ?? parts[0];
+    if (!main) items.push(target);
+    foldComplements(target, main ? parts : parts.slice(1));
+  }
+  return items;
+}
+
+function foldComplements(target: RadarItemInput, parts: RadarItemInput[]) {
+  if (parts.length === 0) return;
+  const all = [target, ...parts];
+  const opens = all.map((item) => item.opensAt).filter((date): date is string => Boolean(date)).sort();
+  const closes = all.map((item) => item.closesAt).filter((date): date is string => Boolean(date)).sort();
+  target.opensAt = opens[0] ?? null;
+  target.closesAt = closes.at(-1) ?? null;
+  target.roles = [...new Set(all.flatMap((item) => item.roles ?? []))].slice(0, 10);
+  const counts = parts.map((item) => Number(/^(\d+) vagas?$/.exec(item.vacancies ?? "")?.[1] ?? NaN));
+  if (counts.every(Number.isFinite)) {
+    const total = counts.reduce((sum, n) => sum + n, 0);
+    target.vacancies = total === 1 ? "1 vaga" : `${total} vagas`;
+  }
+  const best = all.reduce<RadarItemInput | null>((top, item) => ((item.salaryMax ?? 0) > (top?.salaryMax ?? 0) ? item : top), null);
+  if (best?.salaryMax) {
+    target.salaryMax = best.salaryMax;
+    target.salaryText = best.salaryText;
+  }
+  target.education = [...new Set(all.flatMap((item) => item.education ?? []))];
+  const placed = all.find((item) => item.uf);
+  if (!target.uf && placed) {
+    target.uf = placed.uf;
+    target.region = placed.region;
+  }
+  target.summary = clip(`${target.summary ?? ""} (+${parts.length} editais complementares no mesmo dia.)`, 500);
 }

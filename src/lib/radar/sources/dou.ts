@@ -1,7 +1,7 @@
 import "server-only";
 import { unzipSync } from "fflate";
 import { todayIn } from "@/lib/dates";
-import { douItemFromArticle, parseDouArticle } from "../dou-xml";
+import { douItemsFromArticles, parseDouArticle, type DouArticle } from "../dou-xml";
 import type { RadarItemInput } from "../item";
 import { BRASILIA, type RadarSource } from "../source";
 
@@ -11,7 +11,7 @@ import { BRASILIA, type RadarSource } from "../source";
 // with that cookie and the header origem: 736372697074. 404 = edition not published. Files are out from 10:00
 // (Brasília); INlabs keeps the last 4 months. Concurso openings come out in section 3 (DO3, and the extra DO3E):
 // sections 1 and 2 carry authorizations, appointments and results (HugoCBB/bot-concurso; buscadordeeditais reads
-// only DO3/DO3E). Not yet run against the real service: the account did not exist when this was written.
+// only DO3/DO3E). Login, download and unzip checked against the real service on 2026-12-22.
 
 const BASE = "https://inlabs.in.gov.br";
 const ORIGIN_HEADER = "736372697074";
@@ -69,19 +69,16 @@ async function download(date: string, section: string, cookie: string): Promise<
 
 const decoder = new TextDecoder("utf-8");
 
-/** Concurso openings among the acts of one day's ZIP. Acts over 200 KB are skipped (tables, long annexes). */
+/** Concurso openings among the acts of one day's ZIP. Acts (or parts of a split act) over 200 KB are skipped. */
 export function douItemsFromZip(zip: Uint8Array): RadarItemInput[] {
   const files = unzipSync(zip, { filter: (file) => file.name.toLowerCase().endsWith(".xml") && file.originalSize <= MAX_ACT_BYTES });
-  const items: RadarItemInput[] = [];
+  const articles: DouArticle[] = [];
   for (const name of Object.keys(files)) {
-    const xml = decoder.decode(files[name]);
+    const article = parseDouArticle(decoder.decode(files[name]));
     delete files[name];
-    if (!/concurso/i.test(xml)) continue;
-    const article = parseDouArticle(xml);
-    const item = article ? douItemFromArticle(article) : null;
-    if (item) items.push(item);
+    if (article) articles.push(article);
   }
-  return items;
+  return douItemsFromArticles(articles);
 }
 
 export const douSource: RadarSource = {

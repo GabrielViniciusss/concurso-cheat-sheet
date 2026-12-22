@@ -25,11 +25,18 @@ Login em `logar.php`, cookie `inlabs_session_cookie`, download de `DO3` e `DO3E`
 `public/python/inlabs-auto-download-xml.py`). Os arquivos saem às 10h (Brasília); o INlabs guarda 4 meses. O site não
 guarda os ZIPs: lê na memória e grava só os editais de abertura de concurso.
 
-## O que ainda não foi conferido (até existir a conta)
+## O que já foi conferido (2026-12-22)
 
-- O login de verdade: se o cookie vem na primeira resposta ou depois de um redirecionamento (o código aceita os dois).
-- A resposta para arquivo inexistente: o exemplo oficial trata 404; qualquer resposta que não seja ZIP também conta
-  como "não publicado".
-- O parser com um edital real de abertura: foi testado com um XML escrito à mão no formato documentado
-  (fontes em [../features/radar/sync.md](../features/radar/sync.md#diário-oficial-da-união-dou)).
-- O tamanho do ZIP da seção 3 e o tempo de leitura dentro dos 300 s da função.
+- Login, cookie, download da `DO3` e descompactação funcionam contra o serviço real (conta criada pelo dono).
+- Tamanho da seção 3: 3,5 a 7 MB por dia, 2,4 a 3,2 mil XMLs, nenhum acima de 200 KB; ler e analisar um dia leva
+  menos de 0,5 s, longe dos 300 s da função.
+- O parser foi calibrado com os ZIPs de 17, 18 e 21/12/2026 ([../features/radar/sync.md](../features/radar/sync.md#medição-nos-arquivos-reais-17-18-e-21122026-seção-3)).
+  Para estudar mais dias, baixe os ZIPs para `.fixtures/dou/` (ignorada pelo git: o repositório é público) e nunca os
+  copie para dentro de `src/` ou dos testes; nos testes vão só trechos curtos reescritos.
+
+- Arquivo inexistente: a `DO3E` de dias sem edição extra voltou com um corpo de 245 bytes que não é ZIP (não um 404).
+  O código trata qualquer resposta que não seja ZIP como "não publicado".
+
+## O que ainda não foi conferido
+
+- A seção extra `DO3E` num dia em que ela exista.
