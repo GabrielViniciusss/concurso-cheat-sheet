@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // End-to-end smoke test of the main flows in a real browser, with a throwaway
 // @example.com account that is deleted at the end (files and private concursos too).
-// Usage: node scripts/smoke.mjs [--base http://localhost:3100] [--headed] [--shots .screenshots] [--width 390]
+// Usage: node scripts/smoke.mjs [--base http://localhost:3100] [--headed] [--shots .screenshots] [--width 390] [--dark]
 // The flows that call the AI are in scripts/smoke-ai.mjs (slow, and they spend quota).
 // Each stage adds its flow here. Fails with exit code 1 on the first broken step.
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
@@ -22,6 +22,7 @@ const opt = (name, fallback) => {
 const base = opt("base", "http://localhost:3100");
 const shots = opt("shots", null);
 const width = Number(opt("width", "1280"));
+const dark = args.includes("--dark");
 if (shots) mkdirSync(shots, { recursive: true });
 
 const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SECRET_KEY, {
@@ -51,7 +52,7 @@ const step = async (name, fn) => {
 };
 
 try {
-  const context = await browser.newContext({ viewport: { width, height: 900 }, locale: "pt-BR", timezoneId: "America/Recife" });
+  const context = await browser.newContext({ viewport: { width, height: 900 }, locale: "pt-BR", timezoneId: "America/Recife", colorScheme: dark ? "dark" : "light" });
   const page = await context.newPage();
   page.setDefaultTimeout(20_000);
   const consoleErrors = [];
@@ -63,7 +64,7 @@ try {
   page.on("response", (response) => {
     if (response.status() >= 400) consoleErrors.push(`${new URL(page.url()).pathname}: ${response.status()} ${response.request().method()} ${response.url()}`);
   });
-  const shot = async (name) => shots && (await page.screenshot({ path: `${shots}/smoke-${width}-${name}.png`, fullPage: true }));
+  const shot = async (name) => shots && (await page.screenshot({ path: `${shots}/smoke-${width}${dark ? "-escuro" : ""}-${name}.png`, fullPage: true }));
 
   await step("entrar", async () => {
     await page.goto(`${base}/entrar`);
