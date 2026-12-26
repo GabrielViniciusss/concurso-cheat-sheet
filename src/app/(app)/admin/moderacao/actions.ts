@@ -101,3 +101,18 @@ export async function setQuestionHidden(questionId: string, hidden: boolean): Pr
   revalidatePath("/questoes", "layout");
   refresh();
 }
+
+/**
+ * Approves or rejects pending inéditas (decision 0014). The database function checks is_admin() again and only
+ * touches pending ones. Approved: everyone sees it. Rejected: only whoever generated it, marked.
+ */
+export async function reviewIneditas(questionIds: string[], approve: boolean): Promise<void> {
+  const ids = (Array.isArray(questionIds) ? questionIds : []).filter((id) => typeof id === "string" && isUuid(id)).slice(0, 200);
+  if (!(await requireAdmin()) || !ids.length) return;
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("review_ineditas", { question_ids: ids, approve: approve === true });
+  if (error) console.error("Reviewing inéditas failed", error.message);
+  revalidatePath("/questoes", "layout");
+  revalidatePath("/questoes/ranking");
+  refresh();
+}

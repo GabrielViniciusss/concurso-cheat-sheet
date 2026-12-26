@@ -98,6 +98,7 @@ type CandidateRow = {
   banca_id: string | null;
   prior_exam_id: string | null;
   number: number | null;
+  review_status: string | null;
   exam: { banca_id: string | null; status: string; hidden: boolean } | null;
 };
 
@@ -107,7 +108,7 @@ async function candidatesFor(supabase: Supabase, userId: string, format: Questio
   for (let from = 0; from < MAX_CANDIDATES; from += PAGE) {
     let query = supabase
       .from("questions")
-      .select("id, subject_id, banca_id, prior_exam_id, number, exam:prior_exams ( banca_id, status, hidden )")
+      .select("id, subject_id, banca_id, prior_exam_id, number, review_status, exam:prior_exams ( banca_id, status, hidden )")
       .eq("status", "valid")
       .eq("hidden", false)
       .eq("format", format)
@@ -117,6 +118,8 @@ async function candidatesFor(supabase: Supabase, userId: string, format: Questio
     if (error) throw error;
     for (const row of (data ?? []) as unknown as CandidateRow[]) {
       if (row.prior_exam_id && (!row.exam || row.exam.status !== "published" || row.exam.hidden)) continue;
+      // A rejected inédita stays with its creator but is out of the bank (decision 0014).
+      if (row.review_status === "rejected") continue;
       const banca = row.exam?.banca_id ?? row.banca_id;
       result.push({
         id: row.id,

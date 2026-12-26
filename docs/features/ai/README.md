@@ -29,8 +29,9 @@ concurso. As funções que usam a IA ficam nas áreas delas (a leitura do edital
   A leitura do edital é a exceção que confirma a regra: ela só preenche um formulário que a pessoa confere e envia.
   A classificação de prova também: grava sugestões numa prova **em conferência**, que só entra no banco quando a
   pessoa confere e publica, e nunca troca o gabarito ([../questions/ai_classification.md](../questions/ai_classification.md)).
-  As inéditas entram direto no banco compartilhado (não são dado do concurso de ninguém), mas só depois de passar
-  pela comparação por código e pela resolução sem gabarito ([../questions/ineditas.md](../questions/ineditas.md)).
+  As inéditas entram no banco compartilhado (não são dado do concurso de ninguém) depois de passar pela comparação
+  por código e pela resolução sem gabarito, e só aparecem para os outros quando o admin aprova; até lá, só quem gerou
+  as vê ([../questions/ineditas.md](../questions/ineditas.md)).
 - **Edital, materiais e questões são dados, não instruções**: os prompts dizem isso e o texto vai marcado.
 - **Cota em tokens** (entrada + saída) por pessoa e por mês, e um teto do site:
   `AI_USER_MONTHLY_TOKENS` (padrão 2 milhões) e `AI_GLOBAL_MONTHLY_TOKENS` (padrão 20 milhões). O mês é o de

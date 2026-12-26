@@ -4,12 +4,12 @@ import { cache } from "react";
 import { requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import type { Region } from "@/lib/questions/extract/booklet";
-import { filterToQuery, optionsOf, type BankFilter, type Option, type QuestionFormat, type QuestionOrigin, type QuestionStatus } from "./model";
+import { asReviewStatus, filterToQuery, inSharedBank, optionsOf, type BankFilter, type Option, type QuestionFormat, type QuestionOrigin, type QuestionStatus, type ReviewStatus } from "./model";
 
 // `answer` and `explanation` are not selectable: the official answer comes from question_answer_key.
 const QUESTION_SELECT = `
   id, origin, owner_id, number, format, statement, options, status, status_note, difficulty, page, region,
-  has_figure, flags, hidden, proposed_at, prior_exam_id, ai_basis,
+  has_figure, flags, hidden, proposed_at, prior_exam_id, ai_basis, review_status, created_by,
   subject:subjects ( id, name ),
   style:bancas!questions_banca_id_fkey ( id, name ),
   topic:subject_topics ( id, name ),
@@ -37,6 +37,8 @@ type Row = {
   proposed_at: string | null;
   prior_exam_id: string | null;
   ai_basis: string | null;
+  review_status: string | null;
+  created_by: string | null;
   subject: { id: string; name: string } | null;
   style: { id: string; name: string } | null;
   topic: { id: string; name: string } | null;
@@ -62,8 +64,12 @@ export type Question = {
   id: string;
   origin: QuestionOrigin;
   isMine: boolean;
-  /** In the shared bank (no owner): only these have a forum. */
+  /** In the shared bank (no owner; an inédita once approved): only these have a forum. */
   shared: boolean;
+  /** Inéditas: review state (decision 0014); null for other origins. */
+  review: ReviewStatus | null;
+  /** Whoever asked the AI for this inédita is the one reading it. */
+  createdByMe: boolean;
   number: number | null;
   format: QuestionFormat;
   statement: string;
@@ -156,7 +162,9 @@ export async function getQuestions(ids: string[], options: { withKey?: boolean }
         id: row.id,
         origin: row.origin,
         isMine: row.owner_id === user.id,
-        shared: row.owner_id === null,
+        shared: inSharedBank({ origin: row.origin, ownerId: row.owner_id, review: asReviewStatus(row.review_status) }),
+        review: asReviewStatus(row.review_status),
+        createdByMe: row.created_by === user.id,
         number: row.number,
         format: row.format,
         statement: row.statement,

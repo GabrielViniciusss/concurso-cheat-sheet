@@ -1,0 +1,45 @@
+# 0014 — Inéditas entram no banco esperando revisão do admin
+
+**Contexto.** As inéditas da IA ([features/questions/ineditas.md](../features/questions/ineditas.md)) passam por
+duas conferências automáticas (parecidas com o banco, por código; resolvida por outra chamada da IA sem ver o
+gabarito) e entravam direto no banco compartilhado, visíveis para todo mundo e contando no ranking. Na revisão de
+2026-12-26 o dono pediu (item 6): "Inéditas da IA com selo e fila de revisão. Mostre a marca 'inédita, não revisada'
+e uma fila em /admin/moderacao. Quem gerou vê a questão na hora; os outros, quando o admin aprovar." Uma IA que
+confere outra do mesmo provedor deixa passar gabarito errado, e o ranking é comparado entre pessoas.
+
+**Decisão.**
+- `questions.review_status` (`pending`, `approved`, `rejected`; só em inédita, vazio nas outras origens, por
+  `check`), `reviewed_at` e `reviewed_by`. Toda inédita nova nasce `pending` (gatilho `questions_review_default`, que
+  vale mesmo se o servidor esquecer de mandar).
+- **Quem vê**, no RLS de `questions`: a inédita pendente ou recusada só para quem a gerou (`created_by`) e para os
+  admins; aprovada, para todos. As funções `security definer` repetem a regra: `question_answer_key` (gabarito),
+  `ranking`; a policy de `forum_posts` só aceita publicação em inédita aprovada.
+- **Ranking**: inédita só conta depois de aprovada, para todos (inclusive quem gerou). Recusada nunca conta.
+- **Recusada fica com quem gerou**, marcada "Inédita recusada na revisão", fora da busca do banco (`search_questions`)
+  e dos simulados, sem fórum. As respostas, listas, anotações e dúvidas que a pessoa já tinha continuam. Nada é
+  apagado.
+- **Revisar** é a função `review_ineditas(ids, approve)`: confere `is_admin()`, mexe só nas pendentes e grava quem e
+  quando. Ninguém tem `grant update` nas colunas da revisão (nem a sessão do admin).
+- Tela: selo "Inédita, não revisada" (quem gerou e admin) e aba "Inéditas" em `/admin/moderacao`, com enunciado,
+  alternativas, gabarito, explicação, base, quem gerou e quando; "Aprovar", "Recusar" e "Aprovar as N" (lote).
+
+**Por quê.** A visibilidade é regra de dado, não de tela: o RLS e as funções garantem que a inédita não aparece para
+ninguém antes da revisão, mesmo por consulta direta à API. Guardar a recusada com quem gerou não quebra a lista que a
+pessoa já montou com ela, e a marca avisa que o gabarito pode estar errado. Um estado em texto com `check` é o mesmo
+padrão das outras colunas de estado do projeto e cabe numa coluna só.
+
+**Alternativas descartadas.**
+- **Recusada apagada**: apagaria respostas, marcas e dúvidas de quem gerou e mudaria o caderno de erros dela.
+- **Recusada escondida também de quem gerou** (`hidden`): a questão sumiria das listas da pessoa sem explicação.
+- **Reaproveitar `hidden`** para "não revisada": `hidden` esconde de todos, inclusive de quem gerou, e já é usado
+  pelo admin para tirar questão do banco.
+- **Inédita pendente contando no ranking de quem gerou**: quem gera questões fáceis subiria no ranking antes de
+  qualquer revisão.
+- **Avisar quem gerou quando o admin decide** (notificação): ficou de fora porque exigiria um tipo novo de aviso; a
+  marca na própria questão já mostra a decisão.
+
+**Consequências.** Quem gera vê as inéditas na hora; os outros só depois da revisão, então o banco de inéditas
+depende do ritmo do admin. A conferência de parecidas, ao gerar, compara só com o que a pessoa vê (originais,
+inéditas aprovadas e as dela): duas pessoas podem gerar questões parecidas enquanto as duas esperam revisão, e o admin
+recusa a repetida. Inéditas que existiam antes (nenhuma em produção) entraram na fila. Migration
+`20261228110000_inedita_review.sql`.

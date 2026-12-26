@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { Bot, CheckCheck, ExternalLink, Eye, EyeOff, Pin, PinOff, ShieldCheck, Trash2, UserRoundCheck, X } from "lucide-react";
+import { Bot, Check, CheckCheck, ExternalLink, Eye, EyeOff, Pin, PinOff, ShieldCheck, Sparkles, Trash2, UserRoundCheck, X } from "lucide-react";
 import { ConfirmAction } from "@/components/confirm-action";
 import { EmptyState } from "@/components/empty-state";
 import { SubmitButton } from "@/components/forms";
 import { BlockAuthorForm } from "@/components/forum/block-form";
 import { ForumMarkdown } from "@/components/forum/forum-markdown";
+import { MarkdownView } from "@/components/materials/markdown-view";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -16,11 +17,14 @@ import { formatDateTime } from "@/lib/dates";
 import { excerpt, postHref } from "@/lib/forum/model";
 import { forumBlocks, hiddenPosts, moderationCounts, openForumReports, openQuestionReports } from "@/lib/forum/moderation";
 import type { PostRow } from "@/lib/forum/queries";
+import { pendingIneditaCount, pendingIneditas } from "@/lib/questions/inedita-review";
+import { DIFFICULTY_LABELS, answerLabel } from "@/lib/questions/model";
 import { cn } from "@/lib/utils";
 import {
   deletePostForGood,
   resolveForumReports,
   resolveQuestionReports,
+  reviewIneditas,
   setPostHidden,
   setPostPinned,
   setQuestionHidden,
@@ -32,6 +36,7 @@ export const metadata: Metadata = { title: "Moderação" };
 const TABS = [
   { key: "forum", label: "Denúncias do fórum" },
   { key: "questoes", label: "Questões reportadas" },
+  { key: "ineditas", label: "Inéditas" },
   { key: "ocultas", label: "Publicações ocultas" },
   { key: "bloqueios", label: "Bloqueios" },
 ] as const;
@@ -40,7 +45,7 @@ type Tab = (typeof TABS)[number]["key"];
 export default function ModerationPage({ searchParams }: PageProps<"/admin/moderacao">) {
   return (
     <div className="mx-auto max-w-page">
-      <PageHeader title="Moderação" description="Denúncias do fórum e das questões. Só administradores veem esta página." />
+      <PageHeader title="Moderação" description="Denúncias do fórum e das questões, e a revisão das inéditas. Só administradores veem esta página." />
       <Suspense fallback={<ModerationSkeleton />}>
         <Moderation searchParams={searchParams} />
       </Suspense>
@@ -63,8 +68,8 @@ async function Moderation({ searchParams }: { searchParams: Promise<Record<strin
   const [user, query] = await Promise.all([requireUser(), searchParams]);
   if (!user.isAdmin) notFound();
   const tab: Tab = TABS.some((t) => t.key === query.aba) ? (query.aba as Tab) : "forum";
-  const counts = await moderationCounts();
-  const count: Partial<Record<Tab, number>> = { forum: counts.forum, questoes: counts.questions };
+  const [counts, ineditas] = await Promise.all([moderationCounts(), pendingIneditaCount()]);
+  const count: Partial<Record<Tab, number>> = { forum: counts.forum, questoes: counts.questions, ineditas };
 
   return (
     <div className="grid gap-6">
@@ -89,6 +94,7 @@ async function Moderation({ searchParams }: { searchParams: Promise<Record<strin
       </nav>
       {tab === "forum" && <ForumReports timezone={user.timezone} />}
       {tab === "questoes" && <QuestionReports timezone={user.timezone} />}
+      {tab === "ineditas" && <IneditaQueue timezone={user.timezone} />}
       {tab === "ocultas" && <HiddenPosts timezone={user.timezone} />}
       {tab === "bloqueios" && <Blocks timezone={user.timezone} />}
     </div>
@@ -325,6 +331,118 @@ async function QuestionReports({ timezone }: { timezone: string }) {
                   </SubmitButton>
                 </form>
               )}
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+async function IneditaQueue({ timezone }: { timezone: string }) {
+  const questions = await pendingIneditas();
+  if (!questions.length) {
+    return (
+      <EmptyState icon={Sparkles} title="Nenhuma inédita esperando revisão">
+        Quando alguém gerar questões inéditas com a IA, elas aparecem aqui antes de entrar no banco de todos.
+      </EmptyState>
+    );
+  }
+  return (
+    <div className="grid gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <p className="max-w-prose text-sm text-muted-foreground">
+          Inéditas passaram pelas conferências da IA, mas ninguém as revisou. Até você decidir, só quem gerou vê a questão.{" "}
+          <strong className="font-medium text-foreground">Aprovar</strong> põe a questão no banco de todos.{" "}
+          <strong className="font-medium text-foreground">Recusar</strong> tira a questão do banco: ela fica só com quem gerou,
+          marcada como recusada, e não conta no ranking.
+        </p>
+        {questions.length > 1 && (
+          <ConfirmAction
+            action={reviewIneditas.bind(null, questions.map((q) => q.id), true)}
+            trigger={
+              <>
+                <CheckCheck aria-hidden /> Aprovar as {questions.length}
+              </>
+            }
+            title={`Aprovar as ${questions.length} inéditas?`}
+            description="Todas entram no banco de todos. Aprove em lote só depois de ler cada uma."
+            confirm="Aprovar todas"
+            pending="Aprovando…"
+            destructive={false}
+            className="border"
+          />
+        )}
+      </div>
+      <ol className="grid gap-4">
+        {questions.map((q) => (
+          <li key={q.id} className="grid gap-4 rounded-xl border bg-card p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+            <div className="grid content-start gap-3">
+              <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                <Badge variant="outline" className="border-highlight bg-highlight/30 text-foreground">
+                  Inédita, não revisada
+                </Badge>
+                {[q.subject, q.topic, q.banca ? `Estilo ${q.banca}` : null, q.difficulty ? DIFFICULTY_LABELS[q.difficulty] : null]
+                  .filter(Boolean)
+                  .map((tag) => (
+                    <span key={tag}>{tag}</span>
+                  ))}
+              </p>
+              <MarkdownView content={q.statement} />
+              {q.format === "multiple_choice" ? (
+                <ol className="grid gap-1.5" aria-label="Alternativas">
+                  {q.options.map((o) => (
+                    <li
+                      key={o.letter}
+                      className={cn("flex gap-2 rounded-md border px-3 py-2", o.letter === q.answer && "border-primary bg-primary/10")}
+                    >
+                      <span className="font-semibold">{o.letter})</span>
+                      <MarkdownView content={o.text} className="min-w-0 flex-1" />
+                    </li>
+                  ))}
+                </ol>
+              ) : null}
+              <Link href={`/questoes/${q.id}`} className="inline-flex min-h-10 items-center gap-1.5 self-start text-sm text-primary hover:underline">
+                Abrir a questão <ExternalLink className="size-4" aria-hidden />
+              </Link>
+            </div>
+            <div className="grid content-start gap-3 text-sm">
+              <p>
+                <span className="font-medium">Gabarito:</span> {answerLabel(q.format, q.answer)}
+              </p>
+              {q.explanation && (
+                <details className="rounded-lg border bg-muted/40 p-3 [&[open]>summary]:mb-2">
+                  <summary className="cursor-pointer font-medium">Explicação</summary>
+                  <MarkdownView content={q.explanation} />
+                </details>
+              )}
+              {q.aiBasis && (
+                <p>
+                  <span className="font-medium">Base:</span> <span className="text-muted-foreground">{q.aiBasis}</span>
+                </p>
+              )}
+              <p className="text-muted-foreground">
+                Gerada por <span className="text-foreground">{q.creatorName}</span> · {formatDateTime(q.createdAt, timezone)}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 border-t pt-3 lg:col-span-2">
+              <form action={reviewIneditas.bind(null, [q.id], true)}>
+                <SubmitButton pendingText="Salvando…">
+                  <Check aria-hidden /> Aprovar
+                </SubmitButton>
+              </form>
+              <ConfirmAction
+                action={reviewIneditas.bind(null, [q.id], false)}
+                trigger={
+                  <>
+                    <X aria-hidden /> Recusar
+                  </>
+                }
+                title="Recusar esta inédita?"
+                description="Ela não entra no banco de todos e não conta no ranking. Quem gerou continua vendo a questão, marcada como recusada. Não dá para desfazer."
+                confirm="Recusar"
+                pending="Salvando…"
+              />
             </div>
           </li>
         ))}

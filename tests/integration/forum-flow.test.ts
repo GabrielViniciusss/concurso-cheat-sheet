@@ -16,7 +16,7 @@ beforeAll(async () => {
   b = await createTestUser("forumflow-b");
   const q = await adminClient()
     .from("questions")
-    .insert({ origin: "ai", owner_id: null, format: "true_false", statement: "Questão do banco para o fórum (teste)", options: [], answer: "C" })
+    .insert({ origin: "ai", owner_id: null, review_status: "approved", format: "true_false", statement: "Questão do banco para o fórum (teste)", options: [], answer: "C" })
     .select("id")
     .single();
   if (q.error) throw q.error;

@@ -2,7 +2,8 @@
 
 ## O que faz
 
-Lista as questões que a pessoa pode ver (originais publicadas, as próprias e, na etapa 5, as inéditas), com filtros
+Lista as questões que a pessoa pode ver (originais publicadas, as próprias, as inéditas aprovadas e as inéditas que ela
+mesma gerou e ainda esperam revisão; recusadas ficam fora, ver [ineditas.md](ineditas.md)), com filtros
 combináveis, contagem, filtros salvos e "Criar uma lista com estas questões" (spec §4.5).
 
 ## Onde

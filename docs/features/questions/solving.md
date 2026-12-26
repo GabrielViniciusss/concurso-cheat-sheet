@@ -50,7 +50,12 @@ actions em [src/app/(app)/questoes/actions.ts](../../../src/app/%28app%29/questo
   [ai_classification.md](ai_classification.md)), depois de responder aparece "A IA discorda do gabarito oficial:
   confira a explicação."
 - **Inéditas** (`origin = ai`): selo "Inédita", "No estilo <banca>" (`questions.banca_id`) e "Baseada em: …"
-  (`questions.ai_basis`), na linha de fonte do cartão.
+  (`questions.ai_basis`), na linha de fonte do cartão (página da questão, listas, banco e fórum). Enquanto o admin
+  não revisa (`review_status = 'pending'`), o selo é "Inédita, não revisada", em marca-texto, com "Só você a vê até
+  um administrador revisar." para quem gerou ("Aguardando revisão." para o admin). Recusada: "Inédita recusada na
+  revisão" e "Só você a vê: o gabarito ou o enunciado podem ter problema." Sem fórum até a aprovação. O admin vê
+  "Aprovar inédita" e "Recusar" no quadro de administração da página da questão
+  ([decisão 0014](../../decisions/0014-ineditas-com-revisao.md)).
 
 ## Testes
 

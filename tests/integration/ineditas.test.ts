@@ -3,7 +3,8 @@ import { adminClient, createTestUser, deleteTestUser, type TestUser } from "./he
 
 // Banca profile and inéditas: the profile reads published exams of a banca (the same query as
 // src/lib/questions/profile-queries.ts); an inédita is written only by the server (service role) and then
-// belongs to the shared bank, found by its style banca, with the answer still hidden until answered.
+// belongs to the shared bank once an admin approves it, found by its style banca, with the answer still hidden until
+// answered.
 
 let a: TestUser;
 let b: TestUser;
@@ -124,7 +125,12 @@ describe("inéditas", () => {
     expect(r.error).not.toBeNull();
   });
 
-  it("are shared: anyone reads them, their banca and basis, but not the answer before answering", async () => {
+  it("are shared once approved: anyone reads them, their banca and basis, but not the answer before answering", async () => {
+    // Pending review, only the creator (a) sees it (decision 0014; tests/integration/inedita-review.test.ts).
+    expect((await b.client.from("questions").select("id").eq("id", ineditaId!)).data).toEqual([]);
+    expect((await a.client.from("questions").select("review_status").eq("id", ineditaId!).single()).data?.review_status).toBe("pending");
+    const approve = await adminClient().from("questions").update({ review_status: "approved" }).eq("id", ineditaId!);
+    expect(approve.error).toBeNull();
     const row = await b.client.from("questions").select("id, origin, banca_id, ai_basis").eq("id", ineditaId!).single();
     expect(row.data).toMatchObject({ origin: "ai", banca_id: bancaId, ai_basis: "Tópico: Revogação. Estilo teste." });
     expect((await b.client.from("questions").select("answer").eq("id", ineditaId!)).error).not.toBeNull();
@@ -155,9 +161,9 @@ describe.runIf(process.env.AI_LIVE === "1")("inéditas, live", () => {
     expect(outcome.smallSample).toBe(true);
     expect(outcome.created.length + outcome.discarded.similar + outcome.discarded.mismatch + outcome.discarded.invalid).toBe(2);
     if (outcome.created.length) {
-      const { data } = await adminClient().from("questions").select("origin, banca_id, format, answer, ai_basis, created_by, owner_id").in("id", outcome.created);
+      const { data } = await adminClient().from("questions").select("origin, banca_id, format, answer, ai_basis, created_by, owner_id, review_status").in("id", outcome.created);
       for (const q of data ?? []) {
-        expect(q).toMatchObject({ origin: "ai", banca_id: bancaId, format: "true_false", created_by: b.id, owner_id: null });
+        expect(q).toMatchObject({ origin: "ai", banca_id: bancaId, format: "true_false", created_by: b.id, owner_id: null, review_status: "pending" });
         expect(["C", "E"]).toContain(q.answer);
         expect(q.ai_basis).toMatch(/Estilo Banca Inéditas \(perfil de 1 questão de 1 prova, 2025\)/);
       }

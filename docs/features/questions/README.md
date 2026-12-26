@@ -10,7 +10,8 @@ pode preencher a mesma classificação como sugestão, sem mexer no gabarito ([a
 Três origens de questão, sempre identificadas na tela:
 
 - **original**: saiu de uma prova real (`prior_exam_id`), com banca, ano, órgão, cargo e número;
-- **ai** (inédita): criada pela IA no estilo de uma banca e conferida antes de entrar ([ineditas.md](ineditas.md));
+- **ai** (inédita): criada pela IA no estilo de uma banca e conferida antes de entrar; até um admin aprovar, só quem
+  gerou a vê ([ineditas.md](ineditas.md), [decisão 0014](../../decisions/0014-ineditas-com-revisao.md));
 - **manual**: cadastrada à mão, **privada** de quem cadastrou (`owner_id`), que pode propor a entrada no banco.
 
 | Fluxo | Página |
@@ -75,7 +76,11 @@ contagens, correções).
   `page` e `region` (recorte da página), `has_figure`, `flags` (o que a extração achou duvidoso), `hidden`,
   `proposed_at`, `search` (texto completo em português). Inéditas (migration `20261224140000`): `banca_id` (banca
   de estilo; a busca filtra por ela quando não há prova) e `ai_basis` (≤ 500, tópico, banca, base do perfil e em
-  que se inspirou); só o servidor (service role) grava inédita.
+  que se inspirou); só o servidor (service role) grava inédita. Revisão (migration `20261228110000`):
+  `review_status` (`pending`, `approved`, `rejected`; só em inédita, por `check`; nasce `pending` pelo gatilho
+  `questions_review_default`), `reviewed_at`, `reviewed_by`. A policy de `select` mostra a inédita pendente ou
+  recusada só a quem gerou (`created_by`) e ao admin; só `review_ineditas(ids, approve)` (admin) muda o estado.
+  - `inSharedBank` (`model.ts`): "banco compartilhado" = sem dono e, se inédita, aprovada. Só essas têm fórum.
   - **O gabarito não é legível pela API antes de responder**: `answer` e `explanation` ficam fora do `grant select`.
     `question_answer_key(ids)` devolve gabarito e explicação só das questões que a pessoa já respondeu (ou dela, ou
     de prova que ela está conferindo, ou para o admin). Por isso consultas em `questions` listam as colunas, nunca
@@ -113,13 +118,15 @@ contagens, correções).
 - `search_questions(f jsonb, page_size, page_offset)`: ids do banco na ordem de exibição + `total`. Chaves em
   [bank.md](bank.md); `statuses` padrão só `valid`; `scope_banca` é o recorte da aba do concurso.
 - `error_notebook()`: questões que a pessoa errou, com quantas vezes e se ainda está pendente.
+- `review_ineditas(question_ids, approve)` (`security definer`, só admin): aprova ou recusa inéditas pendentes; devolve
+  quantas mudaram.
 - `prior_exam_question_counts(ids)`: questões por prova.
 
 **Ranking** (pedido do dono, ver [../../status.md](../../status.md)): `ranking(kind, max_rows, min_answers)` com
 `kind` = `accuracy` (% de acerto, mínimo de 10 respostas na temporada; o padrão 20 da
 função não é usado, a página passa `RANKING_MIN_ANSWERS`) ou `answered` (questões resolvidas). Conta só
-a primeira tentativa, sem anuladas e sem questões que a pessoa denunciou. Temporadas de 2 meses (jan–fev, mar–abr…,
-horário de Brasília): `ranking_season()` dá início e fim, para a contagem regressiva. Quem saiu não aparece para os
+a primeira tentativa, sem anuladas, sem questões com denúncia aceita pelo admin e sem inéditas não aprovadas.
+Temporadas de 2 meses (jan–fev, mar–abr…, horário de Brasília): `ranking_season()` dá início e fim, para a contagem regressiva. Quem saiu não aparece para os
 outros, mas recebe a própria linha (`listed = false`). Não expõe o id de ninguém.
 
 ## Navegação
@@ -135,9 +142,9 @@ Questões, Mais e Início (Cronograma foi para "Mais"). Ver [../ui/navigation.md
   pelo servidor, sem forjar `correct`; C/E em certo/errado; números anônimos; marcações e listas privadas; ranking
   com saída e denúncia; busca e caderno de erros; exclusão de conta com questão própria marcada.
 - `src/lib/questions/model.test.ts`: filtros, Markdown escapado, títulos de seção, contagem, gabarito por número.
-- `src/lib/questions/profile.test.ts`, `similarity.test.ts`, `inedita-prompts.test.ts` e
-  `tests/integration/ineditas.test.ts`: perfil da banca e inéditas, ver [banca_profile.md](banca_profile.md) e
-  [ineditas.md](ineditas.md).
+- `src/lib/questions/profile.test.ts`, `similarity.test.ts`, `inedita-prompts.test.ts`,
+  `tests/integration/ineditas.test.ts` e `inedita-review.test.ts`: perfil da banca, inéditas e a revisão delas, ver
+  [banca_profile.md](banca_profile.md) e [ineditas.md](ineditas.md).
 - `src/lib/questions/doubts-model.test.ts` e `tests/integration/rls-doubts.test.ts`: dúvidas com a IA, ver
   [doubts.md](doubts.md).
 - `src/lib/questions/ai-classify.test.ts` e `tests/integration/ai-classify.test.ts`: classificação com IA, ver

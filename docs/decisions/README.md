@@ -18,3 +18,4 @@ Uma decisão por arquivo, numerada, com: **contexto**, **decisão**, **por quê*
 | [0011](0011-radar-pci-depende-de-autorizacao.md) | Radar e busca de provas pela PCI esperam autorização por escrito; fonte da PCI desligada até lá | 2026-12-22 |
 | [0012](0012-denuncia-so-tira-do-ranking-se-aceita.md) | Denúncia tira a questão do Desempenho de quem denunciou na hora, e do ranking só depois que o admin aceita | 2026-12-26 |
 | [0013](0013-concurso-duplicado-e-catalogo.md) | Cópias privadas do mesmo concurso: o admin publica uma e avisa as outras; nada é juntado sozinho | 2026-12-26 |
+| [0014](0014-ineditas-com-revisao.md) | Inéditas entram no banco esperando revisão: só quem gerou e o admin veem até a aprovação; recusada fica só com quem gerou | 2026-12-26 |

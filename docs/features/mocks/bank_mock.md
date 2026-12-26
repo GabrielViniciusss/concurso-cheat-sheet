@@ -30,7 +30,8 @@ edital como a banca costuma cobrar (spec §4.6).
      perfil da banca do concurso** (`bancaProfile`, restrito às matérias do edital) ou, sem perfil para aquelas
      matérias, o número de tópicos de cada disciplina no edital (`disciplineWeights`);
    - busca candidatas: `status = 'valid'`, `hidden = false`, formato do bloco, matéria (`subject_id` das
-     disciplinas, preenchido pelo trigger do edital), de prova publicada e não oculta, inédita ou própria da pessoa;
+     disciplinas, preenchido pelo trigger do edital), de prova publicada e não oculta, inédita que a pessoa vê
+     (aprovada, ou dela esperando revisão; recusada nunca) ou própria da pessoa;
    - escolhe (`pickBlock`): primeiro da banca do concurso (banca da prova ou banca de estilo da inédita), depois as
      que a pessoa nunca respondeu (`question_answers`), sorteio entre iguais; nunca a mesma questão duas vezes; uma
      disciplina sem questões suficientes é completada com as outras do bloco; o que ainda faltar volta como falta do

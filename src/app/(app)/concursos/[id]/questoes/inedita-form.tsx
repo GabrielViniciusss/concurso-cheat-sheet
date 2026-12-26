@@ -38,6 +38,12 @@ function Outcome({ userExamId, outcome }: { userExamId: string; outcome: NonNull
           {reasons.join("; ")}.
         </p>
       )}
+      {created.length > 0 && (
+        <p className="text-sm text-muted-foreground">
+          Você já pode resolver {created.length === 1 ? "esta questão" : "estas questões"}: {created.length === 1 ? "ela aparece" : "elas aparecem"} com
+          a marca “Inédita, não revisada”. Os outros estudantes {created.length === 1 ? "a veem" : "as veem"} depois que um administrador revisar.
+        </p>
+      )}
       {outcome.smallSample && (
         <p className="text-sm text-muted-foreground">O perfil da banca ainda tem poucas questões: o estilo pode não ser o dela.</p>
       )}
@@ -79,7 +85,7 @@ export function IneditaForm({ userExamId, subjects, bancaName }: { userExamId: s
         <p className="max-w-prose text-sm text-muted-foreground">
           A IA escreve questões {bancaName ? `no estilo da ${bancaName}` : "no estilo das bancas"}, a partir do perfil da banca e dos seus
           materiais. Cada uma é conferida: saem as parecidas demais com o banco e as que outra chamada da IA não acerta sem ver o gabarito.
-          As que passam entram no banco para todo mundo, marcadas como inéditas.
+          As que passam aparecem para você na hora; para os outros estudantes, depois que um administrador revisar.
         </p>
         <form action={action} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:items-start">
           <SelectField

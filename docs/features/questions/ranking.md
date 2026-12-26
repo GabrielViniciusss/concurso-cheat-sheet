@@ -28,6 +28,9 @@ resposta de cada questão. Critérios definidos pelo dono ([../../status.md](../
   em `/admin/moderacao`, para todos. Denunciar sozinho não muda o ranking: antes, denunciar as questões erradas dava
   100% de acerto ([decisão 0012](../../decisions/0012-denuncia-so-tira-do-ranking-se-aceita.md)). A denúncia tira a
   questão do Desempenho de quem denunciou. Empate no acerto desempata por quantidade.
+- Inédita só conta depois que o admin aprova, para todos, inclusive para quem gerou (a resposta dada antes passa a
+  contar na aprovação, se for da temporada); recusada nunca conta
+  ([decisão 0014](../../decisions/0014-ineditas-com-revisao.md)).
 - Aparece o nome de exibição; o id de ninguém sai da função.
 
 ## Testes

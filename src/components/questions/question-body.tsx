@@ -1,14 +1,34 @@
 import { Badge } from "@/components/ui/badge";
 import { MarkdownView } from "@/components/materials/markdown-view";
 import { FigureCrop } from "./figure-crop";
-import { DIFFICULTY_LABELS, ORIGIN_LABELS, STATUS_LABELS, sourceLine } from "@/lib/questions/model";
+import { DIFFICULTY_LABELS, STATUS_LABELS, originLabel, sourceLine } from "@/lib/questions/model";
 import type { Question } from "@/lib/questions/queries";
+
+/** Who sees an unreviewed inédita, said next to its badge (decision 0014). */
+function reviewNote(question: Question) {
+  if (question.origin !== "ai") return null;
+  if (question.review === "pending") {
+    return question.createdByMe ? "Só você a vê até um administrador revisar." : "Aguardando revisão.";
+  }
+  if (question.review === "rejected") {
+    return question.createdByMe ? "Só você a vê: o gabarito ou o enunciado podem ter problema." : "Fora do banco.";
+  }
+  return null;
+}
 
 export function QuestionSource({ question }: { question: Question }) {
   const exam = question.exam;
+  const unreviewed = question.origin === "ai" && question.review !== null && question.review !== "approved";
+  const note = reviewNote(question);
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
-      <Badge variant={question.origin === "original" ? "secondary" : "outline"}>{ORIGIN_LABELS[question.origin]}</Badge>
+      <Badge
+        variant={question.origin === "original" ? "secondary" : "outline"}
+        className={unreviewed ? "border-highlight bg-highlight/30 text-foreground" : undefined}
+      >
+        {originLabel(question.origin, question.review)}
+      </Badge>
+      {note && <span>{note}</span>}
       {exam && (
         <span>
           {sourceLine({ banca: exam.banca?.name, year: exam.year, organization: exam.organization, role: exam.role, number: question.number })}

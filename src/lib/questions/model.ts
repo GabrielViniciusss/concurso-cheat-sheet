@@ -3,6 +3,8 @@
 export type QuestionFormat = "multiple_choice" | "true_false";
 export type QuestionOrigin = "original" | "ai" | "manual";
 export type QuestionStatus = "valid" | "annulled" | "outdated";
+/** Inéditas only (decision 0014): pending until an admin reviews it. */
+export type ReviewStatus = "pending" | "approved" | "rejected";
 export type Situation = "unanswered" | "right" | "wrong" | "difficult" | "review" | "favorite" | "doubt";
 export type Option = { letter: string; text: string };
 
@@ -16,6 +18,24 @@ export const ORIGIN_LABELS: Record<QuestionOrigin, string> = {
   ai: "Inédita",
   manual: "Minha",
 };
+
+export function asReviewStatus(value: string | null | undefined): ReviewStatus | null {
+  return value === "pending" || value === "approved" || value === "rejected" ? value : null;
+}
+
+/** The origin badge: an inédita says whether it was reviewed. */
+export function originLabel(origin: QuestionOrigin, review: ReviewStatus | null) {
+  if (origin !== "ai" || review === "approved" || review === null) return ORIGIN_LABELS[origin];
+  return review === "pending" ? "Inédita, não revisada" : "Inédita recusada na revisão";
+}
+
+/**
+ * In the shared bank for everyone: no owner, and an inédita only once approved. Only these have a forum and count
+ * in the ranking.
+ */
+export function inSharedBank(question: { origin: QuestionOrigin; ownerId: string | null; review: ReviewStatus | null }) {
+  return question.ownerId === null && (question.origin !== "ai" || question.review === "approved");
+}
 
 export const STATUS_LABELS: Record<QuestionStatus, string> = {
   valid: "Válida",

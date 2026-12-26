@@ -6,7 +6,7 @@ import { supabaseSecretKey } from "@/lib/env";
 import { searchSections, type SearchableMaterial } from "@/lib/materials/search";
 import { createClient } from "@/lib/supabase/server";
 import { doubtContext, doubtSystem, trimHistory, MAX_DOUBT_ANSWER, type DoubtTurn } from "./doubts-model";
-import { sourceLine } from "./model";
+import { asReviewStatus, inSharedBank, sourceLine } from "./model";
 import { getQuestion } from "./queries";
 
 // "Tirar dúvida com a IA" on a question (spec §4.5). The conversation lives in the browser; every message rebuilds
@@ -147,7 +147,7 @@ export async function listSavedDoubts(): Promise<DoubtListItem[]> {
     .from("saved_doubts")
     .select(
       `id, question, answer, created_at,
-       target:questions ( id, owner_id, number, origin, statement, subject:subjects ( id, name ),
+       target:questions ( id, owner_id, number, origin, review_status, statement, subject:subjects ( id, name ),
          exam:prior_exams ( year, organization, banca:bancas ( name ) ) )`,
     )
     .order("created_at", { ascending: false })
@@ -158,6 +158,7 @@ export async function listSavedDoubts(): Promise<DoubtListItem[]> {
     owner_id: string | null;
     number: number | null;
     origin: "original" | "ai" | "manual";
+    review_status: string | null;
     statement: string;
     subject: { id: string; name: string } | null;
     exam: { year: number; organization: string; banca: { name: string } | null } | null;
@@ -178,7 +179,7 @@ export async function listSavedDoubts(): Promise<DoubtListItem[]> {
                 ? "Questão inédita"
                 : "Minha questão",
             statement: t.statement,
-            shared: t.owner_id === null,
+            shared: inSharedBank({ origin: t.origin, ownerId: t.owner_id, review: asReviewStatus(t.review_status) }),
             subject: t.subject,
           }
         : null,

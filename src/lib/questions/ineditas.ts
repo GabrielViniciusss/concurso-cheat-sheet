@@ -140,7 +140,7 @@ async function bankTexts(subjectId: string) {
 /**
  * Writes inéditas (spec §4.5): profile + samples + materials → one heavy call; code drops the ones too close to
  * the bank; a light call solves the rest without the key and mismatches are dropped; survivors enter the shared
- * bank. The caller has already checked who asks (requireUser) and that the matéria is in their edital.
+ * bank pending review: the creator sees them at once, everyone else once an admin approves them. The caller has already checked who asks (requireUser) and that the matéria is in their edital.
  */
 export async function generateIneditas(request: IneditaRequest): Promise<IneditaOutcome> {
   const deadline = Date.now() + TOTAL_BUDGET_MS;
@@ -253,6 +253,8 @@ async function insertIneditas(request: IneditaRequest, questions: NormalizedQues
         explanation: q.explanation || null,
         ai_basis: aiBasis({ topic: request.topic || q.topic, banca: request.banca?.name ?? null, base, basis: q.basis }),
         created_by: request.userId,
+        // Only the creator (and admins) see it until an admin reviews it (decision 0014).
+        review_status: "pending",
       })),
     )
     .select("id");

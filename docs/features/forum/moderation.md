@@ -3,19 +3,20 @@
 ## O que faz
 
 Onde o administrador cuida das denúncias do fórum e das questões reportadas (spec §4.9 e §4.5 "Manter atualizado:
-denúncia").
+denúncia") e revisa as inéditas da IA antes de elas aparecerem para todos
+([decisão 0014](../../decisions/0014-ineditas-com-revisao.md)).
 
 ## Onde
 
 | Rota / componente | O que mostra |
 |---|---|
-| `/admin/moderacao` | só admin (os demais recebem 404); abas `?aba=forum` (padrão), `questoes`, `ocultas`, `bloqueios`, com a contagem de abertas |
+| `/admin/moderacao` | só admin (os demais recebem 404); abas `?aba=forum` (padrão), `questoes`, `ineditas`, `ocultas`, `bloqueios`, com a contagem de abertas (em `ineditas`, as pendentes) |
 | `/conta` | seção "Administração" (só admin) com os links para a moderação e para os pedidos do catálogo |
-| `/questoes/[id]` | para o admin, "Moderação" ao lado de "Ocultar do banco" |
+| `/questoes/[id]` | para o admin, "Moderação" ao lado de "Ocultar do banco"; em inédita pendente, também "Aprovar inédita" e "Recusar" (e "Moderação" leva à aba `ineditas`) |
 | Publicações no fórum | para o admin, **Ocultar/Mostrar** e **Fixar/Desafixar** direto na publicação |
 
-Página e actions em `src/app/(app)/admin/moderacao/`; leituras em `src/lib/forum/moderation.ts`; formulário de
-bloqueio em `src/components/forum/block-form.tsx`.
+Página e actions em `src/app/(app)/admin/moderacao/`; leituras em `src/lib/forum/moderation.ts` e, para a fila de
+inéditas, `src/lib/questions/inedita-review.ts`; formulário de bloqueio em `src/components/forum/block-form.tsx`.
 
 ## Fluxo
 
@@ -34,10 +35,17 @@ bloqueio em `src/components/forum/block-form.tsx`.
    questão sai do ranking de todos), **Dispensar** (fecha com `accepted = false`: continua contando) e, em questão do
    banco compartilhado, **Ocultar do banco / Mostrar no banco** (`questions.hidden`). Ver
    [decisão 0012](../../decisions/0012-denuncia-so-tira-do-ranking-se-aceita.md).
+5. **Inéditas**: as inéditas com `review_status = 'pending'`, as mais antigas primeiro (até 100): selo "Inédita, não
+   revisada", matéria, assunto, banca de estilo e dificuldade, o enunciado e as alternativas em Markdown (a do gabarito
+   destacada), **Gabarito**, **Explicação** (abre), **Base** (`ai_basis`), "Gerada por <nome de exibição> · data" e
+   **Abrir a questão**. Ações: **Aprovar** (todos passam a ver; conta no ranking; ganha fórum), **Recusar** (com
+   confirmação: fica só com quem gerou, marcada como recusada, fora da busca e do ranking) e, com mais de uma na fila,
+   **Aprovar as N** (com confirmação). Todas chamam `review_ineditas`, que confere `is_admin()` e só mexe nas
+   pendentes. Fila vazia: "Nenhuma inédita esperando revisão".
 
 ## Regras e detalhes
 
-- Cada action confere `isAdmin` de novo. Fórum e denúncias usam o cliente da sessão: o RLS (`is_admin()`) deixa o
+- Cada action confere `isAdmin` de novo. O gabarito da fila vem de `question_answer_key`, que o devolve ao admin. Fórum e denúncias usam o cliente da sessão: o RLS (`is_admin()`) deixa o
   admin ler e resolver `forum_reports` e `question_reports`, mudar `status`/`pinned`, apagar publicações e mexer em
   `forum_blocks`; o trigger de `forum_posts` também confere. Só ocultar uma questão usa `createAdminClient()` (como o
   botão que já existia na página da questão).
@@ -47,10 +55,12 @@ bloqueio em `src/components/forum/block-form.tsx`.
 
 ## Testes
 
-Permissões em `tests/integration/rls-forum-sharing.test.ts` (só o admin oculta; bloqueio) e
-`tests/integration/rls-questions.test.ts` (denúncia de questão). A tela não tem teste automático.
+Permissões em `tests/integration/rls-forum-sharing.test.ts` (só o admin oculta; bloqueio),
+`tests/integration/rls-questions.test.ts` (denúncia de questão) e `tests/integration/inedita-review.test.ts` (só o
+admin revisa inédita; quem vê antes e depois). A tela não tem teste automático.
 
 ## Limitações
 
-- Sem histórico das denúncias resolvidas nem registro de quem resolveu.
+- Sem histórico das denúncias resolvidas nem registro de quem resolveu (a revisão das inéditas grava `reviewed_by` e
+  `reviewed_at`, sem tela de histórico).
 - A revisão das questões **propostas** ao banco (questão própria com "Propor ao banco") ainda não tem tela.

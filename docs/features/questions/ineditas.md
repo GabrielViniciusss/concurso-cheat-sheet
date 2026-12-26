@@ -6,13 +6,16 @@ A IA escreve questões novas no estilo da banca do concurso, a partir do [perfil
 questões reais da banca como exemplo de estilo e dos materiais da pessoa (spec §4.5, "Regras das inéditas"). Antes
 de entrar no banco, cada questão passa por duas conferências: **por código**, contra o banco (parecida demais sai),
 e **por outra chamada de IA**, que resolve sem ver o gabarito (se não bater, sai). As que passam entram no banco
-compartilhado como **inéditas** (`origin = 'ai'`), visíveis para todo mundo com conta.
+compartilhado como **inéditas** (`origin = 'ai'`) **esperando revisão**: quem gerou vê na hora, com o selo "Inédita,
+não revisada"; os outros, depois que um administrador aprova na fila de `/admin/moderacao`
+([decisão 0014](../../decisions/0014-ineditas-com-revisao.md)).
 
 ## Onde
 
 | Rota | O que mostra |
 |---|---|
 | `/concursos/[id]/questoes` | painel recolhível "Gerar questões inéditas", acima do banco (só com IA configurada e matérias no edital) |
+| `/admin/moderacao?aba=ineditas` | fila de revisão das inéditas (só admin), ver [../forum/moderation.md](../forum/moderation.md) |
 
 Componente `inedita-form.tsx` e actions `generateIneditasAction` e `listFromIneditas` em
 `src/app/(app)/concursos/[id]/questoes/`. A página exporta `maxDuration = 300`.
@@ -30,7 +33,8 @@ Componente `inedita-form.tsx` e actions `generateIneditasAction` e `listFromIned
      assunto classificado ou no enunciado), as mais recentes primeiro;
    - até 3 trechos dos materiais Markdown/anotação **da própria pessoa** sobre `assunto + matéria`
      (`searchSections`); material ligado a um material comum lê o texto de `global_materials.content`;
-   - os textos (enunciado + alternativas) de até 3000 questões da matéria já no banco, originais e inéditas.
+   - os textos (enunciado + alternativas) de até 3000 questões da matéria que a pessoa vê: originais, inéditas
+     aprovadas e as inéditas dela (pendentes ou recusadas).
 4. **Formato "como a banca":** certo/errado se for ≥ 50% do perfil; senão múltipla escolha (também sem perfil).
 5. **Chamada pesada** (`generateJson`, `tier: "heavy"`, esforço alto) devolve as questões: formato, enunciado,
    alternativas, gabarito, explicação, assunto, base e dificuldade. O prompt marca perfil, exemplos e materiais como
@@ -45,10 +49,17 @@ Componente `inedita-form.tsx` e actions `generateIneditasAction` e `listFromIned
 9. As sobreviventes entram com o **cliente admin** (service role, só depois de `requireUser`): `origin 'ai'`,
    `owner_id` nulo, `banca_id` da banca do concurso, `subject_id` da matéria, `subject_topic_id` por
    `ensure_subject_topic` (o assunto curto que a IA devolveu; o tópico do edital só se ela não devolver),
-   dificuldade, explicação, `ai_basis` e `created_by` = quem pediu, `status 'valid'`.
+   dificuldade, explicação, `ai_basis`, `created_by` = quem pediu, `status 'valid'` e `review_status 'pending'`
+   (o gatilho `questions_review_default` põe `pending` mesmo se o servidor não mandar).
 10. O painel mostra quantas foram criadas, quantas foram descartadas e por quê (parecidas com o banco; não
     resolvidas igual ao gabarito; incompletas), o link "Ver as inéditas no banco" (`/questoes?origem=ai&materia=…
-    &banca=…`) e "Criar lista com estas" (lista ligada ao concurso, com as questões recém-criadas).
+    &banca=…`) e "Criar lista com estas" (lista ligada ao concurso, com as questões recém-criadas). Diz também que a
+    pessoa já pode resolver as questões, com a marca "Inédita, não revisada", e que os outros as veem depois da
+    revisão.
+11. **Revisão** (admin, aba "Inéditas" de `/admin/moderacao`): **Aprovar** (`review_status 'approved'`: todos veem,
+    entra no ranking e ganha fórum) ou **Recusar** (`'rejected'`: continua só com quem gerou, marcada "Inédita
+    recusada na revisão", fora da busca do banco, dos simulados, do ranking e sem fórum). Nada é apagado. Ver
+    [../forum/moderation.md](../forum/moderation.md).
 
 ## Regras e detalhes
 
@@ -56,14 +67,20 @@ Componente `inedita-form.tsx` e actions `generateIneditasAction` e `listFromIned
   2026). Base: <a frase da IA sobre a questão ou trecho em que se inspirou>". É o texto que a tela da questão mostra junto
   do selo "Inédita" ([solving.md](solving.md)).
 - **Banco:** `search_questions` acha a inédita pela banca de estilo (`coalesce(prova.banca_id, questions.banca_id)`),
-  então ela aparece na aba do concurso daquela banca e no filtro `banca` + `origem=ai`.
+  então ela aparece na aba do concurso daquela banca e no filtro `banca` + `origem=ai`. A busca roda como quem chama:
+  o RLS só mostra a pendente a quem gerou (e ao admin); a recusada fica fora da busca para todos.
+- **Quem vê** ([decisão 0014](../../decisions/0014-ineditas-com-revisao.md)): RLS de `questions` (pendente ou
+  recusada só para `created_by` e admin) e, nas funções `security definer`, `question_answer_key` repete a regra e o
+  `ranking` só conta inédita aprovada. A policy de `forum_posts` só aceita publicação em inédita aprovada. Listas,
+  respostas, marcas e dúvidas dependem do RLS (só entra questão que a pessoa vê), então ninguém pendura nada na
+  inédita alheia antes da aprovação.
 - **Tempo:** orçamento total de 270 s (`TOTAL_BUDGET_MS`): a geração fica com o que sobra depois de reservar 25 s
   para a conferência; a conferência leva até 75 s. Sem tempo para conferir, nada é salvo e a pessoa vê "A IA
   demorou demais…". No Gemini gratuito o modelo pesado cai para o leve quando está ocupado.
 - **Cota:** as duas chamadas contam na cota de IA de quem pediu. Erros de IA viram as mensagens de `aiErrorMessage`.
 - **Sem banca no concurso:** gera no "estilo das grandes bancas", sem perfil nem exemplos, com `banca_id` nulo.
-- **Regra 2 ("a IA propõe, o usuário aprova"):** inédita não é dado do concurso da pessoa: entra direto no banco
-  compartilhado, depois das duas conferências que a spec pede para isso. A lista só é criada se a pessoa pedir.
+- **Regra 2 ("a IA propõe, o usuário aprova"):** inédita não é dado do concurso da pessoa: entra no banco
+  compartilhado depois das duas conferências que a spec pede, e só aparece para os outros depois da revisão humana. A lista só é criada se a pessoa pedir.
 
 ## Arquivos
 
@@ -74,18 +91,29 @@ Componente `inedita-form.tsx` e actions `generateIneditasAction` e `listFromIned
 - [src/lib/questions/similarity.ts](../../../src/lib/questions/similarity.ts): trechos de palavras, Jaccard,
   contenção, `checkSimilarity`.
 - `src/app/(app)/concursos/[id]/questoes/{page.tsx,actions.ts,inedita-form.tsx}`.
+- [src/lib/questions/inedita-review.ts](../../../src/lib/questions/inedita-review.ts): fila do admin
+  (`pendingIneditas`, `pendingIneditaCount`); action `reviewIneditas` em `src/app/(app)/admin/moderacao/actions.ts`.
+- Migration `20261228110000_inedita_review.sql`: colunas da revisão, gatilho, RLS, `review_ineditas`,
+  `question_answer_key`, `search_questions`, `ranking` e a policy de `forum_posts`.
 
 ## Testes
 
 - `src/lib/questions/similarity.test.ts`, `src/lib/questions/inedita-prompts.test.ts`.
 - `tests/integration/ineditas.test.ts`: o service role grava a inédita com banca e base; uma conta comum não
-  consegue gravar inédita nem alterar; outra conta lê a inédita, a banca e a base, mas não o gabarito antes de
-  responder; `search_questions` acha pela banca de estilo. Com `AI_LIVE=1`, gera 2 itens de verdade (uma chamada
+  consegue gravar inédita nem alterar; pendente, a outra conta não a vê; aprovada, lê a inédita, a banca e a base,
+  mas não o gabarito antes de responder; `search_questions` acha pela banca de estilo.
+- `tests/integration/inedita-review.test.ts`: nasce pendente; a outra conta não vê por `select`, busca, gabarito, nem
+  responde, põe em lista, salva dúvida ou publica no fórum; quem gerou vê, responde e recebe o gabarito, sem fórum e
+  fora do ranking; o admin vê e lê o gabarito; só o admin revisa (nem a sessão de ninguém altera `review_status`);
+  aprovada, todos veem, acham, discutem e ela conta no ranking; revisada não se revisa de novo; recusada fica só com
+  quem gerou, fora da busca, do ranking e do fórum.
+- `src/lib/questions/model.test.ts`: selo pela revisão (`originLabel`) e "banco compartilhado" (`inSharedBank`). Com `AI_LIVE=1`, gera 2 itens de verdade (uma chamada
   pesada e uma leve, gasta cota) e confere o que foi gravado; apaga tudo no fim.
 
 ## Limitações
 
 - A conferência por código compara com até 3000 questões da matéria; banco maior que isso compara só com as mais
   recentes.
-- A IA que confere é o modelo leve do mesmo provedor; não há revisão humana antes de entrar no banco (a denúncia de
-  questão ruim existe, e a revisão dela é da etapa 8).
+- A IA que confere é o modelo leve do mesmo provedor; a revisão humana vem depois, na fila do admin.
+- Quem gerou não é avisado quando o admin decide (não há tipo de aviso para isso); a marca na questão muda.
+- A recusa não se desfaz pela tela.

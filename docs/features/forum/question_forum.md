@@ -3,7 +3,9 @@
 ## O que faz
 
 Uma discussão por questão do banco compartilhado, a mesma para todo mundo que a resolve, em qualquer concurso
-(spec §4.9). Para não entregar a resposta, fica escondida até a pessoa responder.
+(spec §4.9). Inédita só tem fórum depois que o admin aprova: antes, a página diz "O fórum abre depois da revisão"
+(recusada: "Esta inédita não tem fórum"), e a policy de `forum_posts` recusa a publicação
+([decisão 0014](../../decisions/0014-ineditas-com-revisao.md)). Para não entregar a resposta, fica escondida até a pessoa responder.
 
 ## Onde
 

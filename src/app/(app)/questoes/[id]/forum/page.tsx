@@ -59,9 +59,17 @@ async function QuestionForum({
     return (
       <>
         {header}
-        <EmptyState icon={Lock} title="Esta questão não tem fórum">
-          Só as questões do banco compartilhado têm fórum. Questões que você cadastrou ficam só com você.
-        </EmptyState>
+        {question.origin === "ai" ? (
+          <EmptyState icon={Lock} title={question.review === "rejected" ? "Esta inédita não tem fórum" : "O fórum abre depois da revisão"}>
+            {question.review === "rejected"
+              ? "Ela foi recusada na revisão e não entrou no banco compartilhado."
+              : "Inéditas entram no banco de todos quando um administrador as revisa. Até lá, só quem gerou a questão a vê."}
+          </EmptyState>
+        ) : (
+          <EmptyState icon={Lock} title="Esta questão não tem fórum">
+            Só as questões do banco compartilhado têm fórum. Questões que você cadastrou ficam só com você.
+          </EmptyState>
+        )}
       </>
     );
   }

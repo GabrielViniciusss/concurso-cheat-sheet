@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { answerFor } from "./answer-for";
 import {
+  asReviewStatus,
   countdown,
   escapeMarkdown,
   filterToParams,
   filterToQuery,
+  inSharedBank,
   isGenericHeading,
   optionsOf,
+  originLabel,
   parseFilter,
   tidyHeading,
   unescapeMarkdown,
@@ -82,5 +85,29 @@ describe("answerFor", () => {
     expect(answerFor(section, 2)).toEqual({ answer: null, status: "annulled", missing: false });
     expect(answerFor(section, 3)).toEqual({ answer: null, status: "valid", missing: true });
     expect(answerFor(undefined, 1).missing).toBe(true);
+  });
+});
+
+describe("inédita review", () => {
+  it("labels an inédita by its review state", () => {
+    expect(originLabel("ai", "pending")).toBe("Inédita, não revisada");
+    expect(originLabel("ai", "rejected")).toBe("Inédita recusada na revisão");
+    expect(originLabel("ai", "approved")).toBe("Inédita");
+    expect(originLabel("original", null)).toBe("Original");
+    expect(originLabel("manual", null)).toBe("Minha");
+  });
+
+  it("puts an inédita in the shared bank only once approved", () => {
+    expect(inSharedBank({ origin: "ai", ownerId: null, review: "pending" })).toBe(false);
+    expect(inSharedBank({ origin: "ai", ownerId: null, review: "rejected" })).toBe(false);
+    expect(inSharedBank({ origin: "ai", ownerId: null, review: "approved" })).toBe(true);
+    expect(inSharedBank({ origin: "original", ownerId: null, review: null })).toBe(true);
+    expect(inSharedBank({ origin: "manual", ownerId: ID, review: null })).toBe(false);
+  });
+
+  it("reads only known review states", () => {
+    expect(asReviewStatus("pending")).toBe("pending");
+    expect(asReviewStatus("other")).toBeNull();
+    expect(asReviewStatus(null)).toBeNull();
   });
 });
