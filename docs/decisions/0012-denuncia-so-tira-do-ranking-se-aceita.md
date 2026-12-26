@@ -26,3 +26,8 @@ denúncia é o menor passo: o admin já fechava as denúncias por questão, agor
 **Consequências.** A posição no ranking pode mudar quando o admin aceita uma denúncia (para todos que responderam a
 questão). Denúncias resolvidas antes desta decisão ficaram com `accepted` vazio e contam como não aceitas.
 Migration `20261227120000_ranking_accepted_reports.sql`.
+
+**Atualização (2026-12-26).** Pelo mesmo princípio (nada que a pessoa faça sozinha muda a conta dela), o ranking
+passou a contar só o banco compartilhado: questão de prova publicada, respondida depois da publicação, e inédita
+aprovada. Questão cadastrada à mão contava para quem a criou, que define o gabarito. Migration
+`20261228130000_ranking_shared_bank_only.sql`.

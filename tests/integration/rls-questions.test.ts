@@ -196,6 +196,21 @@ describe("marks, lists and ranking", () => {
     expect(self).toMatchObject({ listed: false, place: null });
   });
 
+  it("count only the shared bank: questions typed in by hand do not", async () => {
+    // Whoever types a question in sets its answer key, so it would be a free way up the ranking.
+    const answered = async () => (await a.client.rpc("ranking", { kind: "answered" })).data!.find((r) => r.is_me)?.answered ?? 0;
+    const before = await answered();
+    const own = await a.client
+      .from("questions")
+      .insert({ origin: "manual", owner_id: a.id, format: "true_false", statement: "Questão fácil feita por mim.", answer: "C" })
+      .select("id")
+      .single();
+    if (own.error) throw own.error;
+    expect((await a.client.from("question_answers").insert({ question_id: own.data.id, choice: "C" })).error).toBeNull();
+    expect(await answered()).toBe(before);
+    await a.client.from("questions").delete().eq("id", own.data.id);
+  });
+
   it("a report leaves the ranking only once the admin accepts it", async () => {
     // b's first answers: mcId wrong, tfId right. Reporting the wrong one must not raise the accuracy by itself.
     await b.client.from("profiles").update({ ranking_opt_out: false }).eq("id", b.id);

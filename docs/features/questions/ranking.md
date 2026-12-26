@@ -24,6 +24,10 @@ resposta de cada questão. Critérios definidos pelo dono ([../../status.md](../
 - **Mínimo de 10 questões na temporada para o ranking de acerto** (`RANKING_MIN_ANSWERS`): definido pelo dono, para
   que 1 acerto em 1 questão não fique em primeiro. Não vale para o de resolvidas.
 - Temporadas fixas de 2 meses no horário de Brasília (jan–fev, mar–abr…); ao virar, tudo começa do zero.
+- **Só conta o banco compartilhado**, onde ninguém do ranking define o gabarito: questão de prova **publicada**,
+  respondida depois da publicação (em conferência, quem enviou ainda pode mudar o gabarito), e inédita aprovada.
+  Questão cadastrada à mão não conta nem para quem a criou: quem cadastra define o gabarito, então dava para subir no
+  ranking com questões fáceis (migration `20261228130000`).
 - Não contam: questões anuladas (mesmo se anuladas depois da resposta) e as que têm uma denúncia **aceita pelo admin**
   em `/admin/moderacao`, para todos. Denunciar sozinho não muda o ranking: antes, denunciar as questões erradas dava
   100% de acerto ([decisão 0012](../../decisions/0012-denuncia-so-tira-do-ranking-se-aceita.md)). A denúncia tira a
@@ -37,6 +41,6 @@ resposta de cada questão. Critérios definidos pelo dono ([../../status.md](../
 
 - `tests/integration/rls-questions.test.ts`: primeira tentativa, saída do ranking; quem erra e denuncia continua com o
   mesmo acerto, não consegue aceitar a própria denúncia nem retirá-la depois de aceita, e a questão sai quando o admin
-  aceita.
+  aceita; questão cadastrada à mão e respondida pela própria pessoa não muda o ranking dela.
 - `src/lib/questions/model.test.ts`: texto da contagem.
 - `scripts/smoke.mjs`: a temporada aparece, a pessoa sai do ranking.
