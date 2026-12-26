@@ -1,7 +1,7 @@
 import "server-only";
 import { AiError, aiErrorMessage, generateJson } from "@/lib/ai";
+import { insertJob, updateJob } from "@/lib/ai/jobs";
 import { createClient } from "@/lib/supabase/server";
-import type { Json } from "@/lib/supabase/database.types";
 import {
   CLASSIFY_JOB,
   CLASSIFY_SYSTEM,
@@ -49,39 +49,24 @@ export async function latestClassification(examId: string, ids: string[]) {
   return { summary: summarize(job.id, job.state, ids, job.error), divergent: job.state.divergent };
 }
 
-async function save(jobId: string, state: ClassifyJobState, extra: { status?: "running" | "done"; error?: string | null } = {}) {
-  const supabase = await createClient();
-  await supabase
-    .from("ai_jobs")
-    .update({ state: state as unknown as NonNullable<Json>, step: state.done.length, total_steps: Math.max(state.total, 1), status: extra.status ?? "running", error: extra.error ?? null })
-    .eq("id", jobId);
+async function save(userId: string, jobId: string, state: ClassifyJobState, extra: { status?: "running" | "done"; error?: string | null } = {}) {
+  await updateJob(userId, jobId, { state, step: state.done.length, total_steps: Math.max(state.total, 1), status: extra.status ?? "running", error: extra.error ?? null });
 }
 
-async function start(examId: string, overwrite: boolean, total: number) {
+async function start(userId: string, examId: string, overwrite: boolean, total: number) {
   const supabase = await createClient();
   // One classification per exam: a new run replaces the old one (its work is already saved on the questions).
   await supabase.from("ai_jobs").delete().eq("kind", CLASSIFY_JOB).eq("target_id", examId);
   const state: ClassifyJobState = { examId, overwrite, total, done: [], filled: 0, divergent: {}, skipped: 0 };
-  const { data, error } = await supabase
-    .from("ai_jobs")
-    .insert({ kind: CLASSIFY_JOB, target_id: examId, total_steps: Math.max(total, 1), state: state as unknown as NonNullable<Json> })
-    .select("id, status, state, error, updated_at")
-    .single();
-  if (error || !data) throw new ClassifyError("Não deu para começar a classificação. Tente de novo.");
+  const data = await insertJob(userId, { kind: CLASSIFY_JOB, targetId: examId, totalSteps: Math.max(total, 1), state });
+  if (!data) throw new ClassifyError("Não deu para começar a classificação. Tente de novo.");
   return data as unknown as JobRow;
 }
 
 // Only one request runs a chunk: the claim succeeds only if nobody touched the job since it was read.
-async function claim(job: JobRow) {
+async function claim(userId: string, job: JobRow) {
   if (job.state.startedAt && Date.now() - job.state.startedAt < STEP_LOCK_MS) return false;
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("ai_jobs")
-    .update({ state: { ...job.state, startedAt: Date.now() } as unknown as NonNullable<Json> })
-    .eq("id", job.id)
-    .eq("updated_at", job.updated_at)
-    .select("id");
-  return (data?.length ?? 0) > 0;
+  return updateJob(userId, job.id, { state: { ...job.state, startedAt: Date.now() } }, { ifUpdatedAt: job.updated_at });
 }
 
 /**
@@ -96,16 +81,16 @@ export async function advanceClassification(
 ): Promise<ClassifySummary & { busy?: boolean }> {
   const exam = await checkingExam(examId);
   const ids = await examQuestionIds(examId);
-  let job = options.jobId ? await readJob(examId, options.jobId) : await start(examId, !!options.overwrite, ids.length);
+  let job = options.jobId ? await readJob(examId, options.jobId) : await start(userId, examId, !!options.overwrite, ids.length);
   if (!job) throw new ClassifyError("Classificação não encontrada. Comece de novo.");
 
   const state: ClassifyJobState = { ...job.state, startedAt: undefined, total: ids.length };
   const chunk = nextChunk(ids, state.done);
   if (!chunk.length) {
-    if (job.status !== "done") await save(job.id, state, { status: "done" });
+    if (job.status !== "done") await save(userId, job.id, state, { status: "done" });
     return summarize(job.id, state, ids);
   }
-  if (!(await claim(job))) return { ...summarize(job.id, state, ids), busy: true };
+  if (!(await claim(userId, job))) return { ...summarize(job.id, state, ids), busy: true };
   job = { ...job, state };
 
   try {
@@ -198,12 +183,12 @@ export async function advanceClassification(
     }
 
     const summary = summarize(job.id, state, ids);
-    await save(job.id, state, { status: summary.finished ? "done" : "running" });
+    await save(userId, job.id, state, { status: summary.finished ? "done" : "running" });
     return summary;
   } catch (error) {
     // The chunk is not marked done: trying again sends the same questions (the ones already saved are kept).
     const message = error instanceof ClassifyError ? error.message : error instanceof AiError ? aiErrorMessage(error) : CLASSIFY_FAILED;
-    await save(job.id, state, { error: message });
+    await save(userId, job.id, state, { error: message });
     if (!(error instanceof AiError || error instanceof ClassifyError)) console.error("classification chunk failed", error);
     throw error;
   }

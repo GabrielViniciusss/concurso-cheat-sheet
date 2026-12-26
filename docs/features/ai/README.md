@@ -63,7 +63,10 @@ e `20261224130000_chat.sql`.
 - `ai_proposals`: `kind`, `title`, `summary`, `payload` (jsonb), `status` (`pending`/`accepted`/`rejected`), `result`,
   `decided_at`. Privada; o usuário insere e decide as próprias.
 - `ai_jobs`: tarefa longa em etapas (`kind`, `status` `running`/`done`/`failed`, `step`, `total_steps`, `state` jsonb,
-  `error`). Privada. Tarefas paradas há mais de 30 dias são apagadas pela limpeza diária (`delete_stale_ai_jobs`).
+  `error`). Privada: o dono **só lê e apaga**. Inserir e alterar é só pelo servidor, com `insertJob`/`updateJob` de
+  [src/lib/ai/jobs.ts](../../../src/lib/ai/jobs.ts) (service role, sempre com o `user_id` de quem chama), porque o
+  `state` guia escritas do servidor em dados compartilhados (migration `20261227110000`). Tarefa nova usa esse módulo.
+  Tarefas paradas há mais de 30 dias são apagadas pela limpeza diária (`delete_stale_ai_jobs`).
 - `edital_readings`: cache da leitura por SHA-256 do PDF (só `service_role`), ver
   [../exams/edital_reading.md](../exams/edital_reading.md).
 - `chat_messages`: mensagens do chat de um concurso, ver [chat.md](chat.md).

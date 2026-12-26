@@ -22,7 +22,7 @@ export async function startReading(_prev: FormState, formData: FormData): Promis
   }
   let jobId: string;
   try {
-    jobId = await startEditalReading(path);
+    jobId = await startEditalReading(user.id, path);
   } catch (error) {
     if (error instanceof EditalError) return { fieldErrors: { editalPath: [error.message] } };
     console.error("startEditalReading", error);
@@ -32,9 +32,9 @@ export async function startReading(_prev: FormState, formData: FormData): Promis
 }
 
 export async function chooseRole(jobId: string, roleIndex: number): Promise<{ error?: string }> {
-  await requireUser();
+  const user = await requireUser();
   try {
-    await chooseEditalRole(jobId, roleIndex);
+    await chooseEditalRole(user.id, jobId, roleIndex);
     return {};
   } catch (error) {
     return { error: error instanceof EditalError ? error.message : GENERIC_ERROR };

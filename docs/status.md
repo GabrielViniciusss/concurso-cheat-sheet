@@ -58,6 +58,18 @@ Pedidos feitos durante o trabalho que complementam a [spec](spec/prompt.md). Val
   - **todos aparecem** com o nome de exibição, com opção de sair na conta;
   - **mínimo de 10 questões** na temporada para entrar no ranking de acerto (2026-12-21).
 
+## Revisão geral (2026-12-26, commit 4a72450)
+
+Correções pedidas pelo dono, na ordem; itens 1 e 2 primeiro, o 6 só depois do 1 ao 4.
+
+- [x] 1. Cache de editais envenenável: `ai_jobs` agora só é escrito pelo servidor (`src/lib/ai/jobs.ts`) e o cache
+  grava só sob o SHA dos bytes lidos ([features/exams/edital_reading.md](features/exams/edital_reading.md)).
+- [ ] 2. Ranking fraudável denunciando as questões erradas.
+- [ ] 3. Caminho de arquivo apontando para a pasta de outra pessoa.
+- [ ] 4. `typecheck` num clone novo e CI no GitHub Actions.
+- [ ] 5. Cota em dólares e cache de prompt, para quando entrar a chave do Claude (só registro em `setup/anthropic.md`).
+- [ ] 6. Publicar concurso pelo admin; inéditas com selo e fila de revisão; tela de retificação.
+
 ## Próximo passo
 
 1. **Adaptador da Anthropic** quando houver chave (carregar a skill `claude-api` antes; modelos da decisão 0004).

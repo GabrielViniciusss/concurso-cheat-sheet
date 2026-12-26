@@ -1,7 +1,10 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { insertJob, updateJob } from "@/lib/ai/jobs";
 import { adminClient, anonClient, createTestUser, deleteTestUser, type TestUser } from "./helpers";
 
 // AI tables: usage is written only by the server, proposals and jobs are private.
+
+vi.mock("server-only", () => ({}));
 
 let a: TestUser;
 let b: TestUser;
@@ -65,10 +68,31 @@ describe("AI proposals and jobs", () => {
     const rejected = await b.client.from("ai_proposals").update({ status: "rejected" }).eq("id", proposal.data!.id).select();
     expect(rejected.data).toEqual([]);
     expect((await anonClient().from("ai_proposals").select("id")).data ?? []).toEqual([]);
+  });
 
-    const job = await a.client.from("ai_jobs").insert({ kind: "edital_reading", total_steps: 3 }).select("id").single();
-    expect(job.error).toBeNull();
+  it("jobs are written by the server only: the owner reads and deletes them", async () => {
+    // The state steers service-role writes (the shared edital cache): a person who could edit it could store a fake
+    // reading under the SHA of a real edital.
+    const denied = await a.client.from("ai_jobs").insert({ kind: "edital_reading", total_steps: 2, state: {} }).select("id");
+    expect(denied.error?.code).toBe("42501");
+
+    const job = await adminClient()
+      .from("ai_jobs")
+      .insert({ user_id: a.id, kind: "edital_reading", total_steps: 2, state: { path: `${a.id}/x.pdf`, sha: "a" } })
+      .select("id")
+      .single();
+    if (job.error) throw job.error;
+
+    const tampered = await a.client.from("ai_jobs").update({ state: { path: `${a.id}/x.pdf`, sha: "b" } }).eq("id", job.data.id).select("id");
+    expect(tampered.error?.code).toBe("42501");
+    const status = await a.client.from("ai_jobs").update({ status: "done" }).eq("id", job.data.id).select("id");
+    expect(status.error?.code).toBe("42501");
+    const read = await a.client.from("ai_jobs").select("state").eq("id", job.data.id).single();
+    expect(read.data?.state).toEqual({ path: `${a.id}/x.pdf`, sha: "a" });
+
     expect((await b.client.from("ai_jobs").select("id")).data).toEqual([]);
+    const removed = await a.client.from("ai_jobs").delete().eq("id", job.data.id).select("id");
+    expect(removed.data).toHaveLength(1);
   });
 
   it("cannot hang from another person's concurso", async () => {
@@ -76,5 +100,17 @@ describe("AI proposals and jobs", () => {
       .from("ai_proposals")
       .insert({ user_exam_id: userExamA, kind: "question_list", title: "Intrusa", payload: {} });
     expect(proposal.error).not.toBeNull();
+  });
+});
+
+describe("server job writes (src/lib/ai/jobs.ts)", () => {
+  it("only touch the caller's job, and the claim fails once the job changed", async () => {
+    const job = await insertJob(a.id, { kind: "question_classification", totalSteps: 2, state: { done: [] } });
+    expect(job).not.toBeNull();
+    expect(await updateJob(b.id, job!.id, { state: { done: ["x"] } })).toBe(false);
+    expect(await updateJob(a.id, job!.id, { step: 1 }, { ifUpdatedAt: job!.updated_at })).toBe(true);
+    expect(await updateJob(a.id, job!.id, { step: 2 }, { ifUpdatedAt: job!.updated_at })).toBe(false);
+    const read = await a.client.from("ai_jobs").select("step, state, user_id").eq("id", job!.id).single();
+    expect(read.data).toEqual({ step: 1, state: { done: [] }, user_id: a.id });
   });
 });

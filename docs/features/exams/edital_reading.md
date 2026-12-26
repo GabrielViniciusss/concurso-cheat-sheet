@@ -44,6 +44,13 @@ salvo antes de a pessoa conferir e enviar (regra 2). Mesmo edital lido de novo, 
 
 - **Cache** em `edital_readings` (chave: SHA-256 do PDF; só `service_role`): `general` e `roles` (por cargo, chave
   normalizada do nome). A segunda leitura do mesmo PDF não chama a IA.
+- **O cache é compartilhado, então só guarda o que veio do próprio arquivo.** Toda gravação usa o SHA dos bytes baixados
+  naquela etapa, nunca o `sha` guardado na tarefa: se ele não bate com o arquivo, a etapa falha com "O PDF do edital
+  mudou…" e nada é gravado. O PDF precisa estar na pasta de quem chama (`<user id>/…`), e o conteúdo de um cargo só
+  entra no cache se a leitura geral daquele arquivo lista o cargo.
+- A pessoa só lê e apaga as próprias tarefas: quem insere e altera é o servidor (`src/lib/ai/jobs.ts`), sempre
+  filtrando pelo `user_id` de quem chama (migration `20261227110000`). Antes, o `state` era gravável pela API, e dava
+  para trocar o `sha` pelo de um edital real e envenenar o cache com um PDF falso.
 - Trava otimista por etapa (`updated_at` + `startedAt`, 290 s): duas abas não leem a mesma etapa ao mesmo tempo.
 - Modelo pesado com esforço baixo (16 mil / 32 mil tokens de saída); cai para o leve se o pesado não responder.
 - O prompt diz que o edital é dado, não instrução, que não se inventa valor e que cada valor leva a página.
@@ -57,6 +64,9 @@ Ver "Onde". Migration `20261224110000_edital_readings.sql` (cache e `exams.edita
 
 ## Testes
 
+- `src/lib/ai/tasks/edital.test.ts`: tarefa com SHA diferente do arquivo, cargo fora da leitura geral ou PDF de outra
+  pasta não grava nada no cache; leitura normal grava sob o SHA do arquivo.
+- `tests/integration/rls-ai.test.ts`: a pessoa não insere nem altera `ai_jobs` pela API (42501), mas lê e apaga.
 - `tests/integration/ai-live.test.ts` com `AI_LIVE=1 AI_LIVE_EDITAL=1`: lê o edital da PF 2025 e confere banca,
   cargos, vagas do Agente, matérias e formato.
 - `node scripts/smoke-ai.mjs`: envia o PDF, escolhe Agente, confere banca, cargo e links de página e cria o concurso.

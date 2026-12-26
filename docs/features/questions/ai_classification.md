@@ -24,7 +24,8 @@ conferir. A classificação em lote feita à mão ([upload_and_review.md](upload
 
 1. A pessoa escolhe se quer **substituir o que já está preenchido** (desmarcado: a IA só preenche o que está em
    branco) e clica em "Classificar N questões". A primeira chamada sem `jobId` cria a tarefa em `ai_jobs`
-   (`kind = question_classification`, `target_id` = prova) e apaga a anterior da mesma prova.
+   (`kind = question_classification`, `target_id` = prova; escrita pelo servidor, ver `src/lib/ai/jobs.ts`) e apaga
+   a anterior da mesma prova.
 2. O navegador chama a rota em laço, **8 questões por chamada** (`CLASSIFY_CHUNK`), e mostra "Classificando 16 de
    70…" com barra de progresso. "Parar depois desta parte" interrompe o laço.
 3. Em cada parte, o servidor confere que a prova está em conferência e é editável, lê as próximas questões na ordem do

@@ -2,6 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { generateJson } from "@/lib/ai";
 import { AiError } from "@/lib/ai/errors";
+import { insertJob, updateJob } from "@/lib/ai/jobs";
 import { readPdf } from "@/lib/questions/extract/pdf";
 import type { PdfPage } from "@/lib/questions/extract/lines";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -23,12 +24,24 @@ export class EditalError extends Error {}
 async function download(path: string) {
   const supabase = await createClient();
   const { data, error } = await supabase.storage.from("editais").download(path);
-  if (error || !data) throw new EditalError("O PDF do edital não foi encontrado. Envie o arquivo de novo.");
+  if (error || !data) throw new EditalError(NOT_FOUND);
   return new Uint8Array(await data.arrayBuffer());
 }
 
 function sha256(bytes: Uint8Array) {
   return createHash("sha256").update(bytes).digest("hex");
+}
+
+const NOT_FOUND = "O PDF do edital não foi encontrado. Envie o arquivo de novo.";
+
+// The shared cache is keyed by the SHA of the bytes read in this step, never by a value from the job: a reading is
+// only ever stored under the file it came from. The file must be in the caller's folder and unchanged since the start.
+async function readOwnPdf(userId: string, state: EditalJobState) {
+  if (!state.path.startsWith(`${userId}/`)) throw new EditalError(NOT_FOUND);
+  const bytes = await download(state.path);
+  const sha = sha256(bytes);
+  if (sha !== state.sha) throw new EditalError("O PDF do edital mudou depois que a leitura começou. Envie o arquivo de novo.");
+  return { sha, pages: await readPdf(bytes.slice()) };
 }
 
 async function cached(sha: string) {
@@ -38,7 +51,8 @@ async function cached(sha: string) {
 
 // Starts a reading of a PDF the caller uploaded (checked by the action). Nothing is spent here: the steps run
 // one request each from the reading page.
-export async function startEditalReading(path: string) {
+export async function startEditalReading(userId: string, path: string) {
+  if (!path.startsWith(`${userId}/`)) throw new EditalError(NOT_FOUND);
   const bytes = await download(path);
   const sha = sha256(bytes);
   const pages = await readPdf(bytes.slice());
@@ -58,13 +72,9 @@ export async function startEditalReading(path: string) {
     ...(hit?.general ? { general: hit.general } : {}),
     ...(existing.data ? { existingExamId: existing.data.id } : {}),
   };
-  const job = await supabase
-    .from("ai_jobs")
-    .insert({ kind: EDITAL_JOB, total_steps: 2, state: state as unknown as NonNullable<Json> })
-    .select("id")
-    .single();
-  if (job.error) throw new EditalError("Não deu para começar a leitura. Tente de novo.");
-  return job.data.id;
+  const job = await insertJob(userId, { kind: EDITAL_JOB, totalSteps: 2, state });
+  if (!job) throw new EditalError("Não deu para começar a leitura. Tente de novo.");
+  return job.id;
 }
 
 export async function getEditalJob(jobId: string) {
@@ -85,13 +95,9 @@ export async function getEditalJob(jobId: string) {
   };
 }
 
-async function save(jobId: string, state: EditalJobState, extra: { status?: "done" | "failed"; error?: string | null } = {}) {
-  const supabase = await createClient();
+async function save(userId: string, jobId: string, state: EditalJobState, extra: { status?: "done" | "failed"; error?: string | null } = {}) {
   const step = state.phase === "general" ? 0 : state.phase === "done" ? 2 : 1;
-  await supabase
-    .from("ai_jobs")
-    .update({ state: state as unknown as NonNullable<Json>, step, status: extra.status ?? "running", error: extra.error ?? null })
-    .eq("id", jobId);
+  await updateJob(userId, jobId, { state, step, status: extra.status ?? "running", error: extra.error ?? null });
 }
 
 async function readGeneral(userId: string, pages: PdfPage[]) {
@@ -121,16 +127,9 @@ async function readRole(userId: string, pages: PdfPage[], role: EditalGeneral["r
 const STEP_LOCK_MS = 290_000;
 
 // Only one request runs a step: the claim succeeds only if nobody touched the job since it was read.
-async function claim(job: NonNullable<Awaited<ReturnType<typeof getEditalJob>>>) {
+async function claim(userId: string, job: NonNullable<Awaited<ReturnType<typeof getEditalJob>>>) {
   if (job.state.startedAt && Date.now() - job.state.startedAt < STEP_LOCK_MS) return false;
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("ai_jobs")
-    .update({ state: { ...job.state, startedAt: Date.now() } as unknown as NonNullable<Json> })
-    .eq("id", job.id)
-    .eq("updated_at", job.updatedAt)
-    .select("id");
-  return (data?.length ?? 0) > 0;
+  return updateJob(userId, job.id, { state: { ...job.state, startedAt: Date.now() } }, { ifUpdatedAt: job.updatedAt });
 }
 
 // One step per request: the reading page calls this until the phase is "choose_role" or "done". A step
@@ -140,23 +139,23 @@ export async function advanceEditalJob(jobId: string, userId: string): Promise<E
   if (!job) throw new EditalError("Leitura não encontrada.");
   const state: EditalJobState = { ...job.state, startedAt: undefined };
   if (state.phase === "choose_role" || state.phase === "done") return state;
-  if (!(await claim(job))) return { ...state, busy: true };
+  if (!(await claim(userId, job))) return { ...state, busy: true };
 
   try {
     const hit = await cached(state.sha);
     if (state.phase === "general") {
       let general = hit?.general ?? null;
       if (!general) {
-        const pages = await readPdf((await download(state.path)).slice());
-        const read = await readGeneral(userId, pages);
+        const file = await readOwnPdf(userId, state);
+        const read = await readGeneral(userId, file.pages);
         general = read.data;
         await createAdminClient()
           .from("edital_readings")
-          .upsert({ sha256: state.sha, pages: pages.length, general: general as unknown as NonNullable<Json>, model: read.model });
+          .upsert({ sha256: file.sha, pages: file.pages.length, general: general as unknown as NonNullable<Json>, model: read.model });
       }
       const next: EditalJobState = { ...state, general, phase: general.roles.length === 1 ? "role" : "choose_role", roleIndex: general.roles.length === 1 ? 0 : undefined };
       if (general.roles.length === 0) next.phase = "done";
-      await save(jobId, next);
+      await save(userId, jobId, next);
       return next;
     }
 
@@ -166,32 +165,34 @@ export async function advanceEditalJob(jobId: string, userId: string): Promise<E
     const key = roleKey(role.name);
     let content = hit?.roles?.[key] ?? null;
     if (!content) {
-      const pages = await readPdf((await download(state.path)).slice());
-      content = await readRole(userId, pages, role);
-      const admin = createAdminClient();
-      const fresh = await cached(state.sha);
-      await admin
-        .from("edital_readings")
-        .update({ roles: { ...(fresh?.roles ?? {}), [key]: content } as unknown as NonNullable<Json> })
-        .eq("sha256", state.sha);
+      const file = await readOwnPdf(userId, state);
+      content = await readRole(userId, file.pages, role);
+      // Only a role the cached reading of this very file lists; a reading kept only in the job is not shared.
+      const fresh = await cached(file.sha);
+      if (fresh?.general?.roles.some((r) => roleKey(r.name) === key)) {
+        await createAdminClient()
+          .from("edital_readings")
+          .update({ roles: { ...fresh.roles, [key]: content } as unknown as NonNullable<Json> })
+          .eq("sha256", file.sha);
+      }
     }
     const next: EditalJobState = { ...state, role: content, phase: "done" };
-    await save(jobId, next, { status: "done" });
+    await save(userId, jobId, next, { status: "done" });
     return next;
   } catch (error) {
     // AI errors keep the job running: the page shows the message and offers to try again.
-    await save(jobId, state);
+    await save(userId, jobId, state);
     if (error instanceof AiError || error instanceof EditalError) throw error;
     console.error("edital step failed", error);
     throw new EditalError("A leitura falhou nesta etapa. Tente de novo.");
   }
 }
 
-export async function chooseEditalRole(jobId: string, roleIndex: number) {
+export async function chooseEditalRole(userId: string, jobId: string, roleIndex: number) {
   const job = await getEditalJob(jobId);
   if (!job?.state.general?.roles[roleIndex]) throw new EditalError("Cargo não encontrado.");
   if (job.state.phase !== "choose_role" && job.state.phase !== "done") throw new EditalError("A leitura ainda não terminou.");
   const next: EditalJobState = { ...job.state, roleIndex, role: undefined, phase: "role" };
-  await save(jobId, next);
+  await save(userId, jobId, next);
   return next;
 }
