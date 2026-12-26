@@ -49,7 +49,7 @@ leitores do concurso veem o histórico em "O que mudou". Decisão: [0015](../../
 4. **Concluir:** a lista final é sempre foto do início × dados de agora (`diffSnapshots`), com a nota. A função
    `publish_edital_version` publica o rascunho como `edital_version + 1`, troca `exams.edital_path` e
    `edital_sha256` pelos do PDF novo e, na primeira vez, grava o edital anterior como versão publicada (com o PDF
-   antigo). Subir `edital_version` dispara o aviso `edital_update` para cada pessoa com o concurso, com link para
+   antigo). Subir `edital_version` dispara o aviso `edital_update` para cada pessoa com o concurso (menos quem publicou), com link para
    `/concursos/<meu>/edital/versoes#versao-N`. A tarefa da IA é apagada.
 5. **Cancelar:** apaga o rascunho, o PDF novo e a tarefa da IA; o que já foi editado nos dados continua.
 

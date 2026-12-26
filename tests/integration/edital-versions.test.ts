@@ -145,8 +145,9 @@ describe("edital versions of a private concurso", () => {
     expect(exam.data?.edital_path).toBe(versions.data?.[1].edital_path);
     expect(versions.data?.[1].changes).toEqual(changes);
 
+    // Whoever published the version is not told about their own change.
     const mine = await a.client.from("notifications").select("href").eq("kind", "edital_update");
-    expect(mine.data?.[0].href).toMatch(/\/edital\/versoes#versao-2$/);
+    expect(mine.data ?? []).toHaveLength(0);
     const peek = await b.client.from("exam_edital_versions").select("id").eq("exam_id", privateExam);
     expect(peek.data ?? []).toHaveLength(0);
     const deleted = await a.client.from("exam_edital_versions").delete().eq("exam_id", privateExam).select("id");
