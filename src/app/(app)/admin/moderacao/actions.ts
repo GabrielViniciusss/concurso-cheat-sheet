@@ -78,11 +78,19 @@ export async function unblockAuthor(userId: string): Promise<void> {
   refresh();
 }
 
-/** Closes every open report of a question (RLS lets the admin read and resolve them). */
-export async function resolveQuestionReports(questionId: string): Promise<void> {
+/**
+ * Closes every open report of a question (RLS lets the admin read and resolve them). Accepting says the question
+ * has a problem: it leaves the ranking for everyone. Dismissing keeps it counting (decision 0012).
+ */
+export async function resolveQuestionReports(questionId: string, accepted: boolean): Promise<void> {
   if (!(await requireAdmin()) || !isUuid(questionId)) return;
   const supabase = await createClient();
-  await supabase.from("question_reports").update({ resolved_at: new Date().toISOString() }).eq("question_id", questionId).is("resolved_at", null);
+  await supabase
+    .from("question_reports")
+    .update({ resolved_at: new Date().toISOString(), accepted })
+    .eq("question_id", questionId)
+    .is("resolved_at", null);
+  revalidatePath("/questoes/ranking");
   refresh();
 }
 

@@ -41,23 +41,32 @@ export async function editalTopics(roleId: string): Promise<EditalTopicRow[]> {
   }));
 }
 
-/** First answers of the last 12 months, newest first. `capped` when the limit cut older ones. */
+/**
+ * First answers of the last 12 months, newest first. `capped` when the limit cut older ones. Questions the person
+ * reported leave their numbers (spec §4.5), and so do questions annulled after they answered.
+ */
 export async function firstAnswers(userId: string, now: Date): Promise<{ facts: AnswerFact[]; capped: boolean }> {
   const since = new Date(now);
   since.setMonth(since.getMonth() - MONTHS);
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("question_answers")
-    .select("correct, answered_at, question:questions ( subject_id, subject_topic_id, subject:subjects ( name ), subject_topic:subject_topics ( name ) )")
-    .eq("user_id", userId)
-    .eq("first_attempt", true)
-    .not("correct", "is", null)
-    .gte("answered_at", since.toISOString())
-    .order("answered_at", { ascending: false })
-    .limit(MAX_ANSWERS);
+  const [{ data, error }, reports] = await Promise.all([
+    supabase
+      .from("question_answers")
+      .select("question_id, correct, answered_at, question:questions ( status, subject_id, subject_topic_id, subject:subjects ( name ), subject_topic:subject_topics ( name ) )")
+      .eq("user_id", userId)
+      .eq("first_attempt", true)
+      .not("correct", "is", null)
+      .gte("answered_at", since.toISOString())
+      .order("answered_at", { ascending: false })
+      .limit(MAX_ANSWERS),
+    supabase.from("question_reports").select("question_id").eq("user_id", userId),
+  ]);
   if (error) throw error;
-  type Question = { subject_id: string | null; subject_topic_id: string | null; subject: { name: string } | null; subject_topic: { name: string } | null } | null;
-  const facts = (data ?? []).map((row) => {
+  if (reports.error) throw reports.error;
+  const reported = new Set((reports.data ?? []).map((r) => r.question_id));
+  type Question = { status: string; subject_id: string | null; subject_topic_id: string | null; subject: { name: string } | null; subject_topic: { name: string } | null } | null;
+  const kept = (data ?? []).filter((row) => !reported.has(row.question_id) && (row.question as Question)?.status !== "annulled");
+  const facts = kept.map((row) => {
     const q = row.question as Question;
     return {
       correct: row.correct === true,
@@ -68,7 +77,7 @@ export async function firstAnswers(userId: string, now: Date): Promise<{ facts: 
       topicName: q?.subject_topic?.name ?? null,
     };
   });
-  return { facts, capped: facts.length >= MAX_ANSWERS };
+  return { facts, capped: (data ?? []).length >= MAX_ANSWERS };
 }
 
 /** Edital topics marked in a block already done, in this concurso's schedules. */

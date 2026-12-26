@@ -174,12 +174,28 @@ describe("marks, lists and ranking", () => {
     expect(self).toMatchObject({ listed: false, place: null });
   });
 
-  it("reported questions leave the reporter's numbers", async () => {
+  it("a report leaves the ranking only once the admin accepts it", async () => {
+    // b's first answers: mcId wrong, tfId right. Reporting the wrong one must not raise the accuracy by itself.
     await b.client.from("profiles").update({ ranking_opt_out: false }).eq("id", b.id);
-    await b.client.from("question_reports").insert({ question_id: tfId, reason: "gabarito errado" });
-    const mine = (await b.client.rpc("ranking", { kind: "answered" })).data!.find((r) => r.is_me);
-    expect(mine).toMatchObject({ answered: 1, correct: 0 });
+    const mine = async () => (await b.client.rpc("ranking", { kind: "answered" })).data!.find((r) => r.is_me);
+    expect(await mine()).toMatchObject({ answered: 2, correct: 1 });
+
+    const report = await b.client.from("question_reports").insert({ question_id: mcId, reason: "gabarito errado" }).select("id").single();
+    if (report.error) throw report.error;
+    expect(await mine()).toMatchObject({ answered: 2, correct: 1 });
     expect((await a.client.from("question_reports").select("id")).data).toEqual([]);
+
+    // Only the admin closes a report: the reporter cannot accept their own.
+    const selfAccept = await b.client.from("question_reports").update({ accepted: true, resolved_at: new Date().toISOString() }).eq("id", report.data.id).select("id");
+    expect(selfAccept.data ?? []).toEqual([]);
+    expect(await mine()).toMatchObject({ answered: 2, correct: 1 });
+
+    const accepted = await adminClient().from("question_reports").update({ accepted: true, resolved_at: new Date().toISOString() }).eq("id", report.data.id);
+    expect(accepted.error).toBeNull();
+    expect(await mine()).toMatchObject({ answered: 1, correct: 1 });
+
+    // An accepted report stays: withdrawing it would put the question back.
+    expect((await b.client.from("question_reports").delete().eq("id", report.data.id).select("id")).data).toEqual([]);
   });
 });
 

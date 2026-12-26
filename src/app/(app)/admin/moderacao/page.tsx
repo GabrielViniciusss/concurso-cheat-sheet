@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { Bot, CheckCheck, ExternalLink, Eye, EyeOff, Pin, PinOff, ShieldCheck, Trash2, UserRoundCheck } from "lucide-react";
+import { Bot, CheckCheck, ExternalLink, Eye, EyeOff, Pin, PinOff, ShieldCheck, Trash2, UserRoundCheck, X } from "lucide-react";
 import { ConfirmAction } from "@/components/confirm-action";
 import { EmptyState } from "@/components/empty-state";
 import { SubmitButton } from "@/components/forms";
@@ -282,41 +282,53 @@ async function QuestionReports({ timezone }: { timezone: string }) {
     );
   }
   return (
-    <ol className="grid gap-4">
-      {questions.map((q) => (
-        <li key={q.id} className="grid gap-4 rounded-xl border bg-card p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
-          <div className="grid gap-2">
-            <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-              <span>{q.label}</span>
-              {q.hidden && (
-                <Badge variant="destructive">
-                  <EyeOff aria-hidden /> Oculta do banco
-                </Badge>
-              )}
-              {!q.shared && <Badge variant="outline">Questão de uma pessoa</Badge>}
-            </p>
-            <p className="text-sm">{excerpt(q.statement, 320)}</p>
-            <Link href={`/questoes/${q.id}`} className="inline-flex min-h-10 items-center gap-1.5 self-start text-sm text-primary hover:underline">
-              Abrir a questão <ExternalLink className="size-4" aria-hidden />
-            </Link>
-          </div>
-          <Reasons reasons={q.reasons} timezone={timezone} />
-          <div className="flex flex-wrap items-center gap-2 border-t pt-3 lg:col-span-2">
-            <form action={resolveQuestionReports.bind(null, q.id)}>
-              <SubmitButton pendingText="Salvando…">
-                <CheckCheck aria-hidden /> Marcar resolvida
-              </SubmitButton>
-            </form>
-            {q.shared && (
-              <form action={setQuestionHidden.bind(null, q.id, !q.hidden)}>
-                <SubmitButton variant="outline" pendingText="Salvando…">
-                  {q.hidden ? <Eye aria-hidden /> : <EyeOff aria-hidden />} {q.hidden ? "Mostrar no banco" : "Ocultar do banco"}
+    <div className="grid gap-4">
+      <p className="max-w-prose text-sm text-muted-foreground">
+        <strong className="font-medium text-foreground">Aceitar</strong> diz que a questão tem problema: ela sai do
+        ranking de todos. <strong className="font-medium text-foreground">Dispensar</strong> mantém a questão contando.
+        Nos dois casos, quem denunciou continua sem ela no próprio Desempenho.
+      </p>
+      <ol className="grid gap-4">
+        {questions.map((q) => (
+          <li key={q.id} className="grid gap-4 rounded-xl border bg-card p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+            <div className="grid gap-2">
+              <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                <span>{q.label}</span>
+                {q.hidden && (
+                  <Badge variant="destructive">
+                    <EyeOff aria-hidden /> Oculta do banco
+                  </Badge>
+                )}
+                {!q.shared && <Badge variant="outline">Questão de uma pessoa</Badge>}
+              </p>
+              <p className="text-sm">{excerpt(q.statement, 320)}</p>
+              <Link href={`/questoes/${q.id}`} className="inline-flex min-h-10 items-center gap-1.5 self-start text-sm text-primary hover:underline">
+                Abrir a questão <ExternalLink className="size-4" aria-hidden />
+              </Link>
+            </div>
+            <Reasons reasons={q.reasons} timezone={timezone} />
+            <div className="flex flex-wrap items-center gap-2 border-t pt-3 lg:col-span-2">
+              <form action={resolveQuestionReports.bind(null, q.id, true)}>
+                <SubmitButton pendingText="Salvando…">
+                  <CheckCheck aria-hidden /> Aceitar: tem problema
                 </SubmitButton>
               </form>
-            )}
-          </div>
-        </li>
-      ))}
-    </ol>
+              <form action={resolveQuestionReports.bind(null, q.id, false)}>
+                <SubmitButton variant="outline" pendingText="Salvando…">
+                  <X aria-hidden /> Dispensar
+                </SubmitButton>
+              </form>
+              {q.shared && (
+                <form action={setQuestionHidden.bind(null, q.id, !q.hidden)}>
+                  <SubmitButton variant="outline" pendingText="Salvando…">
+                    {q.hidden ? <Eye aria-hidden /> : <EyeOff aria-hidden />} {q.hidden ? "Mostrar no banco" : "Ocultar do banco"}
+                  </SubmitButton>
+                </form>
+              )}
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }

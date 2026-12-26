@@ -30,8 +30,10 @@ bloqueio em `src/components/forum/block-form.tsx`.
 2. **Publicações ocultas**: as 100 mais recentes, para **Mostrar** de novo ou **Apagar**.
 3. **Bloqueios**: quem está bloqueado, quando e por quê; **Desbloquear**.
 4. **Questões reportadas**: uma linha por questão com denúncia aberta (`question_reports`): fonte, começo do enunciado,
-   **Abrir a questão**, os motivos. Ações: **Marcar resolvida** e, em questão do banco compartilhado,
-   **Ocultar do banco / Mostrar no banco** (`questions.hidden`).
+   **Abrir a questão**, os motivos. Ações: **Aceitar: tem problema** (fecha as denúncias com `accepted = true`: a
+   questão sai do ranking de todos), **Dispensar** (fecha com `accepted = false`: continua contando) e, em questão do
+   banco compartilhado, **Ocultar do banco / Mostrar no banco** (`questions.hidden`). Ver
+   [decisão 0012](../../decisions/0012-denuncia-so-tira-do-ranking-se-aceita.md).
 
 ## Regras e detalhes
 

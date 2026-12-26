@@ -20,7 +20,8 @@ cronograma); não há tabela própria nem migration.
 ## Dados lidos
 
 - `question_answers` da pessoa: só `first_attempt = true`, `correct` não nulo, últimos 12 meses, até 5000 linhas,
-  com `questions.subject_id`/`subject_topic_id` e os nomes em `subjects`/`subject_topics`.
+  com `questions.subject_id`/`subject_topic_id` e os nomes em `subjects`/`subject_topics`. Saem as questões que a
+  pessoa denunciou (`question_reports`, spec §4.5) e as anuladas depois da resposta (decisão 0012).
 - `edital_topics` do cargo (matéria via `subject_id`, assunto via `subject_topic_id`) e `material_topics` (só as
   ligações da própria pessoa, pelo RLS).
 - `schedule_block_topics` com `schedule_blocks.done_at` preenchido, nos cronogramas deste concurso.

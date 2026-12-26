@@ -10,6 +10,7 @@ let roleId: string;
 let topicId: string;
 let subjectId: string;
 let subjectTopicId: string;
+let questionId: string;
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => a.client }));
@@ -45,6 +46,7 @@ beforeAll(async () => {
     .select("id")
     .single();
   if (q.error) throw q.error;
+  questionId = q.data.id;
   expect((await c.from("question_answers").insert({ question_id: q.data.id, choice: "B" })).error).toBeNull();
   expect((await c.from("question_answers").insert({ question_id: q.data.id, choice: "A" })).error).toBeNull();
 
@@ -98,5 +100,12 @@ describe("performance queries", () => {
       [true, true, true],
       [false, false, null],
     ]);
+  });
+
+  it("leaves out the questions the person reported (spec §4.5)", async () => {
+    const { firstAnswers } = await import("@/lib/performance/queries");
+    expect((await a.client.from("question_reports").insert({ question_id: questionId, reason: "enunciado ambíguo" })).error).toBeNull();
+    const { facts } = await firstAnswers(a.id, new Date());
+    expect(facts).toEqual([]);
   });
 });

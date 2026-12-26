@@ -64,7 +64,8 @@ Correções pedidas pelo dono, na ordem; itens 1 e 2 primeiro, o 6 só depois do
 
 - [x] 1. Cache de editais envenenável: `ai_jobs` agora só é escrito pelo servidor (`src/lib/ai/jobs.ts`) e o cache
   grava só sob o SHA dos bytes lidos ([features/exams/edital_reading.md](features/exams/edital_reading.md)).
-- [ ] 2. Ranking fraudável denunciando as questões erradas.
+- [x] 2. Ranking fraudável: denunciar não muda mais o ranking; só a denúncia aceita pelo admin tira a questão, para
+  todos. A denúncia tira a questão do Desempenho de quem denunciou ([decisions/0012](decisions/0012-denuncia-so-tira-do-ranking-se-aceita.md)).
 - [ ] 3. Caminho de arquivo apontando para a pasta de outra pessoa.
 - [ ] 4. `typecheck` num clone novo e CI no GitHub Actions.
 - [ ] 5. Cota em dólares e cache de prompt, para quando entrar a chave do Claude (só registro em `setup/anthropic.md`).

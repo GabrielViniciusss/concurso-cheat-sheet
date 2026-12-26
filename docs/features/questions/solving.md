@@ -41,8 +41,8 @@ actions em [src/app/(app)/questoes/actions.ts](../../../src/app/%28app%29/questo
 
 ## Regras e detalhes
 
-- Reportar uma questão (`question_reports`, uma vez por pessoa) tira a questão dos números dessa pessoa no ranking e
-  manda para a revisão do admin. Não aparece para quem é dono da própria questão.
+- Reportar uma questão (`question_reports`, uma vez por pessoa) tira a questão do Desempenho dessa pessoa e manda
+  para a revisão do admin; do ranking, só sai se o admin aceitar a denúncia (decisão 0012). Não aparece para quem é dono da própria questão.
 - Admin vê "Ocultar do banco" e o link "Moderação" na página da questão; as denúncias ficam em `/admin/moderacao`
   ([../forum/moderation.md](../forum/moderation.md)).
 - O texto-base fica recolhido quando é longo; a figura ou formatação aparece como recorte da página da prova.

@@ -98,8 +98,9 @@ contagens, correções).
   Respostas de simulado entram aqui ao finalizar (`finish_mock_exam`); ver [../mocks/README.md](../mocks/README.md).
 - `question_marks`: difícil, revisar, favorita e anotação.
 - `question_lists` e `question_list_items` (só entram questões que a pessoa vê); `saved_filters`.
-- `question_reports`: denúncia de questão ruim; sai dos números de quem denunciou e vai para o admin, que a revisa
-  em `/admin/moderacao?aba=questoes` ([../forum/moderation.md](../forum/moderation.md)).
+- `question_reports`: denúncia de questão ruim; sai do Desempenho de quem denunciou e vai para o admin, que a revisa
+  em `/admin/moderacao?aba=questoes` ([../forum/moderation.md](../forum/moderation.md)). `accepted` (migration
+  `20261227120000`): o admin aceita (sai do ranking de todos) ou dispensa; quem denunciou só retira denúncia aberta.
 - `saved_doubts` (migration `20261224140000_ai_materials_questions.sql`): `question_id`, `question` (o que a pessoa
   perguntou), `answer` (resposta da IA), `created_at`. Só o dono lê, grava e apaga; ninguém edita. Ver
   [doubts.md](doubts.md).

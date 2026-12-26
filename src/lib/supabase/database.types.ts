@@ -685,14 +685,14 @@ isOneToOne: false
                   ]
                 },"question_reports": {
                   Row: {
-                    "created_at": string,"id": string,"question_id": string,"reason": string,"resolved_at": string | null,"user_id": string
+                    "accepted": boolean | null,"created_at": string,"id": string,"question_id": string,"reason": string,"resolved_at": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"question_id": string,"reason": string,"resolved_at"?: string | null,"user_id"?: string
+                    "accepted"?: boolean | null,"created_at"?: string,"id"?: string,"question_id": string,"reason": string,"resolved_at"?: string | null,"user_id"?: string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"question_id"?: string,"reason"?: string,"resolved_at"?: string | null,"user_id"?: string
+                    "accepted"?: boolean | null,"created_at"?: string,"id"?: string,"question_id"?: string,"reason"?: string,"resolved_at"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     {
