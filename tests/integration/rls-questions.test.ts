@@ -70,6 +70,28 @@ afterAll(async () => {
 });
 
 describe("prior exams and questions", () => {
+  it("only point at files in the uploader's own folder", async () => {
+    // The provas bucket lets whoever sees an exam read its booklet and answer key.
+    const exam = {
+      banca_id: bancaId,
+      year: 2024,
+      organization: "Órgão",
+      role: "Analista",
+      format: "multiple_choice" as const,
+      booklet_path: `${b.id}/caderno.pdf`,
+      booklet_sha256: sha(),
+    };
+    const foreignKey = await b.client.from("prior_exams").insert({ ...exam, answer_key_path: `${a.id}/gabarito.pdf` }).select("id");
+    expect(foreignKey.error?.code).toBe("42501");
+    const foreignBooklet = await b.client.from("prior_exams").insert({ ...exam, booklet_path: `${a.id}/caderno.pdf` }).select("id");
+    expect(foreignBooklet.error?.code).toBe("42501");
+    const own = await b.client.from("prior_exams").insert(exam).select("id").single();
+    expect(own.error).toBeNull();
+    const moved = await b.client.from("prior_exams").update({ answer_key_path: `${a.id}/gabarito.pdf` }).eq("id", own.data!.id).select("id");
+    expect(moved.error?.code).toBe("42501");
+    await adminClient().from("prior_exams").delete().eq("id", own.data!.id);
+  });
+
   it("stay with the uploader while in review", async () => {
     expect((await b.client.from("prior_exams").select("id").eq("id", examId)).data).toEqual([]);
     expect((await b.client.from("questions").select("id").eq("prior_exam_id", examId)).data).toEqual([]);

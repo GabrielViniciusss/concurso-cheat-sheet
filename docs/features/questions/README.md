@@ -86,7 +86,8 @@ contagens, correções).
   próprias e as marcas somem juntas, e o gatilho não pode tentar criar estatística de questão apagada (era o que
   fazia a exclusão de conta falhar).
 - Bucket privado `provas`: PDFs em `<id de quem enviou>/…`. Quem enviou lê sempre; os outros, quando a prova
-  aparece para eles (RLS de `prior_exams`). Quem enviou apaga o próprio arquivo só enquanto nenhuma prova
+  aparece para eles (RLS de `prior_exams`). `booklet_path` e `answer_key_path` só aceitam a pasta de quem grava
+  (gatilho `paths_in_own_folder`, migration `20261227130000`; admin e servidor livres). Quem enviou apaga o próprio arquivo só enquanto nenhuma prova
   **publicada** aponta para ele. Arquivo sem prova apontando para ele é apagado pela limpeza diária
   (`orphan_uploads`). Na exclusão de conta, provas em conferência e seus arquivos saem; as publicadas ficam.
 

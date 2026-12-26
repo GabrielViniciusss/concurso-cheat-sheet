@@ -69,6 +69,21 @@ describe("catalog concursos typed in by hand", () => {
     expect(error).not.toBeNull();
   });
 
+  it("only point at an edital in the creator's own folder", async () => {
+    // The editais bucket lets whoever sees a concurso read its edital: a row pointing at someone else's file would
+    // expose that file.
+    const foreign = `${a.id}/alheio.pdf`;
+    const created = await b.client.from("exams").insert({ title: "Intruso", edital_path: foreign }).select("id");
+    expect(created.error?.code).toBe("42501");
+    const own = await b.client.from("exams").insert({ title: "Meu", edital_path: `${b.id}/meu.pdf` }).select("id").single();
+    expect(own.error).toBeNull();
+    const moved = await b.client.from("exams").update({ edital_path: foreign }).eq("id", own.data!.id).select("id");
+    expect(moved.error?.code).toBe("42501");
+    // The service role (and admins) stay free.
+    expect((await adminClient().from("exams").update({ edital_path: foreign }).eq("id", own.data!.id)).error).toBeNull();
+    await adminClient().from("exams").delete().eq("id", own.data!.id);
+  });
+
   it("cannot be edited or joined by another user", async () => {
     await b.client.from("exams").update({ title: "Invadido" }).eq("id", examId);
     const { data } = await adminClient().from("exams").select("title").eq("id", examId).single();

@@ -51,6 +51,9 @@ Regras:
 - **Bucket privado:** crie o bucket na migration, policies em `storage.objects` pelo prefixo
   `(storage.foldername(name))[1] = (select auth.uid())::text`, e acrescente o bucket em `PRIVATE_BUCKETS`
   (`src/lib/account/delete-user-data.ts`).
+- **Coluna com caminho de arquivo** cuja linha libera a leitura do arquivo para outros: restrinja à pasta de quem grava
+  com o gatilho `public.paths_in_own_folder('<coluna>', …)` (ver `20261227130000_upload_paths_in_own_folder.sql`),
+  senão uma linha própria apontando para o arquivo de outra pessoa abre esse arquivo.
 
 ## 2. Aplicar
 

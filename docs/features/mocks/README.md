@@ -39,7 +39,7 @@ A entrada no menu do concurso é feita na navegação (fora desta área).
 Migration `supabase/migrations/20261225100000_mock_exams_and_essays.sql`.
 
 - `mock_exams`: `user_exam_id`, `kind`, `title`, `prior_exam_id`, `sheet_path` (bucket privado `simulados`, em
-  `<id do dono>/…`), `sheet_format`, `sheet_key` (gabarito digitado por posição: A–E, C/E, X = anulada, `''` =
+  `<id do dono>/…`; o gatilho `paths_in_own_folder` recusa outra pasta), `sheet_format`, `sheet_key` (gabarito digitado por posição: A–E, C/E, X = anulada, `''` =
   desconhecido), `rules` (`MockRules`: blocos com nome, peso, desconto, mínimo e formato; `minTotal`),
   `duration_minutes` (nulo = sem cronômetro), `started_at`, `deadline_at`, `finished_at`. A pessoa grava só
   `title` e `sheet_key` depois de criar.

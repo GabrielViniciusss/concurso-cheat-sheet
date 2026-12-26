@@ -48,7 +48,9 @@ Migration `supabase/migrations/20261221100000_exams_and_materials.sql`.
   mesmo concurso), `preferences` (`jsonb`, preferências de estudo: formato em [../schedule/README.md](../schedule/README.md#dados)). Único por (usuário, cargo).
 - Funções: `can_read_exam(id)`, `can_edit_exam(id)`, `role_exam(role_id)` (security definer, usadas nas policies).
 - Bucket `editais` (privado, só PDF, 50 MB): arquivo em `<id de quem enviou>/<uuid>.pdf`. Lê quem enviou ou quem
-  pode ler um concurso que aponta para o arquivo.
+  pode ler um concurso que aponta para o arquivo. Por isso `edital_path` só aceita a pasta de quem grava: o gatilho
+  `paths_in_own_folder` (migration `20261227130000`) recusa (42501) outro caminho para quem não é admin; antes, uma
+  linha própria apontando para o arquivo de outra pessoa abria esse arquivo.
 
 ## Regras gerais
 
