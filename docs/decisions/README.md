@@ -19,3 +19,4 @@ Uma decisão por arquivo, numerada, com: **contexto**, **decisão**, **por quê*
 | [0012](0012-denuncia-so-tira-do-ranking-se-aceita.md) | Denúncia tira a questão do Desempenho de quem denunciou na hora, e do ranking só depois que o admin aceita | 2026-12-26 |
 | [0013](0013-concurso-duplicado-e-catalogo.md) | Cópias privadas do mesmo concurso: o admin publica uma e avisa as outras; nada é juntado sozinho | 2026-12-26 |
 | [0014](0014-ineditas-com-revisao.md) | Inéditas entram no banco esperando revisão: só quem gerou e o admin veem até a aprovação; recusada fica só com quem gerou | 2026-12-26 |
+| [0015](0015-retificacao-em-versoes-e-topicos-aposentados.md) | Retificação vira versão do edital com a lista do que mudou; tópico que sai e tem ligações fica aposentado, não apagado | 2026-12-26 |

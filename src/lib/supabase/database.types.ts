@@ -117,14 +117,14 @@ isOneToOne: false
                   ]
                 },"edital_topics": {
                   Row: {
-                    "created_at": string,"discipline": string,"id": string,"position": number,"role_id": string,"subject_id": string | null,"subject_topic_id": string | null,"text": string
+                    "created_at": string,"discipline": string,"id": string,"position": number,"retired_at": string | null,"role_id": string,"subject_id": string | null,"subject_topic_id": string | null,"text": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"discipline": string,"id"?: string,"position"?: number,"role_id": string,"subject_id"?: string | null,"subject_topic_id"?: string | null,"text": string
+                    "created_at"?: string,"discipline": string,"id"?: string,"position"?: number,"retired_at"?: string | null,"role_id": string,"subject_id"?: string | null,"subject_topic_id"?: string | null,"text": string
                   }
                   Update: {
-                    "created_at"?: string,"discipline"?: string,"id"?: string,"position"?: number,"role_id"?: string,"subject_id"?: string | null,"subject_topic_id"?: string | null,"text"?: string
+                    "created_at"?: string,"discipline"?: string,"id"?: string,"position"?: number,"retired_at"?: string | null,"role_id"?: string,"subject_id"?: string | null,"subject_topic_id"?: string | null,"text"?: string
                   }
                   Relationships: [
                     {
@@ -185,6 +185,26 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "user_exams"
       referencedColumns: ["id","user_id"]
+    }
+                  ]
+                },"exam_edital_versions": {
+                  Row: {
+                    "baseline": Json | null,"changes": NonNullable<Json>,"created_at": string,"created_by": string | null,"edital_path": string | null,"edital_sha256": string | null,"exam_id": string,"id": string,"note": string | null,"published_at": string | null,"status": string,"updated_at": string,"version": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "baseline"?: Json | null,"changes"?: NonNullable<Json>,"created_at"?: string,"created_by"?: string | null,"edital_path"?: string | null,"edital_sha256"?: string | null,"exam_id": string,"id"?: string,"note"?: string | null,"published_at"?: string | null,"status"?: string,"updated_at"?: string,"version"?: number | null
+                  }
+                  Update: {
+                    "baseline"?: Json | null,"changes"?: NonNullable<Json>,"created_at"?: string,"created_by"?: string | null,"edital_path"?: string | null,"edital_sha256"?: string | null,"exam_id"?: string,"id"?: string,"note"?: string | null,"published_at"?: string | null,"status"?: string,"updated_at"?: string,"version"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "exam_edital_versions_exam_id_fkey"
+      columns: ["exam_id"]
+isOneToOne: false
+      referencedRelation: "exams"
+      referencedColumns: ["id"]
     }
                   ]
                 },"exam_publication_requests": {
@@ -1152,6 +1172,9 @@ isOneToOne: false
               "prior_exam_id": string,"questions": number
             }[]
                            },
+"publish_edital_version":
+{ Args: { "target": string,"version_changes": Json }; Returns: number
+                           },
 "question_answer_key":
 { Args: { "question_ids": (string)[] }; Returns: {
               "answer": string,"explanation": string,"question_id": string
@@ -1169,6 +1192,9 @@ isOneToOne: false
                            },
 "record_ai_usage":
 { Args: { "p_input": number,"p_output": number,"p_user": string }; Returns: undefined
+                           },
+"remove_edital_topics":
+{ Args: { "topic_ids": (string)[] }; Returns: undefined
                            },
 "review_ineditas":
 { Args: { "approve": boolean,"question_ids": (string)[] }; Returns: number

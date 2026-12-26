@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { saveRules, saveTopics } from "../../actions";
 import { loadExam } from "../exam-header";
+import { EditalVersionsBar, RetiredTopics } from "./retification-bar";
 import { RulesEditor } from "./rules-editor";
 import { TopicsEditor } from "./topics-editor";
 
@@ -94,6 +95,8 @@ async function Edital({ params, searchParams }: { params: Promise<{ id: string }
 
   return (
     <div className="grid gap-10">
+      <EditalVersionsBar myExam={myExam} />
+
       <section id="conteudo" aria-labelledby="conteudo-titulo" className="grid gap-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -183,6 +186,7 @@ async function Edital({ params, searchParams }: { params: Promise<{ id: string }
             })}
           </div>
         )}
+        {editing !== "conteudo" && <RetiredTopics roleId={role.id} />}
       </section>
 
       <section id="regras" aria-labelledby="regras-titulo" className="grid gap-4">
@@ -209,7 +213,16 @@ async function Edital({ params, searchParams }: { params: Promise<{ id: string }
 
       {!exam.canEdit && (
         <p className="text-sm text-muted-foreground">
-          Este concurso é compartilhado entre os usuários. Correções no edital passam pela administração.
+          Este concurso é compartilhado entre os usuários. Correções no edital passam pela administração: viu um erro ou
+          uma retificação que ainda não está aqui?{" "}
+          {exam.isPublic ? (
+            <Link href={`/concursos/${myExam.id}/forum`} className="underline underline-offset-2 hover:text-foreground">
+              Avise no fórum do concurso
+            </Link>
+          ) : (
+            "Avise a administração"
+          )}
+          .
         </p>
       )}
     </div>

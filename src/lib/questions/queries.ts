@@ -400,7 +400,7 @@ export async function listSavedFilters(userExamId: string | null) {
 /** The matérias of a cargo's edital, for the concurso tab of the bank. */
 export async function editalSubjects(roleId: string) {
   const supabase = await createClient();
-  const { data, error } = await supabase.from("edital_topics").select("subject_id").eq("role_id", roleId).not("subject_id", "is", null);
+  const { data, error } = await supabase.from("edital_topics").select("subject_id").eq("role_id", roleId).is("retired_at", null).not("subject_id", "is", null);
   if (error) throw error;
   return [...new Set((data ?? []).map((r) => r.subject_id!))];
 }

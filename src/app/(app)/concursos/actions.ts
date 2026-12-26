@@ -11,6 +11,7 @@ import { examRulesSchema } from "@/lib/exams/rules";
 import { diffTopics, topicsInputSchema } from "@/lib/exams/topics";
 import { getMyExam } from "@/lib/exams/queries";
 import { ownUploadedPdf, removeFile } from "@/lib/storage";
+import { writeTopics } from "@/lib/exams/retification-server";
 
 const EDITAL_ERROR = "O PDF do edital não foi encontrado. Envie o arquivo de novo.";
 
@@ -104,7 +105,11 @@ export async function updateExam(userExamId: string, _prev: FormState, formData:
     .eq("id", myExam.role.id);
   if (roleUpdate.error) return { error: GENERIC_ERROR, values };
 
-  if ((newEdital || removeEdital) && myExam.exam.editalPath) await removeFile("editais", myExam.exam.editalPath);
+  if ((newEdital || removeEdital) && myExam.exam.editalPath) {
+    // A PDF that is part of the edital's history (a retificação) stays: "O que mudou" links to it.
+    const inHistory = await supabase.from("exam_edital_versions").select("id").eq("edital_path", myExam.exam.editalPath).limit(1);
+    if (!inHistory.error && inHistory.data.length === 0) await removeFile("editais", myExam.exam.editalPath);
+  }
 
   revalidatePath(`/concursos/${userExamId}`, "layout");
   redirect(`/concursos/${userExamId}?aviso=concurso-salvo`);
@@ -122,10 +127,13 @@ export async function deleteMyExam(userExamId: string, _prev: FormState, formDat
   const { error } = await supabase.from("user_exams").delete().eq("id", userExamId);
   if (error) return { error: GENERIC_ERROR };
 
-  // A concurso typed in by hand belongs only to its creator: it goes too. Materials stay in the library.
+  // A concurso typed in by hand belongs only to its creator: it goes too, with the PDFs of every edital version.
+  // Materials stay in the library.
   if (myExam.exam.canEdit && !myExam.exam.isPublic) {
+    const versions = await supabase.from("exam_edital_versions").select("edital_path").eq("exam_id", myExam.exam.id);
     await supabase.from("exams").delete().eq("id", myExam.exam.id);
-    await removeFile("editais", myExam.exam.editalPath);
+    const paths = new Set([myExam.exam.editalPath, ...(versions.data ?? []).map((v) => v.edital_path)]);
+    for (const path of paths) await removeFile("editais", path);
   }
 
   revalidatePath("/inicio");
@@ -171,29 +179,20 @@ export async function saveTopics(userExamId: string, _prev: FormState, formData:
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Confira os campos." };
 
   const supabase = await createClient();
-  const existing = await supabase.from("edital_topics").select("id, discipline, text, position").eq("role_id", myExam.role.id);
+  const existing = await supabase
+    .from("edital_topics")
+    .select("id, discipline, text, position")
+    .eq("role_id", myExam.role.id)
+    .is("retired_at", null)
+    .order("position");
   if (existing.error) return { error: GENERIC_ERROR };
 
   const diff = diffTopics(existing.data, parsed.data);
   if (diff.total > 2000) return { error: "Até 2000 tópicos por cargo." };
 
-  if (diff.remove.length > 0) {
-    const { error } = await supabase.from("edital_topics").delete().in("id", diff.remove);
-    if (error) return { error: GENERIC_ERROR };
-  }
-  for (const row of diff.update) {
-    const { error } = await supabase
-      .from("edital_topics")
-      .update({ discipline: row.discipline, text: row.text, position: row.position })
-      .eq("id", row.id);
-    if (error) return { error: GENERIC_ERROR };
-  }
-  if (diff.insert.length > 0) {
-    const { error } = await supabase
-      .from("edital_topics")
-      .insert(diff.insert.map((row) => ({ ...row, role_id: myExam.role.id })));
-    if (error) return { error: GENERIC_ERROR };
-  }
+  // Topics leaving the edital are retired, not deleted, while a material or schedule block links to them.
+  const written = await writeTopics(supabase, myExam.role.id, diff);
+  if (written.error) return { error: GENERIC_ERROR };
 
   revalidatePath(`/concursos/${userExamId}`, "layout");
   return { success: diff.total === 1 ? "1 tópico salvo." : `${diff.total} tópicos salvos.` };

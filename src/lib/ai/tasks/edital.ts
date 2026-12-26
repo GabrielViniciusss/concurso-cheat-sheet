@@ -50,8 +50,9 @@ async function cached(sha: string) {
 }
 
 // Starts a reading of a PDF the caller uploaded (checked by the action). Nothing is spent here: the steps run
-// one request each from the reading page.
-export async function startEditalReading(userId: string, path: string) {
+// one request each from the reading page. `targetId` ties the reading to a retificação (exam_edital_versions.id);
+// then the catalog is not searched for the same file.
+export async function startEditalReading(userId: string, path: string, options: { targetId?: string } = {}) {
   if (!path.startsWith(`${userId}/`)) throw new EditalError(NOT_FOUND);
   const bytes = await download(path);
   const sha = sha256(bytes);
@@ -62,7 +63,9 @@ export async function startEditalReading(userId: string, path: string) {
   }
 
   const supabase = await createClient();
-  const existing = await supabase.from("exams").select("id").eq("edital_sha256", sha).eq("is_public", true).limit(1).maybeSingle();
+  const existing = options.targetId
+    ? { data: null }
+    : await supabase.from("exams").select("id").eq("edital_sha256", sha).eq("is_public", true).limit(1).maybeSingle();
   const hit = await cached(sha);
   const state: EditalJobState = {
     path,
@@ -72,7 +75,7 @@ export async function startEditalReading(userId: string, path: string) {
     ...(hit?.general ? { general: hit.general } : {}),
     ...(existing.data ? { existingExamId: existing.data.id } : {}),
   };
-  const job = await insertJob(userId, { kind: EDITAL_JOB, totalSteps: 2, state });
+  const job = await insertJob(userId, { kind: EDITAL_JOB, targetId: options.targetId, totalSteps: 2, state });
   if (!job) throw new EditalError("Não deu para começar a leitura. Tente de novo.");
   return job.id;
 }
@@ -81,16 +84,37 @@ export async function getEditalJob(jobId: string) {
   const supabase = await createClient();
   const { data } = await supabase
     .from("ai_jobs")
-    .select("id, status, step, state, error, updated_at")
+    .select("id, status, step, state, error, updated_at, target_id")
     .eq("id", jobId)
     .eq("kind", EDITAL_JOB)
     .maybeSingle();
+  return toEditalJob(data);
+}
+
+/** The caller's latest reading tied to a retificação, if any. */
+export async function getEditalJobFor(targetId: string) {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("ai_jobs")
+    .select("id, status, step, state, error, updated_at, target_id")
+    .eq("target_id", targetId)
+    .eq("kind", EDITAL_JOB)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  return toEditalJob(data);
+}
+
+type JobRow = { id: string; status: string; error: string | null; updated_at: string; state: unknown; target_id: string | null };
+
+function toEditalJob(data: JobRow | null) {
   if (!data) return null;
   return {
     id: data.id,
     status: data.status,
     error: data.error,
     updatedAt: data.updated_at,
+    targetId: data.target_id,
     state: data.state as unknown as EditalJobState,
   };
 }

@@ -18,9 +18,11 @@ exclui.
    a action só recebe o caminho e confere que é da pessoa e que o arquivo existe (`ownUploadedPdf`).
 3. `ensure_banca` → insert em `exams` → `exam_roles` → `user_exams`. Se um passo falha, o concurso é apagado (nada
    pela metade). Vai para `/concursos/[id]/edital?aviso=concurso-criado`.
-4. Editar: mesmo formulário; trocar ou remover o edital apaga o arquivo antigo depois de salvar.
-5. Excluir: digita `EXCLUIR`. Apaga o meu concurso e, se era um concurso privado criado pela pessoa, o concurso e o
-   PDF. Materiais ficam na biblioteca.
+4. Editar: mesmo formulário; trocar ou remover o edital apaga o arquivo antigo depois de salvar, a não ser que ele
+   faça parte do histórico de versões (retificação, [retification.md](retification.md)). Para registrar uma
+   retificação com aviso a quem estuda, use "Enviar retificação" na página Edital.
+5. Excluir: digita `EXCLUIR`. Apaga o meu concurso e, se era um concurso privado criado pela pessoa, o concurso e os
+   PDFs de todas as versões do edital. Materiais ficam na biblioteca.
 
 ## Regras e detalhes
 

@@ -41,6 +41,12 @@ const NOTICES: Record<string, string> = {
   "tema-salvo": "Tema salvo.",
   "tema-excluido": "Tema excluído.",
   "tentativa-excluida": "Tentativa apagada.",
+  "retificacao-iniciada": "Retificação começada. Atualize os dados que mudaram e conclua.",
+  "retificacao-lendo": "Retificação começada. A IA está lendo o novo PDF.",
+  "retificacao-sem-ia": "Retificação começada, mas a IA não conseguiu ler este PDF. Atualize os dados à mão e conclua.",
+  "retificacao-aplicada": "Mudanças aplicadas. Confira, ajuste o que faltar e conclua a retificação.",
+  "retificacao-concluida": "Retificação registrada. Quem estuda este concurso foi avisado.",
+  "retificacao-cancelada": "Retificação cancelada.",
 };
 
 // One-off messages passed through ?aviso=… after a redirect.

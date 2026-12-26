@@ -1,0 +1,198 @@
+import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database, Json } from "@/lib/supabase/database.types";
+import { readRules } from "./rules";
+import type { EditalChange, EditalSnapshot, SnapshotTopic } from "./retification";
+
+// Database side of the retificação. Every function takes the caller's client: RLS and the security definer
+// functions (remove_edital_topics, publish_edital_version) decide what the caller may change.
+
+type Client = SupabaseClient<Database>;
+
+const TOPIC_PAGE = 1000;
+
+/** The concurso as it is now: dates, and every cargo with its rules and active topics. */
+export async function loadSnapshot(supabase: Client, examId: string): Promise<EditalSnapshot> {
+  const [exam, roles] = await Promise.all([
+    supabase.from("exams").select("registration_end, exam_date").eq("id", examId).single(),
+    supabase.from("exam_roles").select("id, name, vacancies, salary, rules").eq("exam_id", examId).order("position").order("created_at"),
+  ]);
+  if (exam.error) throw exam.error;
+  if (roles.error) throw roles.error;
+  const ids = roles.data.map((r) => r.id);
+  // Paged: the API returns at most 1000 rows per request, and a cargo may have up to 2000 topics.
+  const topics: { id: string; role_id: string; discipline: string; text: string }[] = [];
+  for (let from = 0; ids.length > 0; from += TOPIC_PAGE) {
+    const page = await supabase
+      .from("edital_topics")
+      .select("id, role_id, discipline, text")
+      .in("role_id", ids)
+      .is("retired_at", null)
+      .order("position")
+      .order("id")
+      .range(from, from + TOPIC_PAGE - 1);
+    if (page.error) throw page.error;
+    topics.push(...page.data);
+    if (page.data.length < TOPIC_PAGE) break;
+  }
+  return {
+    registrationEnd: exam.data.registration_end,
+    examDate: exam.data.exam_date,
+    roles: roles.data.map((r) => ({
+      id: r.id,
+      name: r.name,
+      vacancies: r.vacancies,
+      salary: r.salary,
+      rules: readRules(r.rules),
+      topics: topics.filter((t) => t.role_id === r.id).map((t) => ({ id: t.id, discipline: t.discipline, text: t.text })),
+    })),
+  };
+}
+
+const topicKey = (t: { discipline: string; text: string }) => `${t.discipline.trim().toLowerCase()}\u0000${t.text.trim().toLowerCase()}`;
+
+/**
+ * Writes a cargo's topics. Topics leaving the edital go through remove_edital_topics: deleted if nothing links to
+ * them, retired otherwise (materials and schedule blocks of every member keep their link). A topic coming back
+ * with the same matéria and text revives the retired one, links included.
+ */
+export async function writeTopics(
+  supabase: Client,
+  roleId: string,
+  plan: {
+    insert: { discipline: string; text: string; position: number }[];
+    update: { id: string; discipline: string; text: string; position: number }[];
+    remove: string[];
+  },
+): Promise<{ error: string | null }> {
+  let insert = plan.insert;
+  if (insert.length > 0) {
+    const retired = await supabase.from("edital_topics").select("id, discipline, text").eq("role_id", roleId).not("retired_at", "is", null);
+    if (retired.error) return { error: retired.error.message };
+    const pool = new Map<string, string>();
+    for (const t of retired.data) if (!pool.has(topicKey(t))) pool.set(topicKey(t), t.id);
+    const revive: typeof plan.update = [];
+    insert = insert.filter((row) => {
+      const id = pool.get(topicKey(row));
+      if (!id) return true;
+      pool.delete(topicKey(row));
+      revive.push({ id, ...row });
+      return false;
+    });
+    for (const row of revive) {
+      const { error } = await supabase
+        .from("edital_topics")
+        .update({ discipline: row.discipline, text: row.text, position: row.position, retired_at: null })
+        .eq("id", row.id);
+      if (error) return { error: error.message };
+    }
+  }
+  if (plan.remove.length > 0) {
+    const { error } = await supabase.rpc("remove_edital_topics", { topic_ids: plan.remove });
+    if (error) return { error: error.message };
+  }
+  for (const row of plan.update) {
+    const { error } = await supabase
+      .from("edital_topics")
+      .update({ discipline: row.discipline, text: row.text, position: row.position })
+      .eq("id", row.id);
+    if (error) return { error: error.message };
+  }
+  if (insert.length > 0) {
+    const { error } = await supabase.from("edital_topics").insert(insert.map((row) => ({ ...row, role_id: roleId })));
+    if (error) return { error: error.message };
+  }
+  return { error: null };
+}
+
+export type EditalDraft = {
+  id: string;
+  examId: string;
+  editalPath: string | null;
+  note: string | null;
+  baseline: unknown;
+  createdBy: string | null;
+  createdAt: string;
+};
+
+export async function getDraft(supabase: Client, examId: string): Promise<EditalDraft | null> {
+  const { data, error } = await supabase
+    .from("exam_edital_versions")
+    .select("id, exam_id, edital_path, note, baseline, created_by, created_at")
+    .eq("exam_id", examId)
+    .eq("status", "draft")
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  return {
+    id: data.id,
+    examId: data.exam_id,
+    editalPath: data.edital_path,
+    note: data.note,
+    baseline: data.baseline,
+    createdBy: data.created_by,
+    createdAt: data.created_at,
+  };
+}
+
+/** Starts a retificação: the new PDF, the note and the concurso as it is now (to show what changed at the end). */
+export async function createDraft(
+  supabase: Client,
+  draft: { examId: string; editalPath: string; sha256: string; note: string | null; baseline: EditalSnapshot },
+) {
+  return supabase
+    .from("exam_edital_versions")
+    .insert({
+      exam_id: draft.examId,
+      edital_path: draft.editalPath,
+      edital_sha256: draft.sha256,
+      note: draft.note,
+      baseline: draft.baseline as unknown as Json,
+    })
+    .select("id")
+    .single();
+}
+
+/** Publishes the draft as the next version; members get the edital_update notice. Returns the version number. */
+export async function publishDraft(supabase: Client, draftId: string, changes: EditalChange[]) {
+  return supabase.rpc("publish_edital_version", { target: draftId, version_changes: changes as unknown as Json });
+}
+
+export type PublishedVersion = {
+  id: string;
+  version: number;
+  editalPath: string | null;
+  note: string | null;
+  changes: unknown;
+  publishedAt: string | null;
+};
+
+export async function listVersions(supabase: Client, examId: string): Promise<PublishedVersion[]> {
+  const { data, error } = await supabase
+    .from("exam_edital_versions")
+    .select("id, version, edital_path, note, changes, published_at")
+    .eq("exam_id", examId)
+    .eq("status", "published")
+    .order("version", { ascending: false });
+  if (error) throw error;
+  return data.map((v) => ({
+    id: v.id,
+    version: v.version ?? 0,
+    editalPath: v.edital_path,
+    note: v.note,
+    changes: v.changes,
+    publishedAt: v.published_at,
+  }));
+}
+
+/** Topics of a cargo that left the edital but still have links (shown apart on the Edital page). */
+export async function retiredTopics(supabase: Client, roleId: string): Promise<SnapshotTopic[]> {
+  const { data, error } = await supabase
+    .from("edital_topics")
+    .select("id, discipline, text")
+    .eq("role_id", roleId)
+    .not("retired_at", "is", null)
+    .order("position");
+  if (error) throw error;
+  return data;
+}

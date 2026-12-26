@@ -105,6 +105,7 @@ export async function getTopics(roleId: string): Promise<TopicWithMaterials[]> {
     .from("edital_topics")
     .select("id, discipline, text, position, links:material_topics ( sections, material:materials ( id, title ) )")
     .eq("role_id", roleId)
+    .is("retired_at", null)
     .order("position");
   if (error) throw error;
   return (data ?? []).map((topic) => ({

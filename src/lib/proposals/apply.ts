@@ -39,7 +39,7 @@ async function topicIds(ctx: Context, names: string[]) {
   if (!ctx.userExamId || names.length === 0) return [];
   const exam = await getMyExam(ctx.userExamId);
   if (!exam) return [];
-  const { data } = await ctx.supabase.from("edital_topics").select("id, text").eq("role_id", exam.role.id);
+  const { data } = await ctx.supabase.from("edital_topics").select("id, text").eq("role_id", exam.role.id).is("retired_at", null);
   const topics = (data ?? []).map((t) => ({ id: t.id, text: fold(t.text) }));
   const ids = new Set<string>();
   for (const name of names.map(fold).filter(Boolean)) {

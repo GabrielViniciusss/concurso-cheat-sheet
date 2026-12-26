@@ -57,6 +57,7 @@ export async function ineditaSubjects(roleId: string) {
     .from("edital_topics")
     .select("subject_id, text, position, subject:subjects ( id, name )")
     .eq("role_id", roleId)
+    .is("retired_at", null)
     .not("subject_id", "is", null)
     .order("position");
   if (error) throw error;

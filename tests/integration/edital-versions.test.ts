@@ -1,0 +1,224 @@
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { diffSnapshots } from "@/lib/exams/retification";
+import { createDraft, loadSnapshot, publishDraft, writeTopics } from "@/lib/exams/retification-server";
+import { adminClient, createTestUser, deleteTestUser, type TestUser } from "./helpers";
+
+// Retificação do edital: who starts and publishes a version (whoever can edit the concurso), who reads it (readers
+// of the concurso, published only), the notice to members, the PDFs of past versions, and topics that leave the
+// edital without breaking other people's links. No AI here: the proposal is a pure function (unit tests).
+
+vi.mock("server-only", () => ({}));
+
+let a: TestUser; // creator of a private concurso
+let b: TestUser; // someone else
+let admin: TestUser;
+let member: TestUser; // studies the public concurso
+let privateExam: string;
+let privateRole: string;
+let publicExam: string;
+let publicRole: string;
+let memberUserExam: string;
+
+const pdf = () => new Blob(["%PDF-1.4\n"], { type: "application/pdf" });
+const sha = () => Array.from({ length: 64 }, () => "0123456789abcdef"[Math.floor(Math.random() * 16)]).join("");
+
+async function upload(user: TestUser, name: string) {
+  const path = `${user.id}/${crypto.randomUUID()}-${name}.pdf`;
+  const { error } = await user.client.storage.from("editais").upload(path, pdf());
+  if (error) throw error;
+  return path;
+}
+
+beforeAll(async () => {
+  [a, b, admin, member] = await Promise.all([
+    createTestUser("ret-a"),
+    createTestUser("ret-b"),
+    createTestUser("ret-admin"),
+    createTestUser("ret-m"),
+  ]);
+  const promoted = await adminClient().from("profiles").update({ role: "admin" }).eq("id", admin.id);
+  if (promoted.error) throw promoted.error;
+
+  const original = await upload(a, "original");
+  const exam = await a.client.from("exams").insert({ title: "Retificação privada", edital_path: original, exam_date: "2027-03-15" }).select("id").single();
+  if (exam.error) throw exam.error;
+  privateExam = exam.data.id;
+  const role = await a.client.from("exam_roles").insert({ exam_id: privateExam, name: "Analista" }).select("id").single();
+  if (role.error) throw role.error;
+  privateRole = role.data.id;
+  await a.client.from("edital_topics").insert([
+    { role_id: privateRole, discipline: "Português", text: "Crase", position: 0 },
+    { role_id: privateRole, discipline: "Português", text: "Regência", position: 1 },
+  ]);
+  await a.client.from("user_exams").insert({ exam_id: privateExam, role_id: privateRole });
+
+  const pub = await adminClient().from("exams").insert({ title: "Retificação pública", is_public: true, registration_end: "2027-02-10" }).select("id").single();
+  if (pub.error) throw pub.error;
+  publicExam = pub.data.id;
+  const pubRole = await adminClient().from("exam_roles").insert({ exam_id: publicExam, name: "Agente" }).select("id").single();
+  if (pubRole.error) throw pubRole.error;
+  publicRole = pubRole.data.id;
+  await adminClient().from("edital_topics").insert([
+    { role_id: publicRole, discipline: "Informática", text: "Redes", position: 0 },
+    { role_id: publicRole, discipline: "Informática", text: "Nuvem", position: 1 },
+  ]);
+  const joined = await member.client.from("user_exams").insert({ exam_id: publicExam, role_id: publicRole }).select("id").single();
+  if (joined.error) throw joined.error;
+  memberUserExam = joined.data.id;
+});
+
+afterAll(async () => {
+  await adminClient().from("exams").delete().eq("id", publicExam);
+  await deleteTestUser(a);
+  await deleteTestUser(b);
+  await deleteTestUser(admin);
+  await deleteTestUser(member);
+});
+
+describe("edital versions of a private concurso", () => {
+  let draftId: string;
+
+  it("nobody else starts, reads or publishes a version", async () => {
+    const forged = await b.client.from("exam_edital_versions").insert({ exam_id: privateExam, edital_path: await upload(b, "falso") });
+    expect(forged.error).not.toBeNull();
+
+    const draft = await createDraft(a.client, {
+      examId: privateExam,
+      editalPath: await upload(a, "retificado"),
+      sha256: sha(),
+      note: "Prova adiada",
+      baseline: await loadSnapshot(a.client, privateExam),
+    });
+    expect(draft.error).toBeNull();
+    draftId = draft.data!.id;
+
+    const second = await a.client.from("exam_edital_versions").insert({ exam_id: privateExam, edital_path: await upload(a, "outro") });
+    expect(second.error?.code).toBe("23505"); // one retificação at a time
+
+    const peek = await b.client.from("exam_edital_versions").select("id").eq("exam_id", privateExam);
+    expect(peek.data ?? []).toHaveLength(0);
+    const steal = await publishDraft(b.client, draftId, []);
+    expect(steal.error?.code).toBe("42501");
+    const rewrite = await b.client.from("exam_edital_versions").update({ note: "x" }).eq("id", draftId).select("id");
+    expect(rewrite.data ?? []).toHaveLength(0);
+  });
+
+  it("a draft points only at a PDF in the writer's own folder", async () => {
+    const other = await upload(b, "alheio");
+    const noted = await a.client.from("exam_edital_versions").update({ note: "Prova adiada uma semana" }).eq("id", draftId);
+    expect(noted.error).toBeNull();
+    const cancelled = await a.client.from("exam_edital_versions").delete().eq("id", draftId).select("id");
+    expect(cancelled.data).toHaveLength(1);
+    const wrongFolder = await a.client.from("exam_edital_versions").insert({ exam_id: privateExam, edital_path: other });
+    expect(wrongFolder.error?.code).toBe("42501");
+
+    const again = await createDraft(a.client, {
+      examId: privateExam,
+      editalPath: await upload(a, "retificado2"),
+      sha256: sha(),
+      note: null,
+      baseline: await loadSnapshot(a.client, privateExam),
+    });
+    expect(again.error).toBeNull();
+    draftId = again.data!.id;
+  });
+
+  it("publishing bumps edital_version, keeps the original PDF as version 1 and stores what changed", async () => {
+    const before = await loadSnapshot(a.client, privateExam);
+    await a.client.from("exams").update({ exam_date: "2027-03-22" }).eq("id", privateExam);
+    const changes = diffSnapshots(before, await loadSnapshot(a.client, privateExam));
+    expect(changes).toEqual([{ kind: "date", field: "examDate", before: "2027-03-15", after: "2027-03-22" }]);
+
+    const { data: original } = await a.client.from("exams").select("edital_path").eq("id", privateExam).single();
+    const published = await publishDraft(a.client, draftId, changes);
+    expect(published.error).toBeNull();
+    expect(published.data).toBe(2);
+
+    const exam = await a.client.from("exams").select("edital_version, edital_path").eq("id", privateExam).single();
+    const versions = await a.client.from("exam_edital_versions").select("version, status, edital_path, changes").eq("exam_id", privateExam).order("version");
+    expect(exam.data?.edital_version).toBe(2);
+    expect(versions.data?.map((v) => [v.version, v.status])).toEqual([
+      [1, "published"],
+      [2, "published"],
+    ]);
+    expect(versions.data?.[0].edital_path).toBe(original?.edital_path);
+    expect(exam.data?.edital_path).toBe(versions.data?.[1].edital_path);
+    expect(versions.data?.[1].changes).toEqual(changes);
+
+    const mine = await a.client.from("notifications").select("href").eq("kind", "edital_update");
+    expect(mine.data?.[0].href).toMatch(/\/edital\/versoes#versao-2$/);
+    const peek = await b.client.from("exam_edital_versions").select("id").eq("exam_id", privateExam);
+    expect(peek.data ?? []).toHaveLength(0);
+    const deleted = await a.client.from("exam_edital_versions").delete().eq("exam_id", privateExam).select("id");
+    expect(deleted.data ?? []).toHaveLength(0); // history is not deleted, only drafts
+  });
+});
+
+describe("edital versions of a public concurso", () => {
+  let path: string;
+
+  it("only an admin starts one; a member does not see the draft", async () => {
+    const byMember = await member.client.from("exam_edital_versions").insert({ exam_id: publicExam, edital_path: await upload(member, "membro") });
+    expect(byMember.error).not.toBeNull();
+
+    path = await upload(admin, "publico");
+    const draft = await createDraft(admin.client, {
+      examId: publicExam,
+      editalPath: path,
+      sha256: sha(),
+      note: "Inscrições prorrogadas",
+      baseline: await loadSnapshot(admin.client, publicExam),
+    });
+    expect(draft.error).toBeNull();
+    const hidden = await member.client.from("exam_edital_versions").select("id").eq("exam_id", publicExam);
+    expect(hidden.data ?? []).toHaveLength(0);
+    const file = await member.client.storage.from("editais").download(path);
+    expect(file.error).not.toBeNull(); // the draft's PDF is not the member's yet
+
+    await admin.client.from("exams").update({ registration_end: "2027-02-20" }).eq("id", publicExam);
+    const published = await publishDraft(admin.client, draft.data!.id, [
+      { kind: "date", field: "registrationEnd", before: "2027-02-10", after: "2027-02-20" },
+    ]);
+    expect(published.error).toBeNull();
+  });
+
+  it("the member reads the versions and their PDF, and gets the edital_update notice that lands on them", async () => {
+    const versions = await member.client.from("exam_edital_versions").select("version, note, changes").eq("exam_id", publicExam).order("version");
+    expect(versions.data?.map((v) => v.version)).toEqual([1, 2]);
+    expect(versions.data?.[1].note).toBe("Inscrições prorrogadas");
+    const file = await member.client.storage.from("editais").download(path);
+    expect(file.error).toBeNull();
+
+    const notices = await member.client.from("notifications").select("kind, href").eq("kind", "edital_update");
+    expect(notices.data).toEqual([{ kind: "edital_update", href: `/concursos/${memberUserExam}/edital/versoes#versao-2` }]);
+    const outsider = await b.client.from("notifications").select("id").eq("kind", "edital_update");
+    expect(outsider.data ?? []).toHaveLength(0);
+  });
+
+  it("a topic leaving the edital keeps the member's links: retired, not deleted, and revived if it comes back", async () => {
+    const topics = await admin.client.from("edital_topics").select("id, text").eq("role_id", publicRole).order("position");
+    const redes = topics.data!.find((t) => t.text === "Redes")!.id;
+    const nuvem = topics.data!.find((t) => t.text === "Nuvem")!.id;
+    const material = await member.client.from("materials").insert({ kind: "note", title: "Redes", content: "x" }).select("id").single();
+    expect(material.error).toBeNull();
+    const link = await member.client.from("material_topics").insert({ material_id: material.data!.id, topic_id: redes });
+    expect(link.error).toBeNull();
+
+    const blocked = await member.client.rpc("remove_edital_topics", { topic_ids: [redes, nuvem] });
+    expect(blocked.error).toBeNull();
+    expect((await adminClient().from("edital_topics").select("id").in("id", [redes, nuvem])).data).toHaveLength(2);
+
+    const removed = await writeTopics(admin.client, publicRole, { insert: [], update: [], remove: [redes, nuvem] });
+    expect(removed.error).toBeNull();
+    const left = await adminClient().from("edital_topics").select("id, retired_at").in("id", [redes, nuvem]);
+    expect(left.data?.map((t) => [t.id, t.retired_at !== null])).toEqual([[redes, true]]);
+    const kept = await member.client.from("material_topics").select("topic_id").eq("material_id", material.data!.id);
+    expect(kept.data).toEqual([{ topic_id: redes }]);
+    expect((await loadSnapshot(member.client, publicExam)).roles[0].topics).toEqual([]);
+
+    const back = await writeTopics(admin.client, publicRole, { insert: [{ discipline: "Informática", text: "Redes", position: 0 }], update: [], remove: [] });
+    expect(back.error).toBeNull();
+    const snapshot = await loadSnapshot(member.client, publicExam);
+    expect(snapshot.roles[0].topics).toEqual([{ id: redes, discipline: "Informática", text: "Redes" }]);
+  });
+});

@@ -62,7 +62,7 @@ async function loadConcurso(supabase: Supabase, userId: string, userExamId: stri
 /** Edital disciplines in edital order, with their matérias (subjects) and number of topics. */
 export async function editalDisciplines(roleId: string): Promise<DisciplineInfo[]> {
   const supabase = await createClient();
-  const { data, error } = await supabase.from("edital_topics").select("discipline, subject_id").eq("role_id", roleId).order("position");
+  const { data, error } = await supabase.from("edital_topics").select("discipline, subject_id").eq("role_id", roleId).is("retired_at", null).order("position");
   if (error) throw error;
   const map = new Map<string, DisciplineInfo>();
   for (const row of data ?? []) {

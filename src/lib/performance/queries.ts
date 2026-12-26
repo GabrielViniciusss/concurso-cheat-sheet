@@ -27,6 +27,7 @@ export async function editalTopics(roleId: string): Promise<EditalTopicRow[]> {
     .from("edital_topics")
     .select("id, discipline, text, subject_id, subject_topic_id, subject:subjects ( name ), links:material_topics ( material_id )")
     .eq("role_id", roleId)
+    .is("retired_at", null)
     .order("position")
     .limit(2000);
   if (error) throw error;

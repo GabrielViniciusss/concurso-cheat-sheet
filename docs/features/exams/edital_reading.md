@@ -76,5 +76,6 @@ Ver "Onde". Migration `20261224110000_edital_readings.sql` (cache e `exams.edita
 ## Limitações
 
 - Sem OCR: PDF digitalizado é recusado.
-- Retificações do edital não são lidas (só o PDF enviado).
+- A retificação de um concurso existente reaproveita esta leitura (`startEditalReading(…, { targetId })`, sem a busca
+  no catálogo) e compara o resultado com os dados atuais ([retification.md](retification.md)).
 - Primeira leitura de um edital grande leva de 2 a 5 minutos no Gemini gratuito.
