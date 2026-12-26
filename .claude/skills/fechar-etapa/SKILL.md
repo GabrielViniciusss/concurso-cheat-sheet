@@ -39,7 +39,9 @@ agente, ver CLAUDE.md → Git); sem ela, sugira a mensagem pronta. Formato: ingl
 com o porquê, linha `Co-Authored-By` do agente. Trabalho que são duas coisas vira dois commits.
 
 A Vercel publica sozinha a `main`. Se a etapa trouxe variável de ambiente nova, ela precisa estar na Vercel **antes** do push (Settings → Environment Variables), senão o build ou a
-tela quebram. Depois do deploy, abra o link publicado e confira login e a tela nova.
+tela quebram. Depois do deploy, abra o link publicado e confira login e a tela nova. Confira também o CI do commit
+(`gh run list --limit 3`; ver `docs/setup/ci.md`): ele não bloqueia a publicação, então uma falha ali se corrige no
+commit seguinte.
 
 ## 4. Resumo para o usuário (em pt-BR)
 

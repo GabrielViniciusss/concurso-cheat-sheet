@@ -100,7 +100,7 @@ edital, materiais, cronograma, questões, simulados e discursiva, com uma IA que
 | | |
 |---|---|
 | `npm run dev` | servidor local em http://localhost:3100 |
-| `npm run typecheck` / `npm run lint` | tipos e lint |
+| `npm run typecheck` / `npm run lint` | tipos (roda `next typegen` antes) e lint; os dois, mais `npm test`, rodam no CI a cada push ([docs/setup/ci.md](docs/setup/ci.md)) |
 | `npm test` | testes unitários (Vitest) |
 | `npm run test:integration` | RLS e permissões contra o Supabase real (precisa do `.env.local`) |
 | `npm run build` | build de produção |

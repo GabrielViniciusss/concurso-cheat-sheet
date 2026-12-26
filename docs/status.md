@@ -68,7 +68,8 @@ Correções pedidas pelo dono, na ordem; itens 1 e 2 primeiro, o 6 só depois do
   todos. A denúncia tira a questão do Desempenho de quem denunciou ([decisions/0012](decisions/0012-denuncia-so-tira-do-ranking-se-aceita.md)).
 - [x] 3. Caminhos de arquivo (`edital_path`, `booklet_path`, `answer_key_path`, `sheet_path`) só na pasta de quem
   grava, por gatilho (admin e servidor livres).
-- [ ] 4. `typecheck` num clone novo e CI no GitHub Actions.
+- [x] 4. `typecheck` roda `next typegen` antes (falhava num clone novo); CI no GitHub Actions com tipos, lint e
+  testes unitários a cada push, sem segredos ([setup/ci.md](setup/ci.md)).
 - [ ] 5. Cota em dólares e cache de prompt, para quando entrar a chave do Claude (só registro em `setup/anthropic.md`).
 - [ ] 6. Publicar concurso pelo admin; inéditas com selo e fila de revisão; tela de retificação.
 
