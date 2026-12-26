@@ -23,7 +23,8 @@ E-mail fica de fora por enquanto (spec).
 ## Dados
 
 Migration `supabase/migrations/20261227100000_forum_sharing_notifications.sql` (feita junto com fórum e
-compartilhamento).
+compartilhamento). O tipo `catalog_duplicate` entrou no `check` de `kind` pela migration
+`20261228100000_catalog_duplicates.sql`.
 
 - `notifications`: `user_id`, `kind`, `title` (até 200), `body` (até 1000), `href` (caminho do site, começa com `/`,
   até 500), `dedupe_key` (único por pessoa), `read_at`, `created_at`. A dona lê, marca como lido (só a coluna
@@ -43,7 +44,8 @@ compartilhamento).
 | `material_shared` | alguém compartilha um material comigo | gatilho `material_shares_notify` | `/materiais/<id>` | `material_shared:<share>` |
 | `edital_update` | `exams.edital_version` sobe (retificação) | gatilho `exams_notify_edital_update`, para cada pessoa com o concurso | `/concursos/<meu>/edital` | `edital_update:<exam>:<versão>` |
 | `new_prior_exam` | prova anterior publicada no banco | gatilho `prior_exams_notify_published`, para quem tem concurso daquela banca | `/questoes/provas/<id>` | `new_prior_exam:<prova>` |
-| `catalog_decision` | admin decide um pedido para o catálogo | gatilho `exam_publication_requests_notify` | `/radar` | `catalog_decision:<pedido>` |
+| `catalog_decision` | admin decide um pedido para o catálogo (ou publica em `/admin/concursos` um concurso com pedido pendente) | gatilho `exam_publication_requests_notify` | `/radar` | `catalog_decision:<pedido>` |
+| `catalog_duplicate` | admin avisa que meu concurso privado já está no catálogo ([../exams/publish_and_duplicates.md](../exams/publish_and_duplicates.md)) | action `notifyCatalogDuplicate` (`/admin/concursos`) | `/radar/entrar/<concurso do catálogo>` | `catalog_duplicate:<cópia>:<catálogo>` |
 | `registration_deadline` | faltam 3 dias e no último dia de inscrição | rotina diária | `/concursos/<meu>` | `registration_deadline:<meu>:<data>:<dias>` |
 | `exam_date` | faltam 7 dias e na véspera da prova | rotina diária | `/concursos/<meu>` | `exam_date:<meu>:<data>:<dias>` |
 | `radar_match` | concurso novo no Radar que combina com um filtro salvo com aviso ligado | rotina diária | `/radar?<filtro>` | `radar_match:<filtro>:<dia>` |

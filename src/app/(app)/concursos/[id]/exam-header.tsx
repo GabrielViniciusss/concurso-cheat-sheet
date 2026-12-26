@@ -1,9 +1,11 @@
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { CalendarClock } from "lucide-react";
 import { requireUser } from "@/lib/auth/session";
 import { getMyExam, type MyExam } from "@/lib/exams/queries";
 import { countdownLabel, daysBetween, formatDate, todayIn } from "@/lib/dates";
 import { Badge } from "@/components/ui/badge";
+import { CatalogMatchHint } from "@/components/radar/catalog-match";
 
 export async function loadExam(params: Promise<{ id: string }>): Promise<MyExam> {
   const { id } = await params;
@@ -46,6 +48,11 @@ export async function ExamHeader({ params }: { params: Promise<{ id: string }> }
         </p>
       ) : (
         <p className="text-sm text-muted-foreground">Data da prova ainda não definida.</p>
+      )}
+      {!exam.isPublic && (
+        <Suspense fallback={null}>
+          <CatalogMatchHint examId={exam.id} userExamId={myExam.id} />
+        </Suspense>
       )}
     </header>
   );

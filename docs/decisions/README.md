@@ -17,3 +17,4 @@ Uma decisão por arquivo, numerada, com: **contexto**, **decisão**, **por quê*
 | [0010](0010-ia-cota-e-tarefas-em-etapas.md) | Cota de IA em tokens; tarefas longas em etapas puxadas pela página; edital em cache pelo SHA-256 | 2026-12-21 |
 | [0011](0011-radar-pci-depende-de-autorizacao.md) | Radar e busca de provas pela PCI esperam autorização por escrito; fonte da PCI desligada até lá | 2026-12-22 |
 | [0012](0012-denuncia-so-tira-do-ranking-se-aceita.md) | Denúncia tira a questão do Desempenho de quem denunciou na hora, e do ranking só depois que o admin aceita | 2026-12-26 |
+| [0013](0013-concurso-duplicado-e-catalogo.md) | Cópias privadas do mesmo concurso: o admin publica uma e avisa as outras; nada é juntado sozinho | 2026-12-26 |

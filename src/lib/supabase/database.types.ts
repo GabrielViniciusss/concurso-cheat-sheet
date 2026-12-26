@@ -1071,7 +1071,12 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "ai_month":
+            "admin_private_exams":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "banca": string,"catalog_id": string,"catalog_same_edital": boolean,"catalog_title": string,"created_at": string,"created_by": string,"edital_sha256": string,"has_edital": boolean,"id": string,"match_key": string,"members": number,"notified_at": string,"organization": string,"pending_request_id": string,"roles": number,"title": string
+            }[]
+                           },
+"ai_month":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
 "apply_schedule_plan":
@@ -1085,6 +1090,11 @@ isOneToOne: false
                            },
 "can_read_exam":
 { Args: { "target": string }; Returns: boolean
+                           },
+"catalog_matches":
+{ Args: { "p_exam": string }; Returns: {
+              "id": string,"organization": string,"same_edital": boolean,"title": string
+            }[]
                            },
 "delete_stale_ai_jobs":
 { Args: { "max_age"?: string }; Returns: number
@@ -1108,6 +1118,9 @@ isOneToOne: false
               "last_answered_at": string,"pending": boolean,"question_id": string,"wrong_count": number
             }[]
                            },
+"exam_match_key":
+{ Args: { "p_organization": string,"p_title": string }; Returns: string
+                           },
 "finish_mock_exam":
 { Args: { "target": string }; Returns: undefined
                            },
@@ -1119,6 +1132,9 @@ isOneToOne: false
                            },
 "is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"match_text":
+{ Args: { "p_text": string }; Returns: string
                            },
 "mock_exam_open":
 { Args: { "target": string }; Returns: boolean

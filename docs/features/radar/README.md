@@ -21,6 +21,7 @@ compartilhado (e daí no Radar), e a busca na web sob demanda.
 | `/radar` | lista com filtros (`?busca`, `uf`, `regiao`, `cargo`, `escolaridade`, `salario`, `inscricoes=todas`, `pagina`), filtros salvos, fontes e "Procurar na web" |
 | `/radar/entrar/[examId]` | "vou fazer esse" num concurso do catálogo: escolher o cargo e criar o meu concurso |
 | `/radar/pedidos` | só admin: pedidos para o catálogo (404 para os demais) |
+| `/admin/concursos` | só admin: publicar sem pedido e avisar cópias privadas de um concurso do catálogo ([../exams/publish_and_duplicates.md](../exams/publish_and_duplicates.md)) |
 | `/concursos/novo?radar=<id do item>` | "vou fazer esse" num item que não está no catálogo: cadastro na mão pré-preenchido |
 | `/api/cron/radar` | sincronização diária (Vercel Cron, `CRON_SECRET`) |
 

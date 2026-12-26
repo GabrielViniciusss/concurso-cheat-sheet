@@ -10,6 +10,7 @@ import { countdownLabel, daysBetween, formatDate, todayIn } from "@/lib/dates";
 import { signedPdfUrl } from "@/lib/materials/queries";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { CatalogMatchSection } from "@/components/radar/catalog-match";
 import { CatalogRequestSection } from "@/components/radar/catalog-request-section";
 import { loadExam } from "../exam-header";
 
@@ -81,6 +82,8 @@ async function Overview({ params }: { params: Promise<{ id: string }> }) {
           </Button>
         )}
       </div>
+
+      {!exam.isPublic && <CatalogMatchSection examId={exam.id} userExamId={myExam.id} />}
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <Card title="Edital" icon={FileText} href={`${base}/edital`} linkLabel={topics.length ? "Ver conteúdo" : "Cadastrar conteúdo"}>

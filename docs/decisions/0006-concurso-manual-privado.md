@@ -18,4 +18,5 @@ outro formato); catálogo aberto a edição de todos (contraria a spec).
 **Consequências.** Ao excluir a conta, concursos privados criados pela pessoa saem junto (`deletePrivateExams`); os
 públicos ficam, com `created_by` nulo. Na etapa 7 entrou o pedido para o catálogo (quem criou sugere, o admin aprova
 em `/radar/pedidos`: [../features/radar/catalog_requests.md](../features/radar/catalog_requests.md)); falta o fluxo de
-sugestão de correção de um concurso já público.
+sugestão de correção de um concurso já público. Na revisão de 2026-12-26 o admin passou a publicar direto e a avisar as cópias
+privadas de um concurso do catálogo ([0013](0013-concurso-duplicado-e-catalogo.md)).

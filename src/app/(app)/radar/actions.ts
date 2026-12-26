@@ -7,11 +7,9 @@ import { aiErrorMessage, webSearch, webSearchAvailable, AiError, type WebSource 
 import { GENERIC_ERROR } from "@/lib/auth/errors";
 import { fieldErrorsOf, type FormState } from "@/lib/auth/schemas";
 import { requireUser } from "@/lib/auth/session";
+import { publishExam } from "@/lib/exams/catalog";
 import { getMyExam, isUuid } from "@/lib/exams/queries";
 import { activeFilterCount, parseRadarFilter, radarFilterToStored } from "@/lib/radar/filter";
-import { catalogSource } from "@/lib/radar/sources/catalog";
-import { syncRadar } from "@/lib/radar/sync";
-import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -146,26 +144,21 @@ export async function decideCatalogRequest(requestId: string, _prev: FormState, 
   if (!request.data) return { error: "Pedido não encontrado." };
   if (request.data.status !== "pending") return { error: "Este pedido já foi decidido." };
 
-  if (decision === "approve") {
-    // `is_public` has no column grant for signed-in people (not even admins): the service role sets it, now that
-    // the caller was checked as an admin.
-    const admin = createAdminClient();
-    const published = await admin.from("exams").update({ is_public: true }).eq("id", request.data.exam_id);
-    if (published.error) return { error: GENERIC_ERROR };
-  }
-  const decided = await supabase
-    .from("exam_publication_requests")
-    .update({ status: decision === "approve" ? "approved" : "rejected", decision_note: note, decided_at: new Date().toISOString() })
-    .eq("id", requestId);
-  if (decided.error) return { error: GENERIC_ERROR };
-
   let synced = true;
   if (decision === "approve") {
-    const [result] = await syncRadar(createAdminClient(), new Date(), [catalogSource]);
-    synced = Boolean(result?.ok);
+    const published = await publishExam(request.data.exam_id, note);
+    if (!published.ok) return { error: GENERIC_ERROR };
+    synced = published.synced;
+  } else {
+    const rejected = await supabase
+      .from("exam_publication_requests")
+      .update({ status: "rejected", decision_note: note, decided_at: new Date().toISOString() })
+      .eq("id", requestId);
+    if (rejected.error) return { error: GENERIC_ERROR };
   }
   revalidatePath("/radar");
   revalidatePath("/radar/pedidos");
+  revalidatePath("/admin/concursos");
   if (decision === "reject") return { success: "Pedido recusado. A pessoa vê a sua nota na página do concurso." };
   return {
     success: synced

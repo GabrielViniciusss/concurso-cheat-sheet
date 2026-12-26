@@ -4,7 +4,9 @@
 
 Quem cadastrou um concurso na mão (privado, [decisão 0006](../../decisions/0006-concurso-manual-privado.md)) pede que
 ele entre no catálogo compartilhado. Um admin confere e aprova (o concurso fica público e vai para o Radar) ou recusa
-com uma nota.
+com uma nota. O admin também publica sem pedido, em `/admin/concursos`
+([../exams/publish_and_duplicates.md](../exams/publish_and_duplicates.md)): o efeito é o mesmo e o pedido pendente,
+se houver, é aprovado junto.
 
 ## Onde
 
@@ -25,8 +27,10 @@ com uma nota.
 4. Admin, em `/radar/pedidos`: título, órgão, banca, cargos, inscrições, prova, se há edital em PDF, link oficial,
    recado e quem pediu (**nome de exibição**, nunca o e-mail). **Aprovar e publicar** ou **Recusar** (nota
    obrigatória para recusar). Embaixo, os 10 decididos mais recentes.
-5. Aprovar: `exams.is_public = true`, pedido `approved` com `decided_at` e a nota, e roda a sincronização só do catálogo
-   para o concurso aparecer no Radar na hora (se as inscrições ainda estiverem abertas).
+5. Aprovar: `publishExam` ([src/lib/exams/catalog.ts](../../../src/lib/exams/catalog.ts), o mesmo do "Publicar" de
+   `/admin/concursos`): `exams.is_public = true`, pedido pendente `approved` com `decided_at` e a nota, e roda a
+   sincronização só do catálogo para o concurso aparecer no Radar na hora (se as inscrições ainda estiverem abertas).
+   Recusar só muda o pedido.
 
 ## Regras e detalhes
 
@@ -39,10 +43,11 @@ com uma nota.
 
 ## Arquivos
 
-`src/app/(app)/radar/actions.ts`, `src/app/(app)/radar/pedidos/page.tsx`,
+`src/app/(app)/radar/actions.ts`, `src/lib/exams/catalog.ts`, `src/app/(app)/radar/pedidos/page.tsx`,
 `src/components/radar/catalog-request-section.tsx`, `catalog-request.tsx`, `decide-form.tsx`,
 `src/app/(app)/concursos/[id]/sobre/page.tsx`.
 
 ## Limitações
 
-- Sem aviso por e-mail ou notificação quando o pedido é decidido (avisos são da etapa 8).
+- Sem aviso por e-mail quando o pedido é decidido; no site, o gatilho `exam_publication_requests_notify` manda o aviso
+  `catalog_decision` ([../notifications/README.md](../notifications/README.md)).

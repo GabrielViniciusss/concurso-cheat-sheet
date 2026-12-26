@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Inbox, ShieldCheck } from "lucide-react";
+import { CopyCheck, Inbox, ShieldCheck } from "lucide-react";
 import { requireUser } from "@/lib/auth/session";
 import { PageHeader } from "@/components/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -63,6 +63,11 @@ async function AccountContent() {
             <li>
               <Link href="/radar/pedidos" className="inline-flex min-h-10 items-center gap-2 text-primary hover:underline">
                 <Inbox className="size-4" aria-hidden /> Pedidos para o catálogo
+              </Link>
+            </li>
+            <li>
+              <Link href="/admin/concursos" className="inline-flex min-h-10 items-center gap-2 text-primary hover:underline">
+                <CopyCheck className="size-4" aria-hidden /> Concursos: privados, duplicados e publicação
               </Link>
             </li>
           </ul>
