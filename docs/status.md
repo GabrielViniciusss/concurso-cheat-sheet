@@ -70,12 +70,14 @@ Correções pedidas pelo dono, na ordem; itens 1 e 2 primeiro, o 6 só depois do
   grava, por gatilho (admin e servidor livres).
 - [x] 4. `typecheck` roda `next typegen` antes (falhava num clone novo); CI no GitHub Actions com tipos, lint e
   testes unitários a cada push, sem segredos ([setup/ci.md](setup/ci.md)).
-- [ ] 5. Cota em dólares e cache de prompt, para quando entrar a chave do Claude (só registro em `setup/anthropic.md`).
+- [x] 5. Cota em dólares e cache de prompt registrados em [setup/anthropic.md](setup/anthropic.md#ao-escrever-o-adaptador-pedido-da-revisão-de-2026-12-26),
+  para aplicar junto com o adaptador do Claude.
 - [ ] 6. Publicar concurso pelo admin; inéditas com selo e fila de revisão; tela de retificação.
 
 ## Próximo passo
 
-1. **Adaptador da Anthropic** quando houver chave (carregar a skill `claude-api` antes; modelos da decisão 0004).
+1. **Adaptador da Anthropic** quando houver chave (carregar a skill `claude-api` antes; modelos da decisão 0004),
+   com cota em dólares e cache de prompt ([setup/anthropic.md](setup/anthropic.md)).
    Hoje `AI_PROVIDER=anthropic` conta como "IA não configurada".
 2. **Resposta da PCI:** se autorizar, ligar `PCI_AUTHORIZED=on` e conferir os limites pedidos; o `checkNewProvas`
    (provas novas por dia) passa a ter fonte.
