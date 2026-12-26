@@ -97,7 +97,7 @@ async function HomeContent() {
                   {exam.examDate && days !== null ? (
                     <span>
                       {formatDate(exam.examDate, { day: "numeric", month: "short", year: "numeric" })} ·{" "}
-                      <strong className={days >= 0 ? "rounded-sm bg-highlight/70 px-1 text-highlight-foreground" : undefined}>{countdownLabel(days)}</strong>
+                      <strong className={days >= 0 ? "whitespace-nowrap rounded-sm bg-highlight/70 px-1 text-highlight-foreground" : undefined}>{countdownLabel(days)}</strong>
                     </span>
                   ) : (
                     <span className="text-muted-foreground">Data da prova não definida</span>

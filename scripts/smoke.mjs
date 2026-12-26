@@ -115,6 +115,34 @@ try {
     await shot("edital");
   });
 
+  await step("retificação sem IA: PDF novo, mudar regra, concluir e ver o que mudou", async () => {
+    await page.goto(`${examUrl}/edital`);
+    await page.getByRole("link", { name: "Enviar retificação" }).click();
+    await page.waitForURL(/\/edital\/retificacao/);
+    await page.locator('input[type="file"]').setInputFiles(pdfPath);
+    await expect(page.getByText(/smoke-.*\.pdf/)).toBeVisible();
+    await page.getByLabel("O que mudou (opcional)").fill("Mais questões no bloco específico.");
+    const useAi = page.locator('input[name="useAi"]');
+    if (await useAi.count()) await useAi.uncheck();
+    await page.getByRole("button", { name: "Começar a retificação" }).click();
+    await expect(page.getByRole("heading", { name: "Retificação em andamento" })).toBeVisible();
+    await page.goto(`${examUrl}/edital?editar=regras`);
+    await page.getByLabel("Questões", { exact: true }).fill("80");
+    await page.getByRole("button", { name: "Salvar regras" }).click();
+    await expect(page.getByText("Regras da prova salvas.")).toBeVisible();
+    await page.goto(`${examUrl}/edital/retificacao`);
+    await expect(page.getByText(/70 → 80 questões/)).toBeVisible();
+    await shot("retificacao");
+    await page.getByRole("button", { name: "Concluir retificação" }).click();
+    await page.waitForURL(/\/edital\/versoes/);
+    await expect(page.getByRole("heading", { name: "O que mudou no edital" })).toBeVisible();
+    // The retificação page stays hidden in the DOM (Activity): look only inside the published version.
+    const version = page.getByRole("article", { name: /Versão 2/ });
+    await expect(version.getByText(/70 → 80 questões/)).toBeVisible();
+    await expect(version.getByText("Mais questões no bloco específico.")).toBeVisible();
+    await shot("versoes");
+  });
+
   let materialUrl;
   await step("criar material em Markdown pelo concurso", async () => {
     await page.goto(`${examUrl}/materiais`);
@@ -378,7 +406,8 @@ try {
   await step("ranking mostra a temporada e deixa sair", async () => {
     await page.goto(`${base}/questoes/ranking`);
     await expect(page.getByText(/Termina em/)).toBeVisible();
-    await expect(page.getByText(/resolveu 1 questão pela primeira vez/)).toBeVisible();
+    // The only question answered so far is one typed in by hand: it does not count (decision 0012).
+    await expect(page.getByText(/Nada seu conta no ranking desta temporada/)).toBeVisible();
     await page.getByRole("button", { name: "Sair do ranking" }).click();
     await expect(page.getByRole("button", { name: "Voltar ao ranking" })).toBeVisible();
     await shot("ranking");

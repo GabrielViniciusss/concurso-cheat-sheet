@@ -119,7 +119,8 @@ async function Ranking() {
           </p>
         ) : (
           <p>
-            Você ainda não respondeu questões nesta temporada.{" "}
+            Nada seu conta no ranking desta temporada ainda: valem as questões de provas publicadas e as inéditas
+            aprovadas, não as que você cadastrou.{" "}
             <Link href="/questoes" className="text-primary hover:underline">
               Ir ao banco
             </Link>

@@ -41,7 +41,7 @@ export async function ExamHeader({ params }: { params: Promise<{ id: string }> }
           <CalendarClock className="size-4 text-primary" aria-hidden />
           <span>
             Prova em {formatDate(exam.examDate)} ·{" "}
-            <strong className={days >= 0 ? "rounded-sm bg-highlight/70 px-1 font-semibold text-highlight-foreground" : undefined}>
+            <strong className={days >= 0 ? "whitespace-nowrap rounded-sm bg-highlight/70 px-1 font-semibold text-highlight-foreground" : undefined}>
               {countdownLabel(days)}
             </strong>
           </span>

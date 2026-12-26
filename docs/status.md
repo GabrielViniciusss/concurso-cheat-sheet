@@ -72,7 +72,13 @@ Correções pedidas pelo dono, na ordem; itens 1 e 2 primeiro, o 6 só depois do
   testes unitários a cada push, sem segredos ([setup/ci.md](setup/ci.md)).
 - [x] 5. Cota em dólares e cache de prompt registrados em [setup/anthropic.md](setup/anthropic.md#ao-escrever-o-adaptador-pedido-da-revisão-de-2026-12-26),
   para aplicar junto com o adaptador do Claude.
-- [ ] 6. Publicar concurso pelo admin; inéditas com selo e fila de revisão; tela de retificação.
+- [x] 6. Publicar concurso pelo admin e avisar cópias privadas (`/admin/concursos`,
+  [decisions/0013](decisions/0013-concurso-duplicado-e-catalogo.md)); inéditas esperam revisão, com selo e aba
+  "Inéditas" em `/admin/moderacao` ([decisions/0014](decisions/0014-ineditas-com-revisao.md)); retificação do edital
+  em versões, com ou sem IA, e a tela "O que mudou" ([decisions/0015](decisions/0015-retificacao-em-versoes-e-topicos-aposentados.md)).
+  Junto: o ranking conta só o banco compartilhado (questão cadastrada à mão contava para quem a criou).
+- [x] 7. Integração 146 passam (8 pulados: IA ao vivo), PDFs reais 8/8, smoke nas duas larguras e nos dois temas
+  (`--dark`); prints em `.screenshots/revisao/`.
 
 ## Próximo passo
 
@@ -149,8 +155,8 @@ Pendências técnicas conhecidas (não bloqueiam):
 - OCR para prova em PDF digitalizado (hoje a extração recusa com aviso); o mesmo vale para PDF escaneado em
   "transformar em material".
 - Perfil da banca recalculado a cada abertura (até 6000 questões por banca); pôr cache se ficar lento.
-- Inéditas entram direto no banco compartilhado (só com as duas conferências da spec), sem revisão do admin; a
-  moderação cobre denúncias, não uma fila de revisão de questões novas.
+- Inéditas: quem gerou não é avisado da aprovação ou recusa; recusa não se desfaz pela tela; duas pessoas podem gerar
+  inéditas repetidas enquanto as duas esperam revisão (a conferência de parecidas só vê o que a pessoa vê).
 - Fórum: a marca "resposta da IA" (`ai_answer`) é posta pela tela de publicar dúvida, mas o banco aceita o campo de
   qualquer publicação; paginação acima de 500 publicações por fórum.
 - Radar: retificação ou prorrogação de inscrições no Diário Oficial não atualiza o prazo do item já listado; edital
@@ -161,8 +167,9 @@ Pendências técnicas conhecidas (não bloqueiam):
   depende da PCI; o aviso de prova nova já sai quando uma prova é publicada no banco.
 - Smoke do navegador: rodar contra `next start`, não `next dev`. Nesta máquina (7,5 GB, com outros serviços) o
   `next dev` com o Chromium derrubou o WSL duas vezes.
-- Retificação do edital (spec §4.3: nova versão, mostrar o que mudou) ainda não tem tela; o aviso a quem está no
-  concurso já sai quando `edital_version` sobe.
+- Retificação: a IA lê só o cargo de quem retifica (os outros cargos de um concurso público o admin ajusta à mão);
+  cancelar não desfaz edições já feitas; tópico aposentado nunca é limpo; sugestão de correção de membro vai pelo
+  fórum do concurso, sem fila própria.
 - Conferência com 70 questões renderiza 70 formulários de correção: ~2 s em produção; classificar recarrega tudo.
   Se ficar lento com provas maiores, abrir o formulário só ao clicar.
 - Revisão pelo admin das questões próprias propostas ao banco (as denúncias já estão em `/admin/moderacao`).
@@ -171,5 +178,5 @@ Pendências técnicas conhecidas (não bloqueiam):
 - Erro de hidratação no menu inferior visto só no `next dev` durante compilação sob demanda (servidor renderiza o
   menu do concurso anterior); não aparece no build de produção (smoke completo sem erros no console). Investigar se
   voltar a aparecer.
-- Tela de admin para publicar concursos e fluxo de sugestão de correção ao catálogo
-  ([decisions/0006](decisions/0006-concurso-manual-privado.md)).
+- Cópia privada: a linha "já está no catálogo" no cabeçalho continua enquanto a pessoa mantiver a cópia, sem como
+  dispensar ([decisions/0013](decisions/0013-concurso-duplicado-e-catalogo.md)).
