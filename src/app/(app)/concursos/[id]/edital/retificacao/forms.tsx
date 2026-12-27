@@ -11,7 +11,26 @@ type Action = (prev: FormState, formData: FormData) => Promise<FormState>;
 
 const NOTE_HINT = "Em poucas palavras, para quem estuda este concurso. Ex.: “Prorrogadas as inscrições e incluído tópico de LGPD”.";
 
-export function StartRetificationForm({ action, userId, aiOn }: { action: Action; userId: string; aiOn: boolean }) {
+/** "Also read the other cargos": shown when the concurso has more than one; each cargo is one more AI reading. */
+function AllRolesField({ others }: { others: number }) {
+  if (others < 1) return null;
+  return (
+    <label className="flex min-h-10 items-start gap-2 text-[0.95rem]">
+      <input type="checkbox" name="allRoles" defaultChecked className="mt-1 size-4 accent-primary" />
+      <span>
+        <span className="font-medium">
+          {others === 1 ? "Ler também o outro cargo do concurso" : `Ler também os outros ${others} cargos do concurso`}
+        </span>
+        <span className="block text-sm text-muted-foreground">
+          Só os que o novo PDF traz com o mesmo nome. Cada cargo é uma leitura a mais e conta na sua cota de IA; se a cota
+          acabar no meio, os que faltarem você ajusta à mão.
+        </span>
+      </span>
+    </label>
+  );
+}
+
+export function StartRetificationForm({ action, userId, aiOn, otherRoles }: { action: Action; userId: string; aiOn: boolean; otherRoles: number }) {
   const [state, formAction] = useActionState(action, {});
   return (
     <form action={formAction} className="grid gap-5 rounded-xl border bg-card p-5 sm:p-6" noValidate>
@@ -33,17 +52,20 @@ export function StartRetificationForm({ action, userId, aiOn }: { action: Action
         errors={state.fieldErrors?.note}
       />
       {aiOn ? (
-        <label className="flex min-h-10 items-start gap-2 text-[0.95rem]">
-          <input type="checkbox" name="useAi" defaultChecked className="mt-1 size-4 accent-primary" />
-          <span>
-            <span className="flex items-center gap-1.5 font-medium">
-              <Sparkles className="size-4 text-primary" aria-hidden /> Ler o novo PDF com IA e propor as mudanças
+        <div className="grid gap-2">
+          <label className="flex min-h-10 items-start gap-2 text-[0.95rem]">
+            <input type="checkbox" name="useAi" defaultChecked className="mt-1 size-4 accent-primary" />
+            <span>
+              <span className="flex items-center gap-1.5 font-medium">
+                <Sparkles className="size-4 text-primary" aria-hidden /> Ler o novo PDF com IA e propor as mudanças
+              </span>
+              <span className="text-sm text-muted-foreground">
+                A IA compara datas, regras e conteúdo do seu cargo com o que está cadastrado; você marca o que aplicar.
+              </span>
             </span>
-            <span className="text-sm text-muted-foreground">
-              A IA compara datas, regras e conteúdo do seu cargo com o que está cadastrado; você marca o que aplicar.
-            </span>
-          </span>
-        </label>
+          </label>
+          <AllRolesField others={otherRoles} />
+        </div>
       ) : (
         <p className="text-sm text-muted-foreground">
           A IA não está disponível agora: depois de enviar, atualize os dados nas telas de edição e conclua. O site mostra o
@@ -159,10 +181,11 @@ export function CancelForm({
   );
 }
 
-export function ReadWithAiForm({ action }: { action: (prev: FormState) => Promise<FormState> }) {
+export function ReadWithAiForm({ action, otherRoles }: { action: Action; otherRoles: number }) {
   const [state, formAction] = useActionState(action, {});
   return (
     <form action={formAction} className="grid gap-3">
+      <AllRolesField others={otherRoles} />
       <FormMessage state={state} />
       <SubmitButton variant="outline" className="justify-self-start" pendingText="Preparando a leitura…">
         <Sparkles aria-hidden /> Ler o novo PDF com IA

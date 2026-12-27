@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { EditalJobState } from "@/lib/ai/tasks/edital-schemas";
+import { roleKey, type EditalJobState } from "@/lib/ai/tasks/edital-schemas";
 import { ANSWER_FORMATS, discursiveSchema, formatDuration, readRules, ruleBlockSchema, type ExamRules, type RuleBlock } from "./rules";
 
 // Retificação do edital (spec §4.3). Pure: what a concurso looked like (snapshot), what changed between two
@@ -358,6 +358,57 @@ export function readingFromEdital(state: EditalJobState): ReadingInput | null {
   };
 }
 
+/** One cargo of the concurso and what the new PDF says about it. */
+export type CargoReading = { roleId: string; reading: ReadingInput };
+
+/**
+ * Every cargo a finished retificação reading covers: the person's (the cargo chosen in the reading), then each other
+ * cargo of the concurso that the new PDF lists under the same name (roleKey) and that was read. Dates come only with
+ * the person's cargo, so they are proposed once. `unread`: listed in the PDF but not read (the AI quota ran out, or
+ * the person read only their cargo); `missing`: not in the PDF under the same name. Both are adjusted by hand.
+ */
+export function readingsFromEdital(
+  state: EditalJobState,
+  current: EditalSnapshot,
+  mainRoleId: string,
+): { readings: CargoReading[]; unread: { name: string; quota: boolean }[]; missing: string[] } | null {
+  const main = readingFromEdital(state);
+  if (!main || !state.general) return null;
+  const readings: CargoReading[] = [{ roleId: mainRoleId, reading: main }];
+  const unread: { name: string; quota: boolean }[] = [];
+  const missing: string[] = [];
+  const chosen = state.general.roles[state.roleIndex ?? -1];
+  const chosenKey = chosen ? roleKey(chosen.name) : null;
+  const skipped = new Set(state.unread ?? []);
+  for (const cargo of current.roles) {
+    if (cargo.id === mainRoleId) continue;
+    const key = roleKey(cargo.name);
+    const listed = key === chosenKey ? undefined : state.general.roles.find((r) => roleKey(r.name) === key);
+    const content = state.extra?.[key];
+    if (!listed) missing.push(cargo.name);
+    else if (!content) unread.push({ name: cargo.name, quota: skipped.has(key) });
+    else {
+      readings.push({
+        roleId: cargo.id,
+        reading: {
+          registrationEnd: null,
+          examDate: null,
+          vacancies: listed.vacancies,
+          salary: listed.salary,
+          rules: {
+            blocks: content.rules.blocks,
+            minTotal: content.rules.minTotal,
+            durationMinutes: content.rules.durationMinutes,
+            discursive: content.rules.discursive,
+          },
+          disciplines: content.disciplines.map((d) => ({ name: d.name, topics: d.topics })),
+        },
+      });
+    }
+  }
+  return { readings, unread, missing };
+}
+
 export type ProposalOp =
   | { op: "exam"; field: "registrationEnd" | "examDate"; value: string }
   | { op: "role"; field: "vacancies" | "salary"; value: string }
@@ -646,6 +697,24 @@ export function proposeFromReading(current: EditalSnapshot, roleId: string, read
 
   const topics = proposeTopics(mine.name, mine.topics, reading.disciplines);
   return { changes: [...changes, ...topics.changes], sequences: topics.sequences };
+}
+
+/** The proposal for one cargo; the form names each line `<roleId>:<change id>` (change ids repeat across cargos). */
+export type CargoProposal = { roleId: string; roleName: string; proposal: Proposal };
+
+export function proposeAll(current: EditalSnapshot, readings: CargoReading[]): CargoProposal[] {
+  return readings.flatMap(({ roleId, reading }) => {
+    const role = current.roles.find((r) => r.id === roleId);
+    return role ? [{ roleId, roleName: role.name, proposal: proposeFromReading(current, roleId, reading) }] : [];
+  });
+}
+
+export const proposalValue = (roleId: string, changeId: string) => `${roleId}:${changeId}`;
+
+/** The change ids ticked for one cargo, from the form's values. */
+export function tickedFor(roleId: string, values: string[]) {
+  const prefix = `${roleId}:`;
+  return new Set(values.filter((v) => v.startsWith(prefix)).map((v) => v.slice(prefix.length)));
 }
 
 export type AppliedProposal = {

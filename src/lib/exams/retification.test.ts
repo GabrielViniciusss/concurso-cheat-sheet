@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { extraRoles, type EditalGeneral, type EditalJobState, type EditalRole } from "@/lib/ai/tasks/edital-schemas";
 import { EMPTY_RULES, type ExamRules } from "./rules";
 import {
   applyProposal,
@@ -7,7 +8,11 @@ import {
   groupChanges,
   planTopicWrites,
   planUndo,
+  proposalValue,
+  proposeAll,
   proposeFromReading,
+  readingsFromEdital,
+  tickedFor,
   readChanges,
   readingFromEdital,
   type EditalSnapshot,
@@ -211,6 +216,88 @@ describe("proposal from an AI reading of the new PDF", () => {
       },
     });
     expect(input).toMatchObject({ registrationEnd: "2027-02-20", vacancies: "150", rules: null, disciplines: [] });
+  });
+});
+
+describe("every cargo of the concurso in a retificação", () => {
+  const none = { value: null, page: null };
+  const editalRole = (name: string, vacancies: string | null = null) => ({ name, vacancies, salary: null, page: 1, contentPages: [], rulesPages: [] });
+  const general: EditalGeneral = {
+    title: { value: "PF", page: 1 },
+    organization: none,
+    banca: none,
+    registrationEnd: { value: "2027-02-20", page: 2 },
+    examDate: none,
+    locations: none,
+    phases: [],
+    roles: [editalRole("Agente de Polícia", "150"), editalRole("Escrivão de Polícia", "90"), editalRole("Papiloscopista")],
+  };
+  const content = (topics: string[]): EditalRole => ({
+    rules: { blocks: [block("Conhecimentos Básicos", 50)], minTotal: null, durationMinutes: null, discursive: null, notes: "", page: 1 },
+    disciplines: [{ name: "Português", page: 1, topics }],
+  });
+  const role = (id: string, name: string, topics: string[] = []) => ({
+    id,
+    name,
+    vacancies: "100",
+    salary: null,
+    rules: { ...EMPTY_RULES, blocks: [block("Conhecimentos Básicos", 50)] },
+    topics: topics.map((text, i) => ({ id: `${id}-t${i}`, discipline: "Português", text })),
+  });
+  const current: EditalSnapshot = {
+    registrationEnd: "2027-02-10",
+    examDate: null,
+    roles: [role("a", "Agente de Polícia", ["Crase"]), role("e", "ESCRIVÃO DE POLÍCIA", ["Crase"]), role("d", "Delegado"), role("p", "Papiloscopista")],
+  };
+  const state = (extra: Partial<EditalJobState> = {}): EditalJobState => ({
+    path: "u/x.pdf",
+    sha: "a",
+    pages: 3,
+    phase: "done",
+    general,
+    roleIndex: 0,
+    role: content(["Crase"]),
+    wanted: ["escrivao de policia", "delegado", "papiloscopista"],
+    ...extra,
+  });
+
+  it("lists the other cargos to read: those of the PDF with a wanted name, never the chosen one", () => {
+    expect(extraRoles(state()).map((r) => [r.index, r.key, r.status])).toEqual([
+      [1, "escrivao de policia", "pending"],
+      [2, "papiloscopista", "pending"],
+    ]);
+    expect(extraRoles(state({ extra: { "escrivao de policia": content([]) }, unread: ["papiloscopista"] })).map((r) => r.status)).toEqual(["read", "unread"]);
+    expect(extraRoles(state({ wanted: undefined }))).toEqual([]);
+  });
+
+  it("makes one reading per cargo read, by name; dates only with the person's cargo", () => {
+    const read = readingsFromEdital(state({ extra: { "escrivao de policia": content(["Crase", "Regência"]) }, unread: ["papiloscopista"] }), current, "a");
+    expect(read?.readings.map((r) => r.roleId)).toEqual(["a", "e"]);
+    expect(read?.readings[1].reading).toMatchObject({ registrationEnd: null, examDate: null, vacancies: "90" });
+    expect(read?.unread).toEqual([{ name: "Papiloscopista", quota: true }]);
+    expect(read?.missing).toEqual(["Delegado"]);
+    expect(readingsFromEdital(state({ phase: "role" }), current, "a")).toBeNull();
+    // Only the person's cargo was asked for: the others are listed as not read, not as quota.
+    expect(readingsFromEdital(state({ wanted: undefined }), current, "a")?.unread).toEqual([
+      { name: "ESCRIVÃO DE POLÍCIA", quota: false },
+      { name: "Papiloscopista", quota: false },
+    ]);
+  });
+
+  it("proposes per cargo, and applies only the lines ticked for that cargo", () => {
+    const read = readingsFromEdital(state({ extra: { "escrivao de policia": content(["Crase", "Regência"]) } }), current, "a")!;
+    const proposals = proposeAll(current, read.readings);
+    expect(proposals.map((p) => [p.roleName, p.proposal.changes.map((c) => describeChange(c.change).text)])).toEqual([
+      ["Agente de Polícia", ["Inscrições: até 10/02/2027 → até 20/02/2027", "Vagas: 100 → 150"]],
+      ["ESCRIVÃO DE POLÍCIA", ["Vagas: 100 → 90", "Tópico novo em Português: Regência"]],
+    ]);
+    const escrivao = proposals[1];
+    const topic = escrivao.proposal.changes.find((c) => c.change.kind === "topic_added")!;
+    const values = [proposalValue("a", "date:registrationEnd"), proposalValue("e", topic.id)];
+    expect(tickedFor("e", values)).toEqual(new Set([topic.id]));
+    const applied = applyProposal(current.roles[1], escrivao.proposal, tickedFor("e", values));
+    expect(applied.role).toEqual({});
+    expect(applied.topics?.map((t) => t.text)).toEqual(["Crase", "Regência"]);
   });
 });
 

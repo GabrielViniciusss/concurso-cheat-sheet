@@ -101,6 +101,13 @@ export type EditalJobState = {
   existingExamId?: string;
   // When the step now running started (ms); a second request waits instead of spending the AI twice.
   startedAt?: number;
+  // Retificação: the concurso's other cargos (roleKey), read one step each after the chosen cargo when the new PDF
+  // lists them under the same name.
+  wanted?: string[];
+  // Their content, by roleKey.
+  extra?: Record<string, EditalRole>;
+  // Wanted cargos left unread because the AI quota ran out (by roleKey).
+  unread?: string[];
 };
 
 export function roleKey(name: string) {
@@ -110,4 +117,28 @@ export function roleKey(name: string) {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
+}
+
+export type ExtraRole = { index: number; key: string; name: string; status: "read" | "unread" | "pending" };
+
+/**
+ * The other cargos a retificação reads after the chosen one: those of the new PDF whose name matches a wanted
+ * cargo of the concurso (first match per name, never the chosen cargo itself).
+ */
+export function extraRoles(state: EditalJobState): ExtraRole[] {
+  const roles = state.general?.roles ?? [];
+  if (!state.wanted?.length || roles.length === 0) return [];
+  const wanted = new Set(state.wanted);
+  const chosen = roles[state.roleIndex ?? -1];
+  const seen = new Set(chosen ? [roleKey(chosen.name)] : []);
+  const unread = new Set(state.unread ?? []);
+  const result: ExtraRole[] = [];
+  roles.forEach((role, index) => {
+    const key = roleKey(role.name);
+    if (!wanted.has(key) || seen.has(key)) return;
+    seen.add(key);
+    const status = state.extra?.[key] ? "read" : unread.has(key) ? "unread" : "pending";
+    result.push({ index, key, name: role.name, status });
+  });
+  return result;
 }

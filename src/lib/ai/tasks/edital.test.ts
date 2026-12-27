@@ -89,6 +89,9 @@ vi.mock("@/lib/supabase/admin", () => ({
 }));
 
 const { advanceEditalJob, startEditalReading } = await import("./edital");
+const { generateJson } = await import("@/lib/ai");
+const { insertJob } = await import("@/lib/ai/jobs");
+const { AiError } = await import("@/lib/ai/errors");
 
 function job(state: Partial<EditalJobState>) {
   db.job = { state: { path: `${USER}/edital.pdf`, sha: fakeSha, pages: 1, phase: "general", ...state } };
@@ -143,5 +146,52 @@ describe("edital reading and the shared cache", () => {
     await expect(advanceEditalJob("job", USER)).rejects.toThrow(/não foi encontrado/);
     expect(db.writes).toEqual([]);
     await expect(startEditalReading(USER, `${OTHER}/edital.pdf`)).rejects.toThrow(/não foi encontrado/);
+  });
+});
+
+describe("retificação: the concurso's other cargos", () => {
+  it("records them at the start, by name", async () => {
+    await startEditalReading(USER, `${USER}/edital.pdf`, { targetId: "draft", alsoRoles: ["Técnico", "técnico ", "Escrivão"] });
+    const state = vi.mocked(insertJob).mock.lastCall?.[1].state as EditalJobState;
+    expect(state.wanted).toEqual(["tecnico", "escrivao"]);
+  });
+
+  it("reads each one the new PDF lists, one step each, after the chosen cargo", async () => {
+    job({ phase: "role", general, roleIndex: 0, wanted: ["tecnico", "escrivao"] });
+    const first = await advanceEditalJob("job", USER);
+    expect(first.role).toBeDefined();
+    expect(first.phase).toBe("role"); // Técnico is still to read; Escrivão is not in the PDF
+
+    job(first);
+    const calls = vi.mocked(generateJson).mock.calls.length;
+    const second = await advanceEditalJob("job", USER);
+    expect(vi.mocked(generateJson).mock.calls.length).toBe(calls + 1);
+    expect(Object.keys(second.extra ?? {})).toEqual(["tecnico"]);
+    expect(second.phase).toBe("done");
+  });
+
+  it("uses the shared cache of the file for another cargo", async () => {
+    db.cache.set(fakeSha, { pages: 1, general, roles: { tecnico: { rules: {}, disciplines: [] } } });
+    job({ phase: "role", general, roleIndex: 0, role: { rules: {}, disciplines: [] } as never, wanted: ["tecnico"] });
+    const calls = vi.mocked(generateJson).mock.calls.length;
+    const state = await advanceEditalJob("job", USER);
+    expect(vi.mocked(generateJson).mock.calls.length).toBe(calls);
+    expect(state.extra?.tecnico).toBeDefined();
+    expect(state.phase).toBe("done");
+  });
+
+  it("stops at the quota with what was read: the rest is marked unread", async () => {
+    job({ phase: "role", general, roleIndex: 0, role: { rules: {}, disciplines: [] } as never, wanted: ["tecnico"] });
+    vi.mocked(generateJson).mockRejectedValueOnce(new AiError("quota_user"));
+    const state = await advanceEditalJob("job", USER);
+    expect(state.unread).toEqual(["tecnico"]);
+    expect(state.extra).toBeUndefined();
+    expect(state.phase).toBe("done");
+  });
+
+  it("keeps the step to try again when the AI is only unavailable", async () => {
+    job({ phase: "role", general, roleIndex: 0, role: { rules: {}, disciplines: [] } as never, wanted: ["tecnico"] });
+    vi.mocked(generateJson).mockRejectedValueOnce(new AiError("unavailable"));
+    await expect(advanceEditalJob("job", USER)).rejects.toThrow();
   });
 });

@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { diffSnapshots } from "@/lib/exams/retification";
+import { diffSnapshots, proposalValue, proposeAll, readingsFromEdital } from "@/lib/exams/retification";
+import type { EditalJobState } from "@/lib/ai/tasks/edital-schemas";
 import { createHash } from "node:crypto";
 import { hashEditalOf, hashOwnEdital } from "@/lib/exams/edital-hash";
-import { cancelDraft, createDraft, getDraft, loadSnapshot, publishDraft, writeTopics } from "@/lib/exams/retification-server";
+import { applyProposals, cancelDraft, createDraft, getDraft, loadSnapshot, publishDraft, writeTopics } from "@/lib/exams/retification-server";
 import { adminClient, createTestUser, deleteTestUser, type TestUser } from "./helpers";
 
 // Retificação do edital: who starts and publishes a version (whoever can edit the concurso), who reads it (readers
@@ -154,6 +155,51 @@ describe("edital versions of a private concurso", () => {
     expect(peek.data ?? []).toHaveLength(0);
     const deleted = await a.client.from("exam_edital_versions").delete().eq("exam_id", privateExam).select("id");
     expect(deleted.data ?? []).toHaveLength(0); // history is not deleted, only drafts
+  });
+
+  it("an AI reading of every cargo writes only the lines ticked, cargo by cargo (and nothing for someone else)", async () => {
+    const tecnico = await a.client.from("exam_roles").insert({ exam_id: privateExam, name: "Técnico", vacancies: "10" }).select("id").single();
+    expect(tecnico.error).toBeNull();
+    await a.client.from("edital_topics").insert({ role_id: tecnico.data!.id, discipline: "Português", text: "Crase", position: 0 });
+    const rules = { blocks: [{ name: "Gerais", questions: 40, weight: 1, format: "multiple_choice" as const, penalty: 0, minScore: null }], minTotal: null, durationMinutes: null, discursive: null, notes: "", page: 1 };
+    const cargo = (name: string, vacancies: string) => ({ name, vacancies, salary: null, page: 1, contentPages: [], rulesPages: [] });
+    const none = { value: null, page: null };
+    // A finished reading of the new PDF, as the AI task leaves it: Analista (the person's) and Técnico by name.
+    const state: EditalJobState = {
+      path: `${a.id}/x.pdf`,
+      sha: sha(),
+      pages: 2,
+      phase: "done",
+      general: { title: none, organization: none, banca: none, registrationEnd: none, examDate: { value: "2027-04-01", page: 1 }, locations: none, phases: [], roles: [cargo("Analista", "5"), cargo("TÉCNICO", "12")] },
+      roleIndex: 0,
+      role: { rules, disciplines: [{ name: "Português", page: 1, topics: ["Crase", "Regência"] }] },
+      wanted: ["tecnico"],
+      extra: { tecnico: { rules, disciplines: [{ name: "Português", page: 1, topics: ["Crase", "Pontuação"] }] } },
+    };
+    const current = await loadSnapshot(a.client, privateExam);
+    const read = readingsFromEdital(state, current, privateRole)!;
+    expect(read.readings.map((r) => r.roleId)).toEqual([privateRole, tecnico.data!.id]);
+    const proposals = proposeAll(current, read.readings);
+    const line = (roleId: string, kind: string) => proposals.find((p) => p.roleId === roleId)!.proposal.changes.find((c) => c.change.kind === kind)!.id;
+    // Ticked: the date, Técnico's vacancies and its new topic. Not ticked: Analista's vacancies.
+    const values = [
+      proposalValue(privateRole, "date:examDate"),
+      proposalValue(tecnico.data!.id, line(tecnico.data!.id, "role_field")),
+      proposalValue(tecnico.data!.id, line(tecnico.data!.id, "topic_added")),
+    ];
+
+    await applyProposals(b.client, privateExam, current, proposals, values); // RLS: updates match nothing, inserts refused
+    expect(await loadSnapshot(a.client, privateExam)).toEqual(current);
+
+    expect((await applyProposals(a.client, privateExam, current, proposals, values)).error).toBeNull();
+    const after = await loadSnapshot(a.client, privateExam);
+    expect(after.examDate).toBe("2027-04-01");
+    const [analista, tec] = [after.roles.find((r) => r.id === privateRole)!, after.roles.find((r) => r.id === tecnico.data!.id)!];
+    expect(analista.vacancies).toBe(current.roles.find((r) => r.id === privateRole)!.vacancies);
+    expect(analista.topics).toEqual(current.roles.find((r) => r.id === privateRole)!.topics);
+    expect(tec.vacancies).toBe("12");
+    expect(tec.topics.map((t) => t.text)).toEqual(["Crase", "Pontuação"]);
+    expect(tec.rules.blocks).toEqual(current.roles.find((r) => r.id === tecnico.data!.id)!.rules.blocks);
   });
 });
 

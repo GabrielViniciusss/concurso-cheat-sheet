@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { CircleCheck, FileText, LoaderCircle, RotateCcw } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { roleKey, type EditalJobState } from "@/lib/ai/tasks/edital-schemas";
+import { extraRoles, roleKey, type EditalJobState } from "@/lib/ai/tasks/edital-schemas";
 
 type Props = {
   jobId: string;
@@ -18,7 +18,8 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const isRunning = (state: EditalJobState) => state.phase === "general" || state.phase === "role";
 
 // Reads the new PDF one step per request (the same steps as creating a concurso from an edital), picks the
-// person's cargo by name and, when the reading is done, reloads the page so the server shows the proposal.
+// person's cargo by name, then reads the concurso's other cargos the PDF lists (if asked, one step each) and, when
+// the reading is done, reloads the page so the server shows the proposal.
 export function RetificationReading({ jobId, initial, roleName, choose }: Props) {
   const router = useRouter();
   const [state, setState] = useState(initial);
@@ -103,16 +104,29 @@ export function RetificationReading({ jobId, initial, roleName, choose }: Props)
     return () => clearTimeout(timer);
   }, [state.phase, match, pick]);
 
+  const extras = state.phase === "general" || state.phase === "choose_role" ? [] : extraRoles(state);
+  const extrasDone = extras.filter((r) => r.status !== "pending").length;
+  const mainDone = state.phase === "done" || (state.phase === "role" && Boolean(state.role));
   const steps = [
-    { key: "general", label: `Dados gerais e cargos (${state.pages} páginas)`, done: state.phase !== "general" },
-    { key: "role", label: `Conteúdo e regras de “${roleName}”`, done: state.phase === "done" },
+    { key: "general", label: `Dados gerais e cargos (${state.pages} páginas)`, done: state.phase !== "general", current: state.phase === "general" },
+    { key: "role", label: `Conteúdo e regras de “${roleName}”`, done: mainDone, current: state.phase === "role" && !mainDone },
+    ...(extras.length > 0
+      ? [
+          {
+            key: "extra",
+            label: `Outros cargos do concurso: ${extrasDone} de ${extras.length}`,
+            done: state.phase === "done",
+            current: state.phase === "role" && mainDone,
+          },
+        ]
+      : []),
   ];
 
   return (
     <div className="grid gap-4">
       <ol className="grid gap-2" aria-live="polite">
         {steps.map((step) => {
-          const current = state.phase === step.key;
+          const current = step.current;
           return (
             <li key={step.key} className="flex items-center gap-2">
               {step.done ? (

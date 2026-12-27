@@ -31,8 +31,18 @@ leitores do concurso veem o histórico em "O que mudou". Decisão: [0015](../../
 2. **Com IA:** a leitura é a mesma do cadastro pelo edital ([edital_reading.md](edital_reading.md)): tarefa
    `edital_reading` em `ai_jobs` com `target_id` = id do rascunho, uma etapa por chamada de `POST /api/ai/edital/[jobId]`,
    cache por SHA. Depois dos dados gerais, o cargo da pessoa é escolhido sozinho quando o PDF novo tem um cargo com o
-   mesmo nome (`roleKey`); senão a tela pede para escolher. Terminada a leitura, a página recarrega e mostra a
-   **proposta**: só o que difere dos dados atuais, agrupado em Datas, Cargo, Regras da prova e Conteúdo programático.
+   mesmo nome (`roleKey`); senão a tela pede para escolher.
+   - **Outros cargos:** num concurso com mais de um cargo, a caixa "Ler também os outros cargos do concurso" (marcada;
+     na tela de começar e em "Ler o novo PDF com IA") faz a leitura seguir, uma etapa por cargo, por cada cargo do
+     concurso que o PDF novo traz **com o mesmo nome** (`roleKey`: sem acento, maiúsculas e pontuação). Cada cargo é
+     uma chamada pesada na cota de quem lê (o cache do arquivo evita repetir). Se a cota acabar no meio, a leitura
+     termina com os cargos já lidos e a tela lista os que faltaram; também lista os que o PDF não traz com o mesmo
+     nome e os que não foram pedidos. Esses a pessoa ajusta à mão.
+
+   Terminada a leitura, a página recarrega e mostra a **proposta**: só o que difere dos dados atuais, agrupado em
+   Datas, Cargo, Regras da prova e Conteúdo programático (com vários cargos, um grupo por cargo; datas uma vez só, da
+   leitura do cargo da pessoa). Cada linha do formulário é `<id do cargo>:<id da mudança>`
+   (`readingsFromEdital` → `proposeAll` → `applyProposals`).
    - Datas, vagas, remuneração, mínimo e duração só entram se a IA achou um valor; "não achou" nunca vira "apagar".
    - Blocos casam pelo nome (sem acento nem maiúsculas): bloco mudado, novo ou retirado (retirado só se a IA achou
      algum bloco).
@@ -40,9 +50,9 @@ leitores do concurso veem o histórico em "O que mudou". Decisão: [0015](../../
      normalizado e, sobrando, por semelhança de palavras (≥ 0,6): esses viram "Tópico alterado" e **mantêm o id**.
    - Começam desmarcadas: "Matéria renomeada" e a retirada de uma matéria inteira que a IA não achou (pode ter pulado
      páginas). O resto começa marcado; "Marcar todas"/"Desmarcar todas".
-   - "Aplicar as marcadas e concluir" ou "Aplicar e continuar à mão". A action recalcula a proposta no servidor a
-     partir dos dados de agora e aplica só os ids marcados; tópico novo entra depois do tópico anterior a ele no
-     edital novo.
+   - "Aplicar as marcadas e concluir" ou "Aplicar e continuar à mão". A action recalcula as propostas no servidor a
+     partir dos dados de agora e aplica só os ids marcados, cargo a cargo; tópico novo entra depois do tópico anterior a
+     ele no edital novo.
 3. **Sem IA** (ou depois de aplicar): "Mudanças registradas até agora" compara a foto do início com os dados de agora,
    com atalhos para editar datas e cargo (`/editar`), conteúdo e regras. A IA indisponível ou o PDF ilegível (só
    imagem) não impedem nada: a retificação segue à mão.
@@ -104,9 +114,13 @@ Ver "Onde". Migrations `supabase/migrations/20261228120000_edital_versions.sql` 
 - `src/lib/exams/retification.test.ts`: diferença entre fotos (datas, vagas, blocos, mínimo, duração, discursiva,
   tópicos novos, retirados, alterados, matéria renomeada) com o texto em português; proposta da IA (só diferenças
   reais, "não achou" não apaga, matéria inteira faltando desmarcada, renomeação mantém id); aplicação só do que foi
-  marcado, na ordem do edital novo; desfazer a partir da foto (datas, cargo, regras, tópicos de volta com o mesmo
+  marcado, na ordem do edital novo; vários cargos (quais ler, uma leitura por cargo casado pelo nome, datas só no
+  cargo da pessoa, os não lidos por cota, os que faltam no PDF, marcação por cargo); desfazer a partir da foto (datas, cargo, regras, tópicos de volta com o mesmo
   id, criados no rascunho removidos, cargo novo ou removido só sinalizado).
-- `tests/integration/edital-versions.test.ts`: outra conta não cria, não lê, não altera nem publica versão de concurso
+- `src/lib/ai/tasks/edital.test.ts`: a leitura guarda os outros cargos pedidos, lê um por etapa depois do escolhido
+  (do cache quando há), para na cota com o que leu e marca o resto, e só repete a etapa se a IA estiver fora.
+- `tests/integration/edital-versions.test.ts`: aplicar a proposta de dois cargos grava só as linhas marcadas de cada
+  um (outra conta não muda nada); outra conta não cria, não lê, não altera nem publica versão de concurso
   alheio; um rascunho por concurso; PDF só na própria pasta; publicar sobe `edital_version`, guarda o PDF original como
   versão 1 e a lista de mudanças; membro de concurso público não vê o rascunho, lê as versões publicadas e o PDF delas
   e recebe o `edital_update` com o link de "O que mudou"; tópico com material de um membro é aposentado (a ligação
@@ -117,8 +131,8 @@ Ver "Onde". Migrations `supabase/migrations/20261228120000_edital_versions.sql` 
 
 ## Limitações
 
-- A IA lê só o cargo de quem faz a retificação. Num concurso do catálogo com vários cargos, os outros cargos o admin
-  ajusta à mão antes de concluir (as mudanças entram na mesma versão).
+- A IA casa os outros cargos só pelo nome. Cargo renomeado na retificação (ou escrito de outro jeito no PDF novo) não
+  é lido: a tela o lista e o admin ajusta à mão antes de concluir (as mudanças entram na mesma versão).
 - Retificação que só anexa uma página (sem o edital consolidado): a IA compara essa página com tudo e pode propor
   pouca coisa ou retirar blocos; a pessoa desmarca. Matéria inteira faltando já começa desmarcada.
 - Rascunho criado por um admin num concurso privado de outra pessoa não pode ser concluído pelo criador (o PDF está na

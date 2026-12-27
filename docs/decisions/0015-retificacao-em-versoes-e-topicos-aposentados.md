@@ -44,9 +44,12 @@ ligações (RLS); por isso a decisão fica numa função `security definer`. Res
 - **Bloquear a remoção de tópico com ligação:** a retificação real tira tópicos; o admin ficaria sem saída.
 - **Mover as ligações do tópico removido para o "parecido" mais próximo:** chute invisível para quem estuda.
 - **Fila de sugestões dos membros para o admin:** fora do escopo; o fórum do concurso já é o canal, e o admin registra.
-- **Ler todos os cargos do concurso na retificação com IA:** uma leitura por cargo gastaria cota por cargos que a pessoa
-  não estuda. A IA lê o cargo da pessoa; os outros cargos o admin ajusta à mão (ou a partir de um concurso seu com
-  aquele cargo) antes de concluir.
+- **Ler todos os cargos do concurso na retificação com IA:** descartado no início (cota gasta em cargos que a pessoa
+  não estuda) e **revisto em 2026-12-29**: num concurso do catálogo com vários cargos, o admin ajustava à mão todos
+  os outros. Agora a leitura segue pelos outros cargos que o PDF traz com o mesmo nome, se a pessoa deixar marcada a
+  caixa "Ler também os outros cargos" (marcada por padrão, com o aviso de que cada cargo conta na cota); cota esgotada
+  no meio termina com o que já foi lido. Cada cargo ganha a própria proposta, marcada pela pessoa antes de gravar.
+  Casar por nome parecido ficou de fora: o risco de comparar o cargo errado é pior que ajustar um cargo à mão.
 
 **Consequências.**
 - Toda consulta que lista o conteúdo do cargo filtra `retired_at is null` (`getTopics`, matérias do simulado e do

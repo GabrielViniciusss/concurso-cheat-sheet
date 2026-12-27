@@ -3,7 +3,18 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/supabase/database.types";
 import { writeEditalHash } from "./edital-hash";
 import { readRules } from "./rules";
-import { diffSnapshots, planUndo, readSnapshot, type EditalChange, type EditalSnapshot, type SnapshotTopic } from "./retification";
+import {
+  applyProposal,
+  diffSnapshots,
+  planTopicWrites,
+  planUndo,
+  readSnapshot,
+  tickedFor,
+  type CargoProposal,
+  type EditalChange,
+  type EditalSnapshot,
+  type SnapshotTopic,
+} from "./retification";
 
 // Database side of the retificação. Every function takes the caller's client: RLS and the security definer
 // functions (remove_edital_topics, publish_edital_version) decide what the caller may change.
@@ -107,6 +118,56 @@ export async function writeTopics(
       .from("edital_topics")
       .insert(insert.map((row) => ({ discipline: row.discipline, text: row.text, position: row.position, role_id: roleId })));
     if (error) return { error: error.message };
+  }
+  return { error: null };
+}
+
+/**
+ * Writes the ticked lines of the AI proposals (one per cargo) over `current`, the concurso as it is now (the
+ * proposals were computed from it). `values` are the form's `<roleId>:<change id>`; nothing else is written.
+ */
+export async function applyProposals(
+  supabase: Client,
+  examId: string,
+  current: EditalSnapshot,
+  proposals: CargoProposal[],
+  values: string[],
+): Promise<{ error: "too_many_topics" | "failed" | null }> {
+  const applied = proposals.flatMap(({ roleId, proposal }) => {
+    const role = current.roles.find((r) => r.id === roleId);
+    return role ? [{ role, result: applyProposal(role, proposal, tickedFor(roleId, values)) }] : [];
+  });
+  const plans = applied.map(({ role, result }) => (result.topics ? planTopicWrites(role.topics, result.topics) : null));
+  if (plans.some((plan) => plan && plan.total > 2000)) return { error: "too_many_topics" };
+
+  const dates = Object.assign({}, ...applied.map(({ result }) => result.exam)) as { registrationEnd?: string; examDate?: string };
+  if (dates.registrationEnd || dates.examDate) {
+    const { error } = await supabase
+      .from("exams")
+      .update({
+        ...(dates.registrationEnd ? { registration_end: dates.registrationEnd } : {}),
+        ...(dates.examDate ? { exam_date: dates.examDate } : {}),
+      })
+      .eq("id", examId);
+    if (error) return { error: "failed" };
+  }
+  for (const [i, { role, result }] of applied.entries()) {
+    if (result.role.vacancies || result.role.salary || result.rules) {
+      const { error } = await supabase
+        .from("exam_roles")
+        .update({
+          ...(result.role.vacancies ? { vacancies: result.role.vacancies } : {}),
+          ...(result.role.salary ? { salary: result.role.salary } : {}),
+          ...(result.rules ? { rules: result.rules as unknown as NonNullable<Json> } : {}),
+        })
+        .eq("id", role.id);
+      if (error) return { error: "failed" };
+    }
+    const plan = plans[i];
+    if (plan) {
+      const written = await writeTopics(supabase, role.id, plan);
+      if (written.error) return { error: "failed" };
+    }
   }
   return { error: null };
 }

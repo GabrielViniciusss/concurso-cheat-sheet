@@ -10,15 +10,8 @@ import { fieldErrorsOf, type FormState } from "@/lib/auth/schemas";
 import { requireUser } from "@/lib/auth/session";
 import { sha256Hex } from "@/lib/exams/edital-hash";
 import { getMyExam, type MyExam } from "@/lib/exams/queries";
-import {
-  applyProposal,
-  diffSnapshots,
-  planTopicWrites,
-  proposeFromReading,
-  readingFromEdital,
-  readSnapshot,
-} from "@/lib/exams/retification";
-import { cancelDraft, createDraft, getDraft, loadSnapshot, publishDraft, writeTopics, type EditalDraft } from "@/lib/exams/retification-server";
+import { diffSnapshots, proposeAll, readingsFromEdital, readSnapshot } from "@/lib/exams/retification";
+import { applyProposals, cancelDraft, createDraft, getDraft, loadSnapshot, publishDraft, type EditalDraft } from "@/lib/exams/retification-server";
 import { ownUploadedPdf, removeFile } from "@/lib/storage";
 import { createClient } from "@/lib/supabase/server";
 
@@ -37,6 +30,11 @@ const startSchema = z.object({
 });
 
 const pageOf = (userExamId: string) => `/concursos/${userExamId}/edital/retificacao`;
+
+/** The concurso's other cargos, read by the AI too when the person ticked "ler os outros cargos". */
+function otherRoles(formData: FormData, myExam: MyExam, roles: { id: string; name: string }[]) {
+  return formData.get("allRoles") === "on" ? roles.filter((r) => r.id !== myExam.role.id).map((r) => r.name) : [];
+}
 
 async function editableExam(userExamId: string): Promise<MyExam | null> {
   const myExam = await getMyExam(userExamId);
@@ -81,7 +79,7 @@ export async function startRetification(userExamId: string, _prev: FormState, fo
   let notice = "retificacao-iniciada";
   if (formData.get("useAi") === "on" && aiAvailable()) {
     try {
-      await startEditalReading(user.id, editalPath, { targetId: draft.data.id });
+      await startEditalReading(user.id, editalPath, { targetId: draft.data.id, alsoRoles: otherRoles(formData, myExam, baseline.roles) });
       notice = "retificacao-lendo";
     } catch (error) {
       if (!(error instanceof EditalError)) console.error("retification reading", error);
@@ -92,16 +90,17 @@ export async function startRetification(userExamId: string, _prev: FormState, fo
   redirect(`${pageOf(userExamId)}?aviso=${notice}`);
 }
 
-export async function readRetificationWithAi(userExamId: string, versionId: string): Promise<FormState> {
+export async function readRetificationWithAi(userExamId: string, versionId: string, _prev: FormState, formData: FormData): Promise<FormState> {
   const user = await requireUser();
   const myExam = await editableExam(userExamId);
   if (!myExam) return { error: NOT_ALLOWED };
   if (!aiAvailable()) return { error: "A IA não está disponível agora. Atualize os dados à mão e conclua a retificação." };
-  const { draft } = await currentDraft(myExam, versionId);
+  const { supabase, draft } = await currentDraft(myExam, versionId);
   if (!draft?.editalPath) return { error: NO_DRAFT };
   if (!draft.editalPath.startsWith(`${user.id}/`)) return { error: "Só quem enviou o PDF da retificação pode pedir a leitura com IA." };
   try {
-    await startEditalReading(user.id, draft.editalPath, { targetId: draft.id });
+    const roles = await supabase.from("exam_roles").select("id, name").eq("exam_id", myExam.exam.id);
+    await startEditalReading(user.id, draft.editalPath, { targetId: draft.id, alsoRoles: otherRoles(formData, myExam, roles.data ?? []) });
   } catch (error) {
     if (error instanceof EditalError) return { error: error.message };
     console.error("retification reading", error);
@@ -125,7 +124,7 @@ export async function chooseRetificationRole(userExamId: string, versionId: stri
   }
 }
 
-/** Applies the ticked changes proposed by the AI reading; "concluir" also publishes the version. */
+/** Applies the ticked changes proposed by the AI reading, for every cargo read; "concluir" also publishes the version. */
 export async function applyRetification(userExamId: string, versionId: string, _prev: FormState, formData: FormData): Promise<FormState> {
   await requireUser();
   const myExam = await editableExam(userExamId);
@@ -135,44 +134,15 @@ export async function applyRetification(userExamId: string, versionId: string, _
   const { supabase, draft } = await currentDraft(myExam, versionId);
   if (!draft) return { error: NO_DRAFT };
   const job = await getEditalJobFor(draft.id);
-  const reading = job ? readingFromEdital(job.state) : null;
-  if (!reading) return { error: "A leitura com IA ainda não terminou." };
-
   // Recomputed here from the data as it is now: the form only says which lines were ticked.
   const current = await loadSnapshot(supabase, myExam.exam.id);
-  const mine = current.roles.find((r) => r.id === myExam.role.id);
-  if (!mine) return { error: GENERIC_ERROR };
-  const proposal = proposeFromReading(current, myExam.role.id, reading);
-  const ticked = new Set(formData.getAll("change").map(String));
-  const applied = applyProposal(mine, proposal, ticked);
+  const read = job ? readingsFromEdital(job.state, current, myExam.role.id) : null;
+  if (!read) return { error: "A leitura com IA ainda não terminou." };
+  if (!current.roles.some((r) => r.id === myExam.role.id)) return { error: GENERIC_ERROR };
 
-  if (applied.exam.registrationEnd || applied.exam.examDate) {
-    const { error } = await supabase
-      .from("exams")
-      .update({
-        ...(applied.exam.registrationEnd ? { registration_end: applied.exam.registrationEnd } : {}),
-        ...(applied.exam.examDate ? { exam_date: applied.exam.examDate } : {}),
-      })
-      .eq("id", myExam.exam.id);
-    if (error) return { error: GENERIC_ERROR };
-  }
-  if (applied.role.vacancies || applied.role.salary || applied.rules) {
-    const { error } = await supabase
-      .from("exam_roles")
-      .update({
-        ...(applied.role.vacancies ? { vacancies: applied.role.vacancies } : {}),
-        ...(applied.role.salary ? { salary: applied.role.salary } : {}),
-        ...(applied.rules ? { rules: applied.rules } : {}),
-      })
-      .eq("id", myExam.role.id);
-    if (error) return { error: GENERIC_ERROR };
-  }
-  if (applied.topics) {
-    const plan = planTopicWrites(mine.topics, applied.topics);
-    if (plan.total > 2000) return { error: "Até 2000 tópicos por cargo." };
-    const written = await writeTopics(supabase, myExam.role.id, plan);
-    if (written.error) return { error: GENERIC_ERROR };
-  }
+  const applied = await applyProposals(supabase, myExam.exam.id, current, proposeAll(current, read.readings), formData.getAll("change").map(String));
+  if (applied.error === "too_many_topics") return { error: "Até 2000 tópicos por cargo." };
+  if (applied.error) return { error: GENERIC_ERROR };
 
   if (formData.get("intent") === "concluir") return publish(userExamId, myExam, draft, note.data);
 

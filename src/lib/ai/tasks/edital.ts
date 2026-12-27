@@ -11,6 +11,7 @@ import type { Json } from "@/lib/supabase/database.types";
 import {
   editalGeneralSchema,
   editalRoleSchema,
+  extraRoles,
   roleKey,
   type EditalGeneral,
   type EditalJobState,
@@ -51,8 +52,9 @@ async function cached(sha: string) {
 
 // Starts a reading of a PDF the caller uploaded (checked by the action). Nothing is spent here: the steps run
 // one request each from the reading page. `targetId` ties the reading to a retificação (exam_edital_versions.id);
-// then the catalog is not searched for the same file.
-export async function startEditalReading(userId: string, path: string, options: { targetId?: string } = {}) {
+// then the catalog is not searched for the same file. `alsoRoles` (retificação): the concurso's other cargos, read
+// after the chosen one when the new PDF lists them under the same name.
+export async function startEditalReading(userId: string, path: string, options: { targetId?: string; alsoRoles?: string[] } = {}) {
   if (!path.startsWith(`${userId}/`)) throw new EditalError(NOT_FOUND);
   const bytes = await download(path);
   const sha = sha256(bytes);
@@ -75,6 +77,8 @@ export async function startEditalReading(userId: string, path: string, options: 
     ...(hit?.general ? { general: hit.general } : {}),
     ...(existing.data ? { existingExamId: existing.data.id } : {}),
   };
+  const wanted = [...new Set((options.alsoRoles ?? []).map(roleKey).filter(Boolean))];
+  if (wanted.length > 0) state.wanted = wanted;
   const job = await insertJob(userId, { kind: EDITAL_JOB, targetId: options.targetId, totalSteps: 2, state });
   if (!job) throw new EditalError("Não deu para começar a leitura. Tente de novo.");
   return job.id;
@@ -183,25 +187,30 @@ export async function advanceEditalJob(jobId: string, userId: string): Promise<E
       return next;
     }
 
-    // phase "role"
+    // phase "role": the chosen cargo first, then (retificação) one other cargo per step.
     const role = state.general?.roles[state.roleIndex ?? -1];
     if (!role) throw new EditalError("Escolha o cargo de novo.");
-    const key = roleKey(role.name);
-    let content = hit?.roles?.[key] ?? null;
-    if (!content) {
-      const file = await readOwnPdf(userId, state);
-      content = await readRole(userId, file.pages, role);
-      // Only a role the cached reading of this very file lists; a reading kept only in the job is not shared.
-      const fresh = await cached(file.sha);
-      if (fresh?.general?.roles.some((r) => roleKey(r.name) === key)) {
-        await createAdminClient()
-          .from("edital_readings")
-          .update({ roles: { ...fresh.roles, [key]: content } as unknown as NonNullable<Json> })
-          .eq("sha256", file.sha);
+    let next: EditalJobState;
+    if (!state.role) {
+      next = { ...state, role: await roleContent(userId, state, hit, role) };
+    } else {
+      const extra = extraRoles(state).find((r) => r.status === "pending");
+      if (!extra) next = state;
+      else {
+        try {
+          const content = await roleContent(userId, state, hit, state.general!.roles[extra.index]);
+          next = { ...state, extra: { ...state.extra, [extra.key]: content } };
+        } catch (error) {
+          // Out of quota: the cargos read so far still make a proposal; the rest are adjusted by hand.
+          if (!(error instanceof AiError) || (error.code !== "quota_user" && error.code !== "quota_global")) throw error;
+          const pending = extraRoles(state).filter((r) => r.status === "pending").map((r) => r.key);
+          next = { ...state, unread: [...(state.unread ?? []), ...pending] };
+        }
       }
     }
-    const next: EditalJobState = { ...state, role: content, phase: "done" };
-    await save(userId, jobId, next, { status: "done" });
+    const finished = extraRoles(next).every((r) => r.status !== "pending");
+    next = { ...next, phase: finished ? "done" : "role" };
+    await save(userId, jobId, next, finished ? { status: "done" } : {});
     return next;
   } catch (error) {
     // AI errors keep the job running: the page shows the message and offers to try again.
@@ -212,11 +221,29 @@ export async function advanceEditalJob(jobId: string, userId: string): Promise<E
   }
 }
 
+// A cargo's content: from the shared cache of this file, else read now (and cached if the file's reading lists it).
+async function roleContent(userId: string, state: EditalJobState, hit: Awaited<ReturnType<typeof cached>>, role: EditalGeneral["roles"][number]) {
+  const key = roleKey(role.name);
+  const known = hit?.roles?.[key];
+  if (known) return known;
+  const file = await readOwnPdf(userId, state);
+  const content = await readRole(userId, file.pages, role);
+  // Only a role the cached reading of this very file lists; a reading kept only in the job is not shared.
+  const fresh = await cached(file.sha);
+  if (fresh?.general?.roles.some((r) => roleKey(r.name) === key)) {
+    await createAdminClient()
+      .from("edital_readings")
+      .update({ roles: { ...fresh.roles, [key]: content } as unknown as NonNullable<Json> })
+      .eq("sha256", file.sha);
+  }
+  return content;
+}
+
 export async function chooseEditalRole(userId: string, jobId: string, roleIndex: number) {
   const job = await getEditalJob(jobId);
   if (!job?.state.general?.roles[roleIndex]) throw new EditalError("Cargo não encontrado.");
   if (job.state.phase !== "choose_role" && job.state.phase !== "done") throw new EditalError("A leitura ainda não terminou.");
-  const next: EditalJobState = { ...job.state, roleIndex, role: undefined, phase: "role" };
+  const next: EditalJobState = { ...job.state, roleIndex, role: undefined, unread: undefined, phase: "role" };
   await save(userId, jobId, next);
   return next;
 }
