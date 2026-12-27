@@ -22,7 +22,9 @@ Páginas em `src/app/(app)/concursos/[id]/forum/` e `src/app/(app)/forum/[postId
    o catálogo**, que leva à seção de pedido em `/concursos/[id]/sobre`. Aprovado o pedido, o fórum abre.
 2. Filtro por cargo (só aparece com mais de um cargo): começa no cargo da pessoa; "Todos os cargos" mostra tudo
    (`?cargo=todos`). Tópicos sem cargo aparecem em todos os filtros.
-3. **Recentes | Mais úteis** (padrão: recentes, pela última atividade); fixados sempre primeiro.
+3. **Recentes | Mais úteis** (padrão: recentes, pela última atividade); fixados sempre primeiro; 50 tópicos por vez,
+   com **Carregar mais** (`?pagina=`). O filtro de cargo é feito no banco (`forum_thread_page`); sem tópico no cargo,
+   `examHasTopics` separa "Nenhum tópico ainda" de "Nenhum tópico deste cargo".
 4. **Novo tópico** publica e abre `/forum/<id>`.
 5. Na página do tópico: o título vira o cabeçalho; "Fórum do concurso" volta para o fórum do meu concurso daquele
    concurso (ou para o Radar, se a pessoa não o acompanha). O autor que apaga o tópico volta para a lista.
@@ -42,5 +44,5 @@ Ver [README.md](README.md#testes).
 
 ## Limitações
 
-- Até 500 tópicos por concurso, sem paginação nem busca.
+- Sem busca; até 2000 tópicos na tela (40 páginas).
 - A entrada "Fórum" no menu do concurso depende de `examNav` em `src/components/app-shell/nav-items.ts`.

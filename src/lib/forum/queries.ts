@@ -3,7 +3,7 @@ import "server-only";
 import { requireUser } from "@/lib/auth/session";
 import { formatDateTime } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
-import { buildThreads, type ForumPost, type ForumThread } from "./model";
+import { buildThreads, FORUM_PAGE_SIZE, inIdOrder, withFocus, type ForumPost, type ForumSort, type ForumThread } from "./model";
 
 // Hidden posts come back only to their author and to admins (RLS); everyone else never receives them.
 export const POST_SELECT =
@@ -28,7 +28,9 @@ export type PostRow = {
   created_at: string;
 };
 
+/** Replies of a topic page, and of up to 100 discussions of a question forum loaded together. */
 const MAX_POSTS = 500;
+const MAX_REPLIES_PER_CHUNK = 5000;
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
@@ -102,47 +104,91 @@ export async function questionForumCount(questionId: string): Promise<number> {
   return count ?? 0;
 }
 
-export async function questionForum(questionId: string): Promise<ForumThread[]> {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("forum_posts")
-    .select(POST_SELECT)
-    .eq("question_id", questionId)
-    .order("created_at", { ascending: false })
-    .limit(MAX_POSTS);
+export type ForumPageRequest = { sort: ForumSort; pages: number };
+
+/**
+ * The first `pages` pages of discussions of a question or concurso, in the page's order (forum_thread_page: pinned,
+ * then useful or latest activity), with the total across all pages.
+ */
+async function threadPage(
+  supabase: Supabase,
+  target: { question: string } | { exam: string; role: string | null },
+  request: ForumPageRequest,
+) {
+  const { data, error } = await supabase.rpc("forum_thread_page", {
+    // The generated types mark both targets as required strings; the function takes exactly one of them.
+    target_question: ("question" in target ? target.question : null) as string,
+    target_exam: ("exam" in target ? target.exam : null) as string,
+    role_filter: ("exam" in target ? target.role : null) as string,
+    sort: request.sort,
+    page_size: request.pages * FORUM_PAGE_SIZE,
+    page_offset: 0,
+  });
   if (error) throw error;
-  return buildThreads(await hydrate(supabase, data as PostRow[]));
+  const rows = data ?? [];
+  return { ids: rows.map((r) => r.id), total: Number(rows[0]?.total ?? 0), lastActivity: new Map(rows.map((r) => [r.id, r.last_activity])) };
+}
+
+/** The discussion a post belongs to, when it is in this question's forum (a link to an older post). */
+async function rootInQuestionForum(supabase: Supabase, questionId: string, postId: string | null) {
+  if (!postId) return null;
+  const { data } = await supabase.from("forum_posts").select("id, parent_id, question_id").eq("id", postId).maybeSingle();
+  return data && data.question_id === questionId ? (data.parent_id ?? data.id) : null;
+}
+
+/**
+ * A page of a question's forum: discussions with their replies (oldest first). `focusPostId` (a post linked from a
+ * notice or elsewhere) adds its discussion when it is not among the loaded ones.
+ */
+export async function questionForum(
+  questionId: string,
+  request: ForumPageRequest,
+  focusPostId: string | null = null,
+): Promise<{ threads: ForumThread[]; total: number }> {
+  const supabase = await createClient();
+  const [page, focus] = await Promise.all([
+    threadPage(supabase, { question: questionId }, request),
+    rootInQuestionForum(supabase, questionId, focusPostId),
+  ]);
+  const ids = withFocus(page.ids, focus);
+  if (!ids.length) return { threads: [], total: page.total };
+  const rows: PostRow[] = [];
+  for (let i = 0; i < ids.length; i += 100) {
+    const chunk = ids.slice(i, i + 100);
+    const [roots, replies] = await Promise.all([
+      supabase.from("forum_posts").select(POST_SELECT).in("id", chunk),
+      supabase.from("forum_posts").select(POST_SELECT).in("parent_id", chunk).order("created_at").limit(MAX_REPLIES_PER_CHUNK),
+    ]);
+    if (roots.error) throw roots.error;
+    if (replies.error) throw replies.error;
+    rows.push(...(roots.data as PostRow[]), ...(replies.data as PostRow[]));
+  }
+  const threads = buildThreads(await hydrate(supabase, rows));
+  return { threads: inIdOrder(threads, ids, (t) => t.root.id), total: page.total };
 }
 
 export type Topic = { post: ForumPost; lastActivity: string };
 
-/** Topics of a catalog concurso with their last activity (latest reply or the topic itself). */
-export async function examTopics(examId: string): Promise<Topic[]> {
+/** A page of a catalog concurso's topics (of a cargo, plus the general ones), with their last activity. */
+export async function examTopics(examId: string, role: string | null, request: ForumPageRequest): Promise<{ topics: Topic[]; total: number }> {
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("forum_posts")
-    .select(POST_SELECT)
-    .eq("exam_id", examId)
-    .is("parent_id", null)
-    .order("created_at", { ascending: false })
-    .limit(MAX_POSTS);
-  if (error) throw error;
-  const rows = (data as PostRow[]).filter((row) => !row.deleted_at || row.reply_count > 0);
-  const posts = await hydrate(supabase, rows, { votes: false });
-  const last = new Map<string, string>();
-  const ids = posts.map((p) => p.id);
-  for (let i = 0; i < ids.length; i += 100) {
-    const { data: replies } = await supabase
-      .from("forum_posts")
-      .select("parent_id, created_at")
-      .in("parent_id", ids.slice(i, i + 100))
-      .order("created_at", { ascending: false })
-      .limit(1000);
-    for (const reply of replies ?? []) {
-      if (reply.parent_id && !last.has(reply.parent_id)) last.set(reply.parent_id, reply.created_at);
-    }
+  const page = await threadPage(supabase, { exam: examId, role }, request);
+  if (!page.ids.length) return { topics: [], total: page.total };
+  const rows: PostRow[] = [];
+  for (let i = 0; i < page.ids.length; i += 100) {
+    const { data, error } = await supabase.from("forum_posts").select(POST_SELECT).in("id", page.ids.slice(i, i + 100));
+    if (error) throw error;
+    rows.push(...(data as PostRow[]));
   }
-  return posts.map((post) => ({ post, lastActivity: last.get(post.id) ?? post.createdAt }));
+  const posts = inIdOrder(await hydrate(supabase, rows, { votes: false }), page.ids, (p) => p.id);
+  return { topics: posts.map((post) => ({ post, lastActivity: page.lastActivity.get(post.id) ?? post.createdAt })), total: page.total };
+}
+
+/** Whether a catalog concurso has any topic at all (to tell "no topic yet" from "none for this cargo"). */
+export async function examHasTopics(examId: string): Promise<boolean> {
+  const supabase = await createClient();
+  const { count } = await supabase.from("forum_posts").select("id", { count: "exact", head: true }).eq("exam_id", examId).is("parent_id", null);
+  return (count ?? 0) > 0;
 }
 
 export type TopicPage = {

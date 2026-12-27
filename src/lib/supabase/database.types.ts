@@ -1156,6 +1156,11 @@ isOneToOne: false
 "fold_text":
 { Args: { "value": string }; Returns: string
                            },
+"forum_thread_page":
+{ Args: { "page_offset"?: number,"page_size"?: number,"role_filter"?: string,"sort"?: string,"target_exam": string,"target_question": string }; Returns: {
+              "id": string,"last_activity": string,"total": number
+            }[]
+                           },
 "grade_mock_exam_items":
 { Args: { "target": string }; Returns: undefined
                            },

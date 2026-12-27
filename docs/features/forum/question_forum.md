@@ -32,7 +32,11 @@ componentes `ForumThreadView` (`thread.tsx`) e `NewQuestionPostForm` (`post-form
      houver respostas;
    - **Denunciar** (motivo de 3 a 1000 caracteres): qualquer outra pessoa, uma vez;
    - admin: **Ocultar/Mostrar** e, na raiz, **Fixar/Desafixar**.
-5. **Mais úteis | Recentes** (padrão: mais úteis), fixadas sempre primeiro.
+5. **Mais úteis | Recentes** (padrão: mais úteis), fixadas sempre primeiro; 50 discussões por vez, com **Carregar
+   mais** (`?pagina=`), ver [README.md](README.md#regras-que-valem-para-tudo).
+6. Link para uma publicação (`#p-<id>`, como o aviso de resposta) de uma discussão fora das páginas carregadas: o
+   componente `ForumAnchorRecovery` troca o endereço por `?post=<id>#p-<id>`, e a página acrescenta essa discussão
+   no fim da lista (`questionForum(…, focusPostId)`).
 
 ## Regras e detalhes
 
@@ -49,4 +53,4 @@ Ver [README.md](README.md#testes).
 ## Limitações
 
 - No modo prova (simulado) o fórum não aparece; a página da questão continua acessível fora do simulado.
-- Até 500 publicações carregadas por questão.
+- Até 2000 discussões na tela (40 páginas); respostas de até 5000 por bloco de 100 discussões.

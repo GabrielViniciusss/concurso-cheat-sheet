@@ -5,12 +5,17 @@ import {
   doubtPostBody,
   excerpt,
   forumErrorMessage,
+  inIdOrder,
   matchesRole,
   MAX_BODY,
+  MAX_FORUM_PAGES,
+  moreLabel,
+  parsePages,
   parseSort,
   postHref,
   RATE_LIMITED_MESSAGE,
   sortThreads,
+  withFocus,
   type ForumPost,
 } from "./model";
 
@@ -143,5 +148,35 @@ describe("doubtPostBody", () => {
 
   it("fits the forum's limit", () => {
     expect(doubtPostBody({ question: "q", answer: "x".repeat(MAX_BODY) }).length).toBe(MAX_BODY);
+  });
+});
+
+describe("pagination", () => {
+  it("reads the page count from the URL, clamped", () => {
+    expect(parsePages(undefined)).toBe(1);
+    expect(parsePages("3")).toBe(3);
+    expect(parsePages("0")).toBe(1);
+    expect(parsePages("-2")).toBe(1);
+    expect(parsePages("abc")).toBe(1);
+    expect(parsePages(["2"])).toBe(1);
+    expect(parsePages("9999")).toBe(MAX_FORUM_PAGES);
+  });
+
+  it("adds a linked discussion once", () => {
+    expect(withFocus(["a", "b"], "c")).toEqual(["a", "b", "c"]);
+    expect(withFocus(["a", "b"], "a")).toEqual(["a", "b"]);
+    expect(withFocus(["a"], null)).toEqual(["a"]);
+  });
+
+  it("keeps the database's order and skips what did not load", () => {
+    const items = [{ id: "b" }, { id: "a" }, { id: "c" }];
+    expect(inIdOrder(items, ["c", "x", "a", "b"], (i) => i.id).map((i) => i.id)).toEqual(["c", "a", "b"]);
+  });
+
+  it("offers more only while there is more", () => {
+    expect(moreLabel(50, 120, 1)).toBe("Carregar mais 50");
+    expect(moreLabel(100, 120, 2)).toBe("Carregar mais 20");
+    expect(moreLabel(120, 120, 3)).toBeNull();
+    expect(moreLabel(10, 5000, MAX_FORUM_PAGES)).toBeNull();
   });
 });

@@ -4,14 +4,15 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeft, EyeOff, Lock, MessagesSquare } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
-import { ForumSkeleton, SortLinks } from "@/components/forum/forum-bits";
+import { ForumAnchorRecovery } from "@/components/forum/anchor-recovery";
+import { ForumSkeleton, LoadMore, SortLinks } from "@/components/forum/forum-bits";
 import { NewQuestionPostForm } from "@/components/forum/post-forms";
 import { ForumThreadView } from "@/components/forum/thread";
 import { QuestionSource } from "@/components/questions/question-body";
 import { Button } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth/session";
 import { isUuid } from "@/lib/exams/queries";
-import { excerpt, parseSort, SORT_PARAMS, sortThreads, type ForumSort } from "@/lib/forum/model";
+import { excerpt, parsePages, parseSort, SORT_PARAMS, type ForumSort } from "@/lib/forum/model";
 import { postedInQuestionForum, questionForum } from "@/lib/forum/queries";
 import { getQuestion } from "@/lib/questions/queries";
 
@@ -100,11 +101,14 @@ async function QuestionForum({
     );
   }
 
-  const threads = sortThreads(await questionForum(id), sort);
-  const href = (next: ForumSort) => {
+  const pages = parsePages(query.pagina);
+  const focus = typeof query.post === "string" && isUuid(query.post) ? query.post : null;
+  const { threads, total } = await questionForum(id, { sort, pages }, focus);
+  const href = (next: { sort?: ForumSort; pages?: number }) => {
     const params = new URLSearchParams();
     if (reveal) params.set("mostrar", "1");
-    params.set("ordem", SORT_PARAMS[next]);
+    params.set("ordem", SORT_PARAMS[next.sort ?? sort]);
+    if (next.pages && next.pages > 1) params.set("pagina", String(next.pages));
     return `/questoes/${id}/forum?${params}`;
   };
 
@@ -114,6 +118,7 @@ async function QuestionForum({
       <p className="text-sm text-muted-foreground">
         A mesma discussão para todo mundo que resolve esta questão, em qualquer concurso. Aparece só seu nome de exibição.
       </p>
+      <ForumAnchorRecovery />
       <NewQuestionPostForm questionId={id} />
       {threads.length === 0 ? (
         <EmptyState icon={MessagesSquare} title="Ninguém publicou ainda">
@@ -123,9 +128,9 @@ async function QuestionForum({
         <section aria-labelledby="forum-posts" className="grid gap-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 id="forum-posts" className="text-lg font-semibold">
-              {threads.length === 1 ? "1 discussão" : `${threads.length} discussões`}
+              {total === 1 ? "1 discussão" : `${total} discussões`}
             </h2>
-            <SortLinks sort={sort} href={href} />
+            <SortLinks sort={sort} href={(next) => href({ sort: next })} />
           </div>
           <ol className="grid gap-6">
             {threads.map((thread) => (
@@ -134,6 +139,7 @@ async function QuestionForum({
               </li>
             ))}
           </ol>
+          <LoadMore shown={threads.length} total={total} pages={pages} href={(next) => href({ pages: next })} noun="discussões" />
         </section>
       )}
     </>

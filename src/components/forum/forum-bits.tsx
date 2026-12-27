@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Skeleton } from "@/components/ui/skeleton";
-import { SORT_LABELS, type ForumSort } from "@/lib/forum/model";
+import { FORUM_PAGE_SIZE, moreLabel, SORT_LABELS, type ForumSort } from "@/lib/forum/model";
 
 export const chipClass =
   "inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-sm font-medium hover:bg-muted aria-[current=page]:border-primary aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground";
@@ -26,6 +26,24 @@ export function ForumSkeleton() {
       {[0, 1, 2].map((i) => (
         <Skeleton key={i} className="h-28 rounded-xl" />
       ))}
+    </div>
+  );
+}
+
+/** "Mostrando X de Y" and "Carregar mais", a link to the next page count (the list lives in the URL). */
+export function LoadMore({ shown, total, pages, href, noun }: { shown: number; total: number; pages: number; href: (pages: number) => string; noun: string }) {
+  const label = moreLabel(shown, total, pages);
+  if (total <= FORUM_PAGE_SIZE && !label) return null;
+  return (
+    <div className="flex flex-wrap items-center justify-center gap-3 text-sm text-muted-foreground">
+      <span>
+        Mostrando {Math.min(shown, total)} de {total} {noun}
+      </span>
+      {label && (
+        <Link href={href(pages + 1)} scroll={false} className={chipClass}>
+          {label}
+        </Link>
+      )}
     </div>
   );
 }

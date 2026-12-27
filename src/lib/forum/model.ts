@@ -78,6 +78,38 @@ export function sortThreads<T extends Sortable>(threads: T[], sort: ForumSort): 
   });
 }
 
+// Pagination: the forums show FORUM_PAGE_SIZE discussions per "Carregar mais", counted in the URL (?pagina=N means
+// the first N pages), so sorting, the cargo filter and reloading keep working without client state.
+export const FORUM_PAGE_SIZE = 50;
+export const MAX_FORUM_PAGES = 40;
+
+/** `?pagina=` → how many pages to show (1 when missing or invalid, at most MAX_FORUM_PAGES). */
+export function parsePages(value: unknown): number {
+  const n = typeof value === "string" && /^\d{1,4}$/.test(value) ? Number(value) : 1;
+  return Math.min(Math.max(n, 1), MAX_FORUM_PAGES);
+}
+
+/** The ids of a page plus one more the person must see (a linked post's discussion), without repeating it. */
+export function withFocus(ids: string[], focus: string | null): string[] {
+  return focus && !ids.includes(focus) ? [...ids, focus] : ids;
+}
+
+/** Items in the order of `ids` (the database's order); ids without an item are skipped. */
+export function inIdOrder<T>(items: T[], ids: string[], idOf: (item: T) => string): T[] {
+  const byId = new Map(items.map((item) => [idOf(item), item]));
+  return ids.flatMap((id) => {
+    const item = byId.get(id);
+    return item ? [item] : [];
+  });
+}
+
+/** Whether "Carregar mais" applies, and what it says. */
+export function moreLabel(shown: number, total: number, pages: number): string | null {
+  if (shown >= total || pages >= MAX_FORUM_PAGES) return null;
+  const next = Math.min(FORUM_PAGE_SIZE, total - shown);
+  return `Carregar mais ${next}`;
+}
+
 /** Topics of a concurso forum for a cargo: that cargo's topics plus the general ones (no cargo). */
 export function matchesRole(topicRoleId: string | null, filter: string | null): boolean {
   return !filter || !topicRoleId || topicRoleId === filter;

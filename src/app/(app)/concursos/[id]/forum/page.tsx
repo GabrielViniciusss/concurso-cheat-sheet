@@ -3,13 +3,13 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Bot, EyeOff, Globe, MessageSquare, MessagesSquare, Pin, Plus, ThumbsUp } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
-import { chipClass, ForumSkeleton, SortLinks } from "@/components/forum/forum-bits";
+import { chipClass, ForumSkeleton, LoadMore, SortLinks } from "@/components/forum/forum-bits";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth/session";
 import { formatDateTime } from "@/lib/dates";
-import { excerpt, matchesRole, parseSort, SORT_PARAMS, sortThreads, type ForumSort } from "@/lib/forum/model";
-import { examTopics } from "@/lib/forum/queries";
+import { excerpt, parsePages, parseSort, SORT_PARAMS, type ForumSort } from "@/lib/forum/model";
+import { examHasTopics, examTopics } from "@/lib/forum/queries";
 import { createClient } from "@/lib/supabase/server";
 import { loadExam } from "../exam-header";
 
@@ -54,25 +54,23 @@ async function ExamForum({
   }
 
   const supabase = await createClient();
-  const [{ data: roles }, topics] = await Promise.all([
-    supabase.from("exam_roles").select("id, name").eq("exam_id", exam.id).order("position"),
-    examTopics(exam.id),
-  ]);
+  const { data: roles } = await supabase.from("exam_roles").select("id, name").eq("exam_id", exam.id).order("position");
   const roleList = roles ?? [];
   const roleNames = new Map(roleList.map((role) => [role.id, role.name]));
   const rawRole = typeof query.cargo === "string" ? query.cargo : null;
   const roleFilter = roleList.length < 2 || rawRole === ALL_ROLES ? null : rawRole && roleNames.has(rawRole) ? rawRole : myExam.role.id;
   const sort = parseSort(query.ordem, "recent");
+  const pages = parsePages(query.pagina);
 
-  const shown = sortThreads(
-    topics.filter((topic) => matchesRole(topic.post.roleId, roleFilter)).map((topic) => ({ root: topic.post, lastActivity: topic.lastActivity })),
-    sort,
-  );
-  const href = (next: { sort?: ForumSort; role?: string | null }) => {
+  // The database filters by cargo (the cargo's topics plus the general ones) and sorts, a page at a time.
+  const { topics, total } = await examTopics(exam.id, roleFilter, { sort, pages });
+  const anyTopic = total > 0 || (roleFilter !== null && (await examHasTopics(exam.id)));
+  const href = (next: { sort?: ForumSort; role?: string | null; pages?: number }) => {
     const params = new URLSearchParams();
     const role = next.role === undefined ? (roleFilter ?? ALL_ROLES) : (next.role ?? ALL_ROLES);
     if (roleList.length > 1 && role !== myExam.role.id) params.set("cargo", role);
     params.set("ordem", SORT_PARAMS[next.sort ?? sort]);
+    if (next.pages && next.pages > 1) params.set("pagina", String(next.pages));
     return `${base}?${params}`;
   };
 
@@ -92,7 +90,7 @@ async function ExamForum({
         </Button>
       </div>
 
-      {topics.length === 0 ? (
+      {!anyTopic ? (
         <EmptyState
           icon={MessagesSquare}
           title="Nenhum tópico ainda"
@@ -124,7 +122,7 @@ async function ExamForum({
             <SortLinks sort={sort} href={(next) => href({ sort: next })} />
           </div>
 
-          {shown.length === 0 ? (
+          {topics.length === 0 ? (
             <EmptyState
               icon={MessagesSquare}
               title="Nenhum tópico deste cargo"
@@ -138,7 +136,7 @@ async function ExamForum({
             </EmptyState>
           ) : (
             <ol className="grid divide-y rounded-xl border bg-card" aria-label="Tópicos">
-              {shown.map(({ root: post, lastActivity }) => (
+              {topics.map(({ post, lastActivity }) => (
                 <li key={post.id}>
                   <Link href={`/forum/${post.id}`} className="grid gap-1.5 px-4 py-3 hover:bg-muted">
                     <span className="flex flex-wrap items-center gap-2">
@@ -178,6 +176,7 @@ async function ExamForum({
               ))}
             </ol>
           )}
+          <LoadMore shown={topics.length} total={total} pages={pages} href={(next) => href({ pages: next })} noun="tópicos" />
         </>
       )}
     </div>
