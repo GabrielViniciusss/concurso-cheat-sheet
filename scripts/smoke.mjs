@@ -45,7 +45,9 @@ writeFileSync(pdfPath, "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n");
 
 const browser = await chromium.launch({ headless: !args.includes("--headed") });
 let failed = false;
+let currentStep = "antes do primeiro passo";
 const step = async (name, fn) => {
+  currentStep = name;
   process.stdout.write(`• ${name} … `);
   await fn();
   console.log("ok");
@@ -58,13 +60,21 @@ try {
   failedPage = page;
   page.setDefaultTimeout(20_000);
   const consoleErrors = [];
+  // Each line names the step and the page shown at that moment (not necessarily the page that asked for it).
+  const where = () => `[${currentStep}] ${new URL(page.url()).pathname}`;
   page.on("console", (message) => {
-    if (message.type() === "error") consoleErrors.push(`${new URL(page.url()).pathname}: ${message.text()}`);
+    if (message.type() === "error") consoleErrors.push(`${where()}: ${message.text()}`);
   });
-  page.on("pageerror", (error) => consoleErrors.push(`${new URL(page.url()).pathname}: ${error.message}`));
-  // "Failed to load resource" says nothing about which one: record the URL.
+  page.on("pageerror", (error) => consoleErrors.push(`${where()}: ${error.message}`));
+  // "Failed to load resource" says nothing about which one: record the URL and what kind of request it was
+  // (a Next prefetch, an RSC navigation, a document, a script, a fetch to Supabase…).
   page.on("response", (response) => {
-    if (response.status() >= 400) consoleErrors.push(`${new URL(page.url()).pathname}: ${response.status()} ${response.request().method()} ${response.url()}`);
+    if (response.status() < 400) return;
+    const request = response.request();
+    const headers = request.headers();
+    const prefetch = headers["next-router-prefetch"] || headers["next-router-segment-prefetch"];
+    const kind = prefetch ? "prefetch" : headers.rsc ? "rsc" : request.resourceType();
+    consoleErrors.push(`${where()}: ${response.status()} ${request.method()} ${kind} ${response.url()}`);
   });
   const shot = async (name) => shots && (await page.screenshot({ path: `${shots}/smoke-${width}${dark ? "-escuro" : ""}-${name}.png`, fullPage: true }));
 
