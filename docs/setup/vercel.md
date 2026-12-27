@@ -38,7 +38,7 @@ Rotas de cron ficam em `src/app/api/cron/` (prefixo público no proxy, autentica
 
 | Rota | Quando (UTC) | O que faz |
 |---|---|---|
-| `/api/cron/limpar-uploads` | 07:00 | apaga PDFs com mais de 24 h que nenhum material ou concurso usa ([pdf_upload](../features/materials/pdf_upload.md)) |
+| `/api/cron/limpar-uploads` | 07:00 | apaga PDFs com mais de 24 h que nenhum material ou concurso usa ([pdf_upload](../features/materials/pdf_upload.md)), tarefas de IA paradas há 30 dias e tópicos aposentados sem ligação ([retification](../features/exams/retification.md)) |
 | `/api/cron/radar` | 14:00 (11h em Brasília, depois de o DOU sair às 10h) | sincroniza as fontes do Radar: catálogo, Diário Oficial, PCI ([sync](../features/radar/sync.md)); `maxDuration` 300 s |
 | `/api/cron/avisos` | 15:00 (12h em Brasília, depois do Radar) | lembretes de inscrição e prova, concurso novo nos filtros salvos, apaga avisos lidos com mais de 90 dias ([daily_cron](../features/notifications/daily_cron.md)); `maxDuration` 300 s. A janela de "concurso novo" termina às 15:00 UTC: mudou o horário, mude `radarMatchWindow` |
 

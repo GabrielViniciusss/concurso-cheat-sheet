@@ -81,7 +81,7 @@ export async function RetiredTopics({ roleId }: { roleId: string }) {
       <summary className="min-h-10 cursor-pointer content-center font-semibold">Retirados do edital ({topics.length})</summary>
       <p className="mt-2 text-sm text-muted-foreground">
         Saíram do conteúdo numa retificação. Materiais e blocos do cronograma ligados a eles continuam ligados; eles só não
-        contam mais na cobertura.
+        contam mais na cobertura. Quando nada mais estiver ligado a um deles, ele sai desta lista.
       </p>
       <ul className="mt-3 grid gap-1.5 text-[0.95rem]">
         {topics.map((topic) => (

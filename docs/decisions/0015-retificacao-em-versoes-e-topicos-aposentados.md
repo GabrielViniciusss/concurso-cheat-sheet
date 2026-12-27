@@ -59,4 +59,10 @@ ligações (RLS); por isso a decisão fica numa função `security definer`. Res
   novos para todos sem versão nem aviso. Alternativa descartada: guardar as edições do rascunho à parte e só
   gravá-las ao concluir; exigiria duplicar as telas de edição (datas, regras, conteúdo) para escrever num rascunho.
 - O aviso `edital_update` agora leva a `/concursos/<meu>/edital/versoes#versao-N`.
+- Tópico aposentado que perde a última ligação é apagado (desde 2026-12-29, migration
+  `20261229110000_retired_topics_cleanup.sql`): gatilho de instrução nas duas tabelas de ligação, mais uma varredura
+  na limpeza diária para a corrida "ligação sai enquanto o tópico é aposentado". Antes ele ficava para sempre em
+  "Retirados do edital". Descartado: só a varredura diária (o tópico ficaria até um dia na lista sem nada ligado) e
+  apagar dentro das telas que desligam (são várias, e a exclusão de conta e de material apagam ligações em cascata,
+  sem passar por elas).
 - Migration `20261228120000_edital_versions.sql`.

@@ -260,6 +260,41 @@ describe("edital versions of a public concurso", () => {
     const notices = await member.client.from("notifications").select("href").eq("kind", "edital_update").order("created_at");
     expect(notices.data?.map((n) => n.href)).toContain(`/concursos/${memberUserExam}/edital/versoes#versao-3`);
   });
+
+  it("a retired topic is deleted once its last link goes (material, then schedule block)", async () => {
+    const added = await writeTopics(admin.client, publicRole, { insert: [{ discipline: "Informática", text: "Segurança", position: 9 }], update: [], remove: [] });
+    expect(added.error).toBeNull();
+    const topic = (await admin.client.from("edital_topics").select("id").eq("role_id", publicRole).eq("text", "Segurança").single()).data!.id;
+
+    const material = await member.client.from("materials").insert({ kind: "note", title: "Segurança", content: "x" }).select("id").single();
+    expect(material.error).toBeNull();
+    expect((await member.client.from("material_topics").insert({ material_id: material.data!.id, topic_id: topic })).error).toBeNull();
+    const schedule = await member.client.from("schedules").insert({ user_exam_id: memberUserExam }).select("id").single();
+    expect(schedule.error).toBeNull();
+    const session = await member.client.from("schedule_sessions").insert({ schedule_id: schedule.data!.id, date: "2027-01-10" }).select("id").single();
+    expect(session.error).toBeNull();
+    const block = await member.client.from("schedule_blocks").insert({ session_id: session.data!.id, discipline: "Informática", title: "Segurança" }).select("id").single();
+    expect(block.error).toBeNull();
+    expect((await member.client.from("schedule_block_topics").insert({ block_id: block.data!.id, topic_id: topic })).error).toBeNull();
+
+    expect((await writeTopics(admin.client, publicRole, { insert: [], update: [], remove: [topic] })).error).toBeNull();
+    const retired = async () => (await adminClient().from("edital_topics").select("retired_at").eq("id", topic).maybeSingle()).data;
+    expect((await retired())?.retired_at).not.toBeNull();
+
+    expect((await member.client.from("materials").delete().eq("id", material.data!.id)).error).toBeNull();
+    expect((await retired())?.retired_at).not.toBeNull(); // the schedule block still links to it
+
+    expect((await member.client.from("schedule_blocks").delete().eq("id", block.data!.id)).error).toBeNull();
+    expect(await retired()).toBeNull();
+
+    // An active topic losing its links stays; only the daily sweep's function (server only) takes any leftover.
+    const redes = (await admin.client.from("edital_topics").select("id").eq("role_id", publicRole).eq("text", "Redes").single()).data!.id;
+    const links = await member.client.from("material_topics").select("material_id").eq("topic_id", redes);
+    for (const row of links.data ?? []) await member.client.from("materials").delete().eq("id", row.material_id);
+    expect((await adminClient().from("edital_topics").select("retired_at").eq("id", redes).single()).data?.retired_at).toBeNull();
+    expect((await member.client.rpc("delete_unlinked_retired_topics", {})).error).not.toBeNull();
+    expect((await adminClient().rpc("delete_unlinked_retired_topics", {})).error).toBeNull();
+  });
 });
 
 describe("edital hash", () => {

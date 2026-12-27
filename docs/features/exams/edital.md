@@ -16,7 +16,8 @@ Mostra e edita as matérias e os tópicos do cargo, as regras da prova, e quais 
   continuam), tira os que sumiram e insere os novos. Tópico renomeado é tópico novo. Tirar passa por
   `remove_edital_topics`: apaga o tópico sem ligação e **aposenta** o que tem material ou bloco de cronograma ligado (de
   qualquer pessoa); aposentados ficam em "Retirados do edital", abaixo do conteúdo, e voltam (com as ligações) se o
-  mesmo texto for salvo de novo na mesma matéria ([retification.md](retification.md)).
+  mesmo texto for salvo de novo na mesma matéria; o aposentado é apagado quando a última ligação sai
+  ([retification.md](retification.md)).
 - **Retificação:** "Enviar retificação" e "O que mudou no edital" ficam no topo da página ([retification.md](retification.md)).
   Quem não pode editar um concurso do catálogo vê o link para avisar no fórum do concurso.
 - **Regras:** blocos (nome, questões, peso, formato múltipla escolha ou certo/errado, desconto por erro, mínimo),

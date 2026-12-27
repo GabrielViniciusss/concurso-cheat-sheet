@@ -76,6 +76,12 @@ leitores do concurso veem o histórico em "O que mudou". Decisão: [0015](../../
   cronograma ligado, de qualquer pessoa. Aposentado não aparece no conteúdo, na cobertura, nas matérias do simulado e
   do banco, no desempenho, nas inéditas nem nas sugestões da IA; aparece em "Retirados do edital" na página Edital, e
   os materiais e blocos continuam ligados. Voltando o mesmo texto na mesma matéria, o aposentado volta (mesmo id).
+- **Limpeza dos aposentados:** quando a última ligação de um aposentado sai (material excluído ou desligado do tópico,
+  bloco de cronograma apagado, conta excluída), o tópico é apagado na hora, por um gatilho de instrução em
+  `material_topics` e `schedule_block_topics` (`delete_unlinked_retired_topics`, `security definer`: quem desliga não
+  pode apagar tópico de um concurso do catálogo). A limpeza diária `/api/cron/limpar-uploads` chama a mesma função sem
+  lista, para o caso raro de a ligação sair enquanto o tópico era aposentado. Desfazer uma retificação depois disso
+  recria o tópico com id novo (não havia mais ligação para preservar).
   Respostas de questões não dependem de tópicos do edital.
 - **Textos de "O que mudou"** (exemplos): "Inscrições: até 10/02/2027 → até 20/02/2027", "Data da prova: 15/03/2027 →
   22/03/2027", "Vagas: 120 → 150", "Bloco Conhecimentos Específicos: 70 → 80 questões; peso 1 → 2", "Bloco novo: …",
@@ -90,7 +96,8 @@ leitores do concurso veem o histórico em "O que mudou". Decisão: [0015](../../
 
 ## Arquivos
 
-Ver "Onde". Migration `supabase/migrations/20261228120000_edital_versions.sql`.
+Ver "Onde". Migrations `supabase/migrations/20261228120000_edital_versions.sql` e
+`20261229110000_retired_topics_cleanup.sql` (limpeza dos aposentados).
 
 ## Testes
 
@@ -105,7 +112,8 @@ Ver "Onde". Migration `supabase/migrations/20261228120000_edital_versions.sql`.
   e recebe o `edital_update` com o link de "O que mudou"; tópico com material de um membro é aposentado (a ligação
   fica) e volta com o mesmo id; sem ligação, é apagado; admin muda regra e tópicos de um concurso público e tenta
   cancelar: o cancelamento simples é recusado, desfazer volta tudo (o tópico com material do membro com o mesmo id) e
-  concluir assim mesmo cria a versão e avisa o membro.
+  concluir assim mesmo cria a versão e avisa o membro; tópico aposentado com material e bloco de cronograma de um
+  membro continua aposentado ao sair o material e é apagado ao sair o bloco; a varredura é só do servidor.
 
 ## Limitações
 
@@ -115,4 +123,3 @@ Ver "Onde". Migration `supabase/migrations/20261228120000_edital_versions.sql`.
   pouca coisa ou retirar blocos; a pessoa desmarca. Matéria inteira faltando já começa desmarcada.
 - Rascunho criado por um admin num concurso privado de outra pessoa não pode ser concluído pelo criador (o PDF está na
   pasta do admin); o admin conclui.
-- Tópico aposentado não é apagado depois, mesmo se as ligações saírem.

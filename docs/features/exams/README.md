@@ -57,6 +57,8 @@ Migration `supabase/migrations/20261221100000_exams_and_materials.sql`.
 - `edital_topics`: `role_id`, `discipline` (matéria), `text`, `position`, `retired_at`. A ligação com a lista comum
   de assuntos entra na etapa 4. **`retired_at` preenchido = tópico aposentado**: saiu do edital mas tem material ou
   bloco de cronograma ligado; toda consulta do conteúdo filtra `retired_at is null` (migration `20261228120000`).
+  Quando a última ligação sai, o tópico aposentado é apagado (gatilho em `material_topics` e `schedule_block_topics`,
+  migration `20261229110000`).
 - `exam_edital_versions` (histórico do edital): `exam_id`, `version` (nula no rascunho), `status` (`draft` ou
   `published`, um rascunho por concurso), `edital_path`, `edital_sha256` (só o servidor grava), `note`, `baseline` (foto do concurso no
   início, só no rascunho), `changes` (lista `EditalChange` de [src/lib/exams/retification.ts](../../../src/lib/exams/retification.ts)),
@@ -68,7 +70,8 @@ Migration `supabase/migrations/20261221100000_exams_and_materials.sql`.
   privada, [publish_and_duplicates.md](publish_and_duplicates.md)). Único por (usuário, cargo).
 - Funções: `can_read_exam(id)`, `can_edit_exam(id)`, `role_exam(role_id)` (security definer, usadas nas policies);
   `remove_edital_topics(ids)` (apaga os tópicos sem ligação e aposenta os ligados, de um concurso que quem chama
-  edita); `publish_edital_version(rascunho, mudanças)` (publica como `edital_version + 1`, troca o PDF do concurso e
+  edita); `delete_unlinked_retired_topics(ids?)` (só servidor: apaga aposentados sem ligação; sem `ids`, todos;
+  chamada pelos gatilhos e pela limpeza diária); `publish_edital_version(rascunho, mudanças)` (publica como `edital_version + 1`, troca o PDF do concurso e
   dispara o aviso `edital_update`).
 - Duplicados (migration `20261228100000_catalog_duplicates.sql`, [publish_and_duplicates.md](publish_and_duplicates.md)):
   `match_text(texto)` e `exam_match_key(título, órgão)` (imutáveis: minúsculas, sem acentos, espaços colapsados; índice
