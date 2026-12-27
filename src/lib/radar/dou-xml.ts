@@ -23,17 +23,23 @@
 //
 // The XML has no friendly www.in.gov.br URL (the slug exists only in the portal's search); pdfPage is the link.
 
+import type { DeadlineUpdate } from "./deadline";
 import type { RadarItemInput } from "./item";
 import {
   bancaFromText,
   clip,
   decodeEntities,
+  editalRefs,
   educationFromText,
   fold,
   htmlToText,
   isConcursoOpening,
   parseDate,
+  registrationChange,
+  registrationChangeKind,
+  registrationInAnnex,
   registrationPeriod,
+  registrationSite,
   rolesFromNotice,
   salaryFromNotice,
   squash,
@@ -200,11 +206,54 @@ export function douItemFromArticle(article: DouArticle): RadarItemInput | null {
     region: ufToRegion(uf) ?? "nacional",
     opensAt,
     closesAt,
+    // The schedule of some notices is an annex the XML does not carry (UFR 19, 21/12/2026): say so instead of nothing.
+    deadlineInAnnex: !closesAt && registrationInAnnex(text),
+    registrationUrl: registrationSite(text),
     pageUrl: secureLink(article.pdfPage),
     editalUrl: null,
     publishedOn: article.pubDate,
     summary: summaryOf(article.ementa, heading, lines.slice(heading.length)),
   };
+}
+
+/**
+ * An act that changes the registration period of an earlier edital (prorrogação, reabertura, retificação), with the
+ * editais it cites (not its own number) to find the Radar item; null when it is not one or no new date was read.
+ */
+export function douDeadlineUpdate(article: DouArticle): DeadlineUpdate | null {
+  const type = fold(article.artType);
+  if (ATTACHMENTS.has(type) || OTHER_EDITAIS.test(type)) return null;
+  if (!/concurso|processo seletivo/i.test(article.texto)) return null;
+  const text = htmlToText(article.texto);
+  const heading = [article.artType, article.identifica, article.ementa, article.titulo, article.subTitulo].join("\n");
+  const kind = registrationChangeKind(heading, text);
+  if (!kind) return null;
+  const year = article.pubDate ? Number(article.pubDate.slice(0, 4)) : undefined;
+  const period = registrationChange(text, year, article.pubDate);
+  if (!period) return null;
+  const own = new Set(editalRefs(article.identifica || article.titulo));
+  const refs = editalRefs(`${article.ementa}\n${text.slice(0, 4000)}`).filter((ref) => !own.has(ref));
+  if (refs.length === 0) return null;
+  return {
+    actId: article.idMateria || article.id,
+    kind,
+    organization: organizationOf(article.artCategory),
+    refs,
+    publishedOn: article.pubDate,
+    opensAt: period.opensAt,
+    closesAt: period.closesAt,
+    url: secureLink(article.pdfPage),
+  };
+}
+
+/** Every registration change among one day's acts (split acts joined first). */
+export function douDeadlineUpdates(articles: DouArticle[]): DeadlineUpdate[] {
+  const byMateria = new Map<string, DouArticle[]>();
+  for (const article of articles) {
+    const key = article.idMateria || article.id;
+    byMateria.set(key, [...(byMateria.get(key) ?? []), article]);
+  }
+  return [...byMateria.values()].flatMap((parts) => douDeadlineUpdate(mergeDouParts(parts)) ?? []);
 }
 
 /** The heading plus what the preamble says the act does ("torna pública a realização de concurso…"), without the legal basis. */

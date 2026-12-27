@@ -149,7 +149,8 @@ describe("INlabs XML", () => {
       "530_20270104_23999009.xml": strToU8(fixture("dou-edital.xml").replace("23999001", "23999009") + " ".repeat(210_000)),
       "1_MAP_1_001.jpg": new Uint8Array([1, 2, 3]),
     });
-    const items = douItemsFromZip(zip);
+    const { items, deadlineUpdates } = douItemsFromZip(zip);
     expect(items.map((item) => item.externalId)).toEqual(["23999001"]);
+    expect(deadlineUpdates).toEqual([]);
   });
 });

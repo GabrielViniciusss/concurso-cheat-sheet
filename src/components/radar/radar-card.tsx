@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { CalendarClock, ExternalLink, FileDown, Plus, SquareArrowOutUpRight } from "lucide-react";
+import { CalendarClock, ExternalLink, FileDown, Globe, Plus, SquareArrowOutUpRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/dates";
+import { describeDeadlineChange } from "@/lib/radar/deadline";
 import { EDUCATION_LABELS, SOURCE_LABELS, deadline, formatBrl, truncateList } from "@/lib/radar/filter";
 import type { RadarItem } from "@/lib/radar/queries";
 import { cn } from "@/lib/utils";
@@ -21,7 +22,12 @@ function joinHref(item: RadarItem): string {
 }
 
 export function RadarCard({ item, today }: { item: RadarItem; today: string }) {
-  const due = deadline(item.closesAt, today);
+  // A schedule only in an annex the Diário Oficial text does not carry: say where to look instead of "não informado".
+  const due =
+    !item.closesAt && item.deadlineInAnnex
+      ? { label: "Prazo de inscrição no cronograma (anexo) do edital: confira no Diário Oficial ou no site das inscrições", tone: "unknown" as const }
+      : deadline(item.closesAt, today);
+  const lastChange = item.deadlineChanges.at(-1);
   const roles = truncateList(item.roles, 4);
   const pay = item.salaryText ?? (item.salaryMax ? `até ${formatBrl(item.salaryMax)}` : null);
   const place = [item.uf, item.region === "nacional" && !item.uf ? "Nacional" : null].filter(Boolean).join(" · ");
@@ -86,6 +92,22 @@ export function RadarCard({ item, today }: { item: RadarItem; today: string }) {
             <strong className={cn("font-semibold", TONE[due.tone])}>{due.label}</strong>
           </dd>
         </div>
+        {lastChange && (
+          <div className="text-sm text-muted-foreground">
+            <dt className="sr-only">Mudança no prazo</dt>
+            <dd>
+              {describeDeadlineChange(lastChange)}
+              {lastChange.url && (
+                <>
+                  {" · "}
+                  <a href={lastChange.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center underline underline-offset-2">
+                    ver o ato
+                  </a>
+                </>
+              )}
+            </dd>
+          </div>
+        )}
       </dl>
 
       {item.summary && item.source !== "catalog" && <p className="line-clamp-3 text-sm text-muted-foreground">{item.summary}</p>}
@@ -108,6 +130,13 @@ export function RadarCard({ item, today }: { item: RadarItem; today: string }) {
           <Button variant="outline" asChild>
             <a href={item.pageUrl} target="_blank" rel="noopener noreferrer">
               <ExternalLink aria-hidden /> {item.source === "dou" ? "Ver no Diário Oficial" : "Página do concurso"}
+            </a>
+          </Button>
+        )}
+        {item.registrationUrl && (
+          <Button variant="outline" asChild>
+            <a href={item.registrationUrl} target="_blank" rel="noopener noreferrer">
+              <Globe aria-hidden /> Site das inscrições
             </a>
           </Button>
         )}

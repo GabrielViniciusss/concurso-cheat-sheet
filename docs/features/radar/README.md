@@ -35,7 +35,10 @@ Migration `supabase/migrations/20261226100000_radar_and_catalog_requests.sql`.
 - `radar_items`: o que o Radar lista, único por `(source, external_id)`. Campos: título, órgão, banca, cargos (`text[]`),
   vagas e salário em texto, `salary_max` (R$, para o filtro), escolaridade (`fundamental|medio|superior`), UF, região,
   área, `opens_at`/`closes_at` (inscrições), `page_url`, `edital_url`, `published_on`, `summary`, `exam_id` (quando
-  vem do catálogo) e `hidden`. Só o servidor (`service_role`) insere e atualiza; quem tem login lê os não escondidos;
+  vem do catálogo) e `hidden`. Migration `20261229110100_radar_deadline_updates.sql`: `deadline_changes` (mudanças de
+  prazo lidas de atos posteriores do Diário Oficial, formato em `src/lib/radar/deadline.ts`), `deadline_in_annex`
+  (o edital manda o prazo a um anexo que o texto não traz) e `registration_url` (site das inscrições citado no edital)
+  ([decisão 0018](../../decisions/0018-radar-prazo-atualizado-pelo-diario-oficial.md)). Só o servidor (`service_role`) insere e atualiza; quem tem login lê os não escondidos;
   admin pode mudar `hidden` (ainda sem tela).
 - `radar_saved_filters` (migration da etapa 8, `20261227100000_forum_sharing_notifications.sql`): filtros salvos de cada
   pessoa, com nome e o sino de aviso ([../notifications/saved_filters.md](../notifications/saved_filters.md)).
@@ -69,7 +72,7 @@ Migration `supabase/migrations/20261226100000_radar_and_catalog_requests.sql`.
 
 - Unitários: `src/lib/radar/text.test.ts`, `item.test.ts`, `dou-xml.test.ts` (fixture escrita à mão em
   `src/lib/radar/__fixtures__/`, mais um ZIP montado no teste), `maps.test.ts` (PCI com objeto de exemplo, catálogo),
-  `filter.test.ts`.
+  `filter.test.ts`, `deadline.test.ts` (atos de mudança de prazo e prazo no anexo, textos escritos para o teste).
 - Integração: `tests/integration/radar-sync.test.ts` (sincroniza só o catálogo contra o banco real: concurso público
   aparece, `hidden` sobrevive, sai do Radar quando sai do catálogo; restaura o contador da fonte) e
   `tests/integration/rls-radar.test.ts` (permissões).
@@ -78,7 +81,8 @@ Migration `supabase/migrations/20261226100000_radar_and_catalog_requests.sql`.
 
 - **Diário Oficial:** login, download e leitura conferidos contra o INlabs em 2026-12-22, e a extração calibrada em
   três dias reais (precisão e revocação 7/7, [sync.md](sync.md#medição-nos-arquivos-reais-17-18-e-21122026-seção-3));
-  ainda é regex: prazo, vagas e cargos em tabela às vezes faltam, e uma retificação não atualiza o prazo já listado.
+  ainda é regex: prazo, vagas e cargos em tabela às vezes faltam. Prorrogação, reabertura e retificação de inscrições
+  mudam o prazo do item já listado (mesmo órgão e número de edital), mas a regra ainda não viu um ato real.
 - **PCI** nunca chamada (termos de uso); só o mapeamento é testado.
 - **Busca na web** não testada ao vivo: o plano gratuito do Gemini não tem busca (429).
 - Sem tela para o admin esconder um item (a permissão existe).

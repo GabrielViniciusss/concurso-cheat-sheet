@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
+import type { DeadlineUpdate } from "./deadline";
 import type { RadarItemInput, SourceId } from "./item";
 
 export type AdminClient = SupabaseClient<Database>;
@@ -12,7 +13,8 @@ export type AdminClient = SupabaseClient<Database>;
 export type RadarSource = {
   id: SourceId;
   enabled(): boolean;
-  fetch(now: Date, admin: AdminClient): Promise<RadarItemInput[]>;
+  /** The items; an incremental source may also bring later acts that move the deadline of items already listed. */
+  fetch(now: Date, admin: AdminClient): Promise<RadarItemInput[] | { items: RadarItemInput[]; deadlineUpdates: DeadlineUpdate[] }>;
   /** The fetch returns every current item: the ones missing from it are removed. Otherwise old ones expire. */
   complete?: boolean;
 };

@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { adminClient } from "./helpers";
 
 vi.mock("server-only", () => ({}));
-const { syncRadar } = await import("@/lib/radar/sync");
+const { applyDeadlineUpdates, syncRadar } = await import("@/lib/radar/sync");
 const { catalogSource } = await import("@/lib/radar/sources/catalog");
 
 // The Radar sync with only the catalog source, against the real database: a public concurso still taking
@@ -82,5 +82,45 @@ describe("syncRadar (catalog)", () => {
     await syncRadar(admin, new Date(), [catalogSource]);
     const gone = await admin.from("radar_items").select("id").eq("source", "catalog").eq("external_id", examId);
     expect(gone.data).toHaveLength(0);
+  });
+});
+
+describe("deadline updates from the Diário Oficial", () => {
+  const organization = `Universidade Federal de Teste ${randomUUID().slice(0, 8)}`;
+  const ids = [`test-${randomUUID()}`, `test-${randomUUID()}`];
+
+  afterAll(async () => {
+    await admin.from("radar_items").delete().eq("source", "dou").in("external_id", ids);
+  });
+
+  it("moves the deadline of the listed item, keeps the change, and applies an act once", async () => {
+    const rows = [
+      { external_id: ids[0], title: `${organization}: EDITAL Nº 206/2026`, opens_at: "2027-01-05", closes_at: "2027-02-04", deadline_in_annex: false },
+      { external_id: ids[1], title: `${organization}: EDITAL Nº 19/2026`, opens_at: null, closes_at: null, deadline_in_annex: true },
+    ].map((row) => ({ ...row, source: "dou", organization, published_on: "2026-12-18" }));
+    const inserted = await admin.from("radar_items").insert(rows);
+    expect(inserted.error).toBeNull();
+
+    const update = (actId: string, refs: string[], closesAt: string, opensAt: string | null = null) => ({
+      actId,
+      kind: "prorrogacao" as const,
+      organization,
+      refs,
+      publishedOn: "2027-01-12",
+      opensAt,
+      closesAt,
+      url: "https://pesquisa.in.gov.br/imprensa/jsp/visualiza/index.jsp?data=12/01/2027&jornal=530&pagina=70",
+    });
+    const acts = [update(`act-${ids[0]}`, ["206/2026"], "2027-02-20"), update(`act-${ids[1]}`, ["19/2026"], "2027-01-30", "2027-01-13"), update("x", ["999/2026"], "2027-03-01")];
+    expect(await applyDeadlineUpdates(admin, "dou", acts)).toBe(2);
+
+    const after = await admin.from("radar_items").select("external_id, opens_at, closes_at, deadline_in_annex, deadline_changes").in("external_id", ids).order("external_id");
+    const byId = new Map(after.data?.map((row) => [row.external_id, row]));
+    expect(byId.get(ids[0])).toMatchObject({ opens_at: "2027-01-05", closes_at: "2027-02-20" });
+    expect(byId.get(ids[0])?.deadline_changes).toMatchObject([{ kind: "prorrogacao", closesBefore: "2027-02-04", closesAfter: "2027-02-20" }]);
+    // The annex item gets the date the later act gave, and stops pointing at the annex.
+    expect(byId.get(ids[1])).toMatchObject({ opens_at: "2027-01-13", closes_at: "2027-01-30", deadline_in_annex: false });
+
+    expect(await applyDeadlineUpdates(admin, "dou", acts)).toBe(0);
   });
 });

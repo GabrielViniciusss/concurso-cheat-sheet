@@ -2,6 +2,7 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { signedPdfUrl } from "@/lib/materials/queries";
 import { RADAR_PAGE_SIZE, hasTextFilter, matchesText, radarFilterClauses, radarFilterFromStored, radarHref, type RadarFilter } from "./filter";
+import { readDeadlineChanges, type DeadlineChange } from "./deadline";
 import type { SourceId } from "./item";
 import type { Education, Region } from "./text";
 
@@ -21,6 +22,10 @@ export type RadarItem = {
   area: string | null;
   opensAt: string | null;
   closesAt: string | null;
+  /** Later acts that moved the registration period, oldest first. */
+  deadlineChanges: DeadlineChange[];
+  deadlineInAnnex: boolean;
+  registrationUrl: string | null;
   pageUrl: string | null;
   editalUrl: string | null;
   publishedOn: string | null;
@@ -32,7 +37,7 @@ export type RadarItem = {
 };
 
 const SELECT = `id, source, title, organization, banca, roles, vacancies, salary_text, salary_max, education, uf, region, area,
-  opens_at, closes_at, page_url, edital_url, published_on, summary, exam_id, hidden,
+  opens_at, closes_at, deadline_changes, deadline_in_annex, registration_url, page_url, edital_url, published_on, summary, exam_id, hidden,
   exam:exams!radar_items_exam_id_fkey ( edital_path )`;
 
 // With a text filter the database cannot apply (inside the roles array), this many rows are read and filtered in code.
@@ -54,6 +59,9 @@ type Row = {
   area: string | null;
   opens_at: string | null;
   closes_at: string | null;
+  deadline_changes: unknown;
+  deadline_in_annex: boolean;
+  registration_url: string | null;
   page_url: string | null;
   edital_url: string | null;
   published_on: string | null;
@@ -120,6 +128,9 @@ export async function listRadar(filter: RadarFilter, page: number, today: string
       area: row.area,
       opensAt: row.opens_at,
       closesAt: row.closes_at,
+      deadlineChanges: readDeadlineChanges(row.deadline_changes),
+      deadlineInAnnex: row.deadline_in_annex,
+      registrationUrl: row.registration_url,
       pageUrl: row.page_url,
       editalUrl: row.edital_url ?? editais[index],
       publishedOn: row.published_on,

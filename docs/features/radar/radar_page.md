@@ -2,8 +2,8 @@
 
 ## O que faz
 
-Lista os concursos das fontes ligadas, com filtros, prazo de inscrição e três botões: página do concurso, baixar
-edital (quando houver) e **vou fazer esse**.
+Lista os concursos das fontes ligadas, com filtros, prazo de inscrição e os botões: página do concurso, site das
+inscrições e baixar edital (quando houver) e **vou fazer esse**.
 
 ## Onde
 
@@ -28,7 +28,10 @@ edital (quando houver) e **vou fazer esse**.
    dentro da lista de cargos); acima disso aparece um aviso.
 4. Cartão: fonte, UF/nacional, escolaridade, título, órgão e banca, cargos (até 4, "e mais N"), vagas, salário, período
    de inscrição e o prazo ("Faltam N dias para encerrar", "Inscrições encerram hoje", "Inscrições encerradas", "Prazo
-   de inscrição não informado"; destaque a partir de 7 dias), resumo (fora do catálogo).
+   de inscrição não informado"; destaque a partir de 7 dias), resumo (fora do catálogo). Sem data e com o prazo num
+   anexo que o Diário Oficial não traz: "Prazo de inscrição no cronograma (anexo) do edital: confira no Diário Oficial
+   ou no site das inscrições". Prazo mudado por um ato posterior: a última mudança abaixo da data ("Inscrições
+   prorrogadas no Diário Oficial de 12/01/2027 (antes: até 04/02/2027) · ver o ato"), [sync.md](sync.md).
 5. Botões:
    - **Vou fazer esse**:
      - item do catálogo (`exam_id`) → `/radar/entrar/[examId]`: escolhe o cargo (`joinPublicExam`), cria o
@@ -38,6 +41,7 @@ edital (quando houver) e **vou fazer esse**.
        órgão, banca, link oficial (o link do item) e fim das inscrições; cargo, vagas e salário só quando o item tem um
        cargo. Depois de criar, a pessoa cai no edital, como no cadastro normal ([../exams/manage_exam.md](../exams/manage_exam.md));
    - **Página do concurso** (`page_url`; no DOU, **Ver no Diário Oficial**);
+   - **Site das inscrições** (`registration_url`, quando o edital do DOU cita um);
    - **Baixar edital** (`edital_url`; no catálogo, link temporário para o PDF do bucket `editais`).
 6. **Filtros salvos** no painel lateral, abaixo dos filtros: salvar o filtro atual com nome e aviso de concurso novo,
    aplicar, ligar/desligar o aviso e apagar ([../notifications/saved_filters.md](../notifications/saved_filters.md)).

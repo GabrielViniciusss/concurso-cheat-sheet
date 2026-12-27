@@ -1,7 +1,8 @@
 import "server-only";
 import { unzipSync } from "fflate";
 import { todayIn } from "@/lib/dates";
-import { douItemsFromArticles, parseDouArticle, type DouArticle } from "../dou-xml";
+import type { DeadlineUpdate } from "../deadline";
+import { douDeadlineUpdates, douItemsFromArticles, parseDouArticle, type DouArticle } from "../dou-xml";
 import type { RadarItemInput } from "../item";
 import { BRASILIA, type RadarSource } from "../source";
 
@@ -69,8 +70,11 @@ async function download(date: string, section: string, cookie: string): Promise<
 
 const decoder = new TextDecoder("utf-8");
 
-/** Concurso openings among the acts of one day's ZIP. Acts (or parts of a split act) over 200 KB are skipped. */
-export function douItemsFromZip(zip: Uint8Array): RadarItemInput[] {
+/**
+ * Concurso openings among the acts of one day's ZIP, and the acts that move the registration period of an earlier
+ * edital. Acts (or parts of a split act) over 200 KB are skipped.
+ */
+export function douItemsFromZip(zip: Uint8Array): { items: RadarItemInput[]; deadlineUpdates: DeadlineUpdate[] } {
   const files = unzipSync(zip, { filter: (file) => file.name.toLowerCase().endsWith(".xml") && file.originalSize <= MAX_ACT_BYTES });
   const articles: DouArticle[] = [];
   for (const name of Object.keys(files)) {
@@ -78,7 +82,7 @@ export function douItemsFromZip(zip: Uint8Array): RadarItemInput[] {
     delete files[name];
     if (article) articles.push(article);
   }
-  return douItemsFromArticles(articles);
+  return { items: douItemsFromArticles(articles), deadlineUpdates: douDeadlineUpdates(articles) };
 }
 
 export const douSource: RadarSource = {
@@ -88,10 +92,14 @@ export const douSource: RadarSource = {
     const date = todayIn(BRASILIA, now);
     const cookie = await login();
     const items: RadarItemInput[] = [];
+    const deadlineUpdates: DeadlineUpdate[] = [];
     for (const section of SECTIONS) {
       const zip = await download(date, section, cookie);
-      if (zip) items.push(...douItemsFromZip(zip));
+      if (!zip) continue;
+      const read = douItemsFromZip(zip);
+      items.push(...read.items);
+      deadlineUpdates.push(...read.deadlineUpdates);
     }
-    return items;
+    return { items, deadlineUpdates };
   },
 };

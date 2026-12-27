@@ -1,5 +1,7 @@
 import "server-only";
 import { addDays, todayIn } from "@/lib/dates";
+import type { Json } from "@/lib/supabase/database.types";
+import { applyDeadlineUpdate, matchDeadlineUpdate, type DeadlineUpdate } from "./deadline";
 import { toRows, type SourceId } from "./item";
 import { BRASILIA, type AdminClient, type RadarSource } from "./source";
 import { catalogSource } from "./sources/catalog";
@@ -19,6 +21,8 @@ export type SourceResult = {
   saved: number;
   dropped: number;
   removed: number;
+  /** Items whose registration deadline a later act changed. */
+  deadlinesUpdated: number;
   total: number;
   error?: string;
 };
@@ -57,20 +61,53 @@ async function removeExpired(admin: AdminClient, source: SourceId, today: string
   return (closed.count ?? 0) + (undated.count ?? 0);
 }
 
+/**
+ * Applies acts that change the registration period of items already listed (decision 0018): the item takes the new
+ * dates and keeps the change in `deadline_changes`. Runs after the upsert, so an opening and its prorrogação on the
+ * same day also meet. Returns how many items changed.
+ */
+export async function applyDeadlineUpdates(admin: AdminClient, source: SourceId, updates: DeadlineUpdate[]): Promise<number> {
+  if (updates.length === 0) return 0;
+  const existing = await admin
+    .from("radar_items")
+    .select("id, title, organization, published_on, opens_at, closes_at, deadline_changes")
+    .eq("source", source)
+    .range(0, 9999);
+  if (existing.error) throw new Error(existing.error.message);
+  const items = existing.data;
+  let updated = 0;
+  for (const update of updates) {
+    const item = matchDeadlineUpdate(update, items);
+    if (!item) continue;
+    const next = applyDeadlineUpdate(item, update);
+    if (!next) continue;
+    const { error } = await admin
+      .from("radar_items")
+      .update({ ...next, deadline_in_annex: false, deadline_changes: next.deadline_changes as unknown as NonNullable<Json> })
+      .eq("id", item.id);
+    if (error) throw new Error(error.message);
+    Object.assign(item, next);
+    updated++;
+  }
+  return updated;
+}
+
 async function syncSource(admin: AdminClient, source: RadarSource, now: Date): Promise<SourceResult> {
-  const items = await source.fetch(now, admin);
+  const fetched = await source.fetch(now, admin);
+  const items = Array.isArray(fetched) ? fetched : fetched.items;
   const { rows, dropped } = toRows(source.id, items);
   for (let i = 0; i < rows.length; i += CHUNK) {
     // `hidden` and `first_seen_at` are not in the rows: an admin's choice and the first sighting survive the update.
     const { error } = await admin.from("radar_items").upsert(rows.slice(i, i + CHUNK), { onConflict: "source,external_id" });
     if (error) throw new Error(error.message);
   }
+  const deadlinesUpdated = Array.isArray(fetched) ? 0 : await applyDeadlineUpdates(admin, source.id, fetched.deadlineUpdates);
   const removed = source.complete
     ? await removeMissing(admin, source.id, new Set(rows.map((row) => row.external_id)))
     : await removeExpired(admin, source.id, todayIn(BRASILIA, now));
   const count = await admin.from("radar_items").select("id", { count: "exact", head: true }).eq("source", source.id);
   if (count.error) throw new Error(count.error.message);
-  return { source: source.id, ok: true, saved: rows.length, dropped, removed, total: count.count ?? 0 };
+  return { source: source.id, ok: true, saved: rows.length, dropped, removed, deadlinesUpdated, total: count.count ?? 0 };
 }
 
 /**
@@ -93,7 +130,7 @@ export async function syncRadar(admin: AdminClient, now: Date, sources: RadarSou
       const message = (error instanceof Error ? error.message : String(error)).slice(0, 2000) || "erro desconhecido";
       console.error(`radar sync ${source.id}`, error);
       await admin.from("radar_sources").update({ last_run_at: runAt, last_error: message }).eq("source", source.id);
-      result = { source: source.id, ok: false, saved: 0, dropped: 0, removed: 0, total: 0, error: message };
+      result = { source: source.id, ok: false, saved: 0, dropped: 0, removed: 0, deadlinesUpdated: 0, total: 0, error: message };
     }
     results.push(result);
   }

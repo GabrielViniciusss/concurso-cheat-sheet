@@ -19,8 +19,10 @@ Uma vez por dia, o servidor consulta cada fonte ligada, valida o que veio e grav
 2. `toRows` valida com zod e corta nos limites do banco (título 300, banca 120, textos 500, resumo 4000, até 200
    cargos, link só `http(s)`, UF de 2 letras, região e escolaridade da lista, datas válidas, `opens_at` depois do fim
    vira nulo). Item sem título ou sem id é descartado e contado.
-3. Upsert em lotes de 500 com `onConflict: source,external_id`. `hidden` e `first_seen_at` não vão nas linhas: a
-   escolha do admin e a primeira aparição sobrevivem.
+3. Upsert em lotes de 500 com `onConflict: source,external_id`. `hidden`, `first_seen_at` e `deadline_changes` não
+   vão nas linhas: a escolha do admin, a primeira aparição e as mudanças de prazo sobrevivem.
+   Depois, se a fonte trouxe **atos de mudança de prazo** (só o DOU), `applyDeadlineUpdates` os aplica nos itens já
+   listados (veja "Mudança de prazo" abaixo).
 4. Limpeza:
    - fonte **completa** (`complete: true`, o catálogo): itens que não vieram são apagados;
    - fonte **incremental** (DOU, PCI): some 30 dias depois do fim das inscrições, ou 120 dias depois da publicação
@@ -84,6 +86,21 @@ Ligada quando existem `INLABS_EMAIL` e `INLABS_PASSWORD` ([../../setup/inlabs.md
   - cabeçalho que cita só um ano antigo (≤ ano da publicação − 2: "AUDITOR-FISCAL … - 2014"), que fala de um concurso
     velho.
   Precisa ainda citar "inscrição/inscrições" em algum ponto.
+- **Mudança de prazo** (`douDeadlineUpdate` em `dou-xml.ts`, `registrationChange`/`editalRefs` em `text.ts`,
+  casamento e aplicação em [deadline.ts](../../../src/lib/radar/deadline.ts); [decisão 0018](../../decisions/0018-radar-prazo-atualizado-pelo-diario-oficial.md)):
+  ato cujo tipo, identifica ou começo fala de **prorrogação**, **reabertura** ou **retificação**, cita inscrição e
+  concurso e traz uma nova data final (não anterior ao ato). Retificação: o período do "leia-se", lido como num edital
+  de abertura. Outros: a primeira frase que move as inscrições ("ficam prorrogadas as inscrições… até 20 de fevereiro
+  de 2027", "o período de inscrição passa a ser de 05/01/2027 a 25/01/2027"); frase sobre isenção, taxa, pagamento,
+  recurso ou prova não conta. O ato vai para o item do **mesmo órgão** cujo título tem **um número de edital que o ato
+  cita** ("206/2026"; "Edital nº 1, de 17 de dezembro de 2026" = "1/2026"; o número do próprio ato não conta),
+  publicado antes dele, **só se houver um**. O item ganha o novo `closes_at` (e `opens_at`, se o ato deu o período
+  inteiro), perde a marca de prazo no anexo e guarda a mudança em `deadline_changes` (ato, tipo, data, antes, depois,
+  link; até 20). O mesmo ato não se aplica de novo. Concurso do site nunca muda por aqui.
+- **Prazo no anexo e site das inscrições:** sem período lido, texto que manda as inscrições ao "cronograma (Anexo I)"
+  marca `deadline_in_annex` (o anexo não vem no XML: UFR 19 de 21/12/2026). `registration_url` = primeiro endereço
+  numa frase sobre inscrição que não fala de taxa, pagamento, GRU ou isenção (nos três dias: 7 de 7 itens com site; o
+  da UFMG é a página de publicações onde ficam os formulários).
 - **Editais complementares:** universidades publicam no mesmo dia um edital principal e um "complementar ao Edital nº
   X" por área (UFU: 1 + 15). `douItemsFromArticles` junta os complementares no item do principal (inscrições da
   menor abertura à maior data final, cargos, vagas somadas, maior salário, UF) e soma "+N editais complementares" ao
@@ -154,17 +171,20 @@ dd/mm/aaaa, ISO e "5 de janeiro de 2027", com o texto das datas como reserva), l
   curl -s -H "Authorization: Bearer $CRON_SECRET" http://localhost:3100/api/cron/radar
   ```
 
-  A resposta lista, por fonte, `saved`, `dropped`, `removed`, `total` e `error`. Atenção: o banco local é o de
+  A resposta lista, por fonte, `saved`, `dropped`, `removed`, `deadlinesUpdated`, `total` e `error`. Atenção: o banco local é o de
   produção ([../../decisions/0005-banco-hospedado-sem-supabase-local.md](../../decisions/0005-banco-hospedado-sem-supabase-local.md)).
 
 ## Arquivos
 
-`src/lib/radar/sync.ts`, `source.ts`, `item.ts`, `text.ts`, `dou-xml.ts`, `catalog-map.ts`, `pci-map.ts`,
+`src/lib/radar/sync.ts`, `source.ts`, `item.ts`, `text.ts`, `dou-xml.ts`, `deadline.ts`, `catalog-map.ts`, `pci-map.ts`,
 `sources/catalog.ts`, `sources/dou.ts`, `sources/pci.ts`; `src/app/api/cron/radar/route.ts`; `vercel.json`.
 
 ## Testes
 
-Unitários de cada parser e da validação; `tests/integration/radar-sync.test.ts` com o catálogo no banco real.
+Unitários de cada parser e da validação (`deadline.test.ts`: atos de prorrogação, reabertura e retificação escritos
+para o teste, os que não contam, casamento com o item, aplicação uma vez só, prazo no anexo e site das inscrições);
+`tests/integration/radar-sync.test.ts` com o catálogo no banco real e a aplicação de atos de mudança em itens do DOU
+(só o item certo muda, o mesmo ato não se aplica duas vezes).
 
 ## Limitações
 
@@ -174,7 +194,10 @@ Unitários de cada parser e da validação; `tests/integration/radar-sync.test.t
   XML (UFR 19: o período está num anexo que não veio no texto) deixa o item sem prazo; vagas em tabela ("Vagas | 10")
   não são lidas; cargos que só aparecem em tabela, ou com nome fora da lista de palavras de cargo (ex.: "Aprendiz-
   Marinheiro" no CPAEAM), ficam vazios; um complementar publicado noutro dia que não cite "inscrição" é ignorado.
-- DOU: retificação ou prorrogação de inscrições de um concurso já listado não atualiza o `closes_at` dele (o ato não
-  vira item novo, mas a data antiga fica): ligar os dois exigiria casar órgão e número do edital com o banco.
+- DOU, prazo no anexo: o Radar só avisa que o prazo está no anexo; a data não é lida (o anexo não vem no XML).
+- DOU, mudança de prazo: os três dias medidos não tinham nenhuma prorrogação de inscrições; as regras vêm de textos
+  sintéticos no formato dos reais e precisam ser conferidas com os primeiros atos de verdade. Ato sem número de
+  edital, com órgão escrito de outro jeito no `artCategory` ou publicado num dia sem cron não muda nada. Quem fez
+  "Vou fazer esse" num item do DOU tem um concurso privado sem ligação com o item: a data dele não muda.
 - Um dia que o cron não rodar não é lido depois (o DOU é lido dia a dia).
 - A extração por regex erra: campos que não acha ficam vazios, e o cartão manda conferir no Diário Oficial.

@@ -333,6 +333,108 @@ export function registrationPeriod(text: string, refYear?: number, publishedOn?:
   return { opensAt: null, closesAt: null };
 }
 
+// Changes to the registration period of a listed concurso ------------------------------------------------------------
+
+export type RegistrationChangeKind = "prorrogacao" | "reabertura" | "retificacao";
+
+/** What an act does to registrations, from its heading and first lines: prorrogação, reabertura or retificação. */
+export function registrationChangeKind(heading: string, body: string): RegistrationChangeKind | null {
+  const head = fold(squash(`${heading} ${body.slice(0, 1200)}`));
+  if (!/inscric/.test(fold(body))) return null;
+  if (/prorroga/.test(head)) return "prorrogacao";
+  if (/reabert|reabre/.test(head)) return "reabertura";
+  if (/retifica/.test(head)) return "retificacao";
+  return null;
+}
+
+// A sentence that moves the registration period: "ficam prorrogadas as inscrições… até 20/01/2027", "o período de
+// inscrição passa a ser de 05/01/2027 a 25/01/2027", "reabertura das inscrições no período de…".
+const CHANGE_VERB = /prorroga|reabert|reabr|passa(?:m)? a (?:ser|vigorar)|fica(?:m)? (?:alterad|estendid|ampliad)|estend|amplia|novo prazo|nova data/;
+const NOT_REGISTRATION_CHANGE = /isencao|taxa|pagamento|boleto|\bgru\b|recurso|resultado|homolog|deferi|laudo|atendimento|condicao especial|heteroidentifica|titulos|\bprova/;
+const UNTIL_OR_FOR = new RegExp(String.raw`\b(?:ate|para)\s+(?:as\s+[\dh:]+\s*(?:min|horas|hs|h)?\s+)?(?:do\s+|o\s+)?(?:dia\s+)?(${DATE})`, "g");
+
+/**
+ * The new registration period in an act that changes it (prorrogação, reabertura, retificação). A retificação's
+ * "leia-se" is read like an opening notice; otherwise the first sentence that moves the registrations ("ficam
+ * prorrogadas as inscrições… até 20 de janeiro de 2027") gives a range or the new last day. The new last day must
+ * not be before `publishedOn`. Nothing found = null (the listed date stays).
+ */
+export function registrationChange(text: string, refYear?: number, publishedOn?: string | null): { opensAt: string | null; closesAt: string } | null {
+  const value = prepareLines(text);
+  const valid = (period: Period | null) => (period?.closesAt && (!publishedOn || period.closesAt >= publishedOn) ? period : null);
+
+  for (const m of value.matchAll(/\bleia-se\b/g)) {
+    const rest = value.slice(m.index + m[0].length, m.index + 1600);
+    const stop = rest.search(/\bonde se le\b/);
+    const read = valid(registrationPeriod(stop >= 0 ? rest.slice(0, stop) : rest, refYear, publishedOn));
+    if (read) return { opensAt: read.opensAt, closesAt: read.closesAt! };
+  }
+
+  const withYear = (date: string) => {
+    if (hasYear(date)) return parseDate(date);
+    const parsed = parseDate(date, refYear);
+    return parsed && publishedOn && parsed < publishedOn ? parseDate(date, (refYear ?? 0) + 1) : parsed;
+  };
+  for (const sentence of value.split(/(?<=[a-z)])[.;]\s|\n/)) {
+    const verb = sentence.search(CHANGE_VERB);
+    const subject = sentence.search(/inscric/);
+    if (verb < 0 || subject < 0) continue;
+    const from = Math.min(verb, subject);
+    const lead = sentence.slice(Math.max(0, subject - 60), subject);
+    if (NOT_REGISTRATION_CHANGE.test(lead)) continue;
+    const tail = sentence.slice(from);
+    const range = new RegExp(RANGE.source).exec(tail);
+    if (range) {
+      const closesAt = withYear(range[3]);
+      const opensAt = closesAt ? (hasYear(range[1]) ? parseDate(range[1]) : parseDate(range[1], Number(closesAt.slice(0, 4)))) : null;
+      if (closesAt && opensAt && opensAt <= closesAt && valid({ opensAt, closesAt })) return { opensAt, closesAt };
+    }
+    const until = [...tail.matchAll(UNTIL_OR_FOR)].at(-1);
+    const closesAt = until ? withYear(until[1]) : null;
+    if (closesAt && valid({ opensAt: null, closesAt })) return { opensAt: null, closesAt };
+  }
+  return null;
+}
+
+/**
+ * Numbers of the editais an act cites, as "206/2026": "Edital nº 206/2026", "EDITAL Nº 1, DE 17 DE DEZEMBRO DE
+ * 2026", "Edital nº 160/IFAL, de 16 de dezembro de 2026", "Edital PROGEP nº 002/2026" (leading zeros dropped).
+ */
+export function editalRefs(text: string): string[] {
+  const value = prepare(text);
+  const refs = new Set<string>();
+  const pattern =
+    /\bedita(?:l|is)\b[^.;\n]{0,40}?\bn\s*[.o]?\s*(\d{1,4}(?:\.\d{3})?)((?:\s*[/-]\s*[a-z]{2,15})*)\s*(?:\/\s*(\d{4})\b|[^\d]{0,40}?\bde\s+\d{1,2}\s+de\s+[a-z]+\s+de\s+(\d{4}))/g;
+  for (const m of value.matchAll(pattern)) {
+    const year = m[3] ?? m[4];
+    const number = Number(m[1].replace(".", ""));
+    if (number > 0 && year) refs.add(`${number}/${year}`);
+  }
+  return [...refs];
+}
+
+/**
+ * The notice sends the registration period to a schedule that is not in the text ("no período descrito no
+ * cronograma (Anexo I)"). Called only when no period was read.
+ */
+export function registrationInAnnex(text: string): boolean {
+  const value = prepare(text);
+  // Within one sentence; a dot inside a link or a number ("ufr.edu.br", "6.1") does not end it.
+  const inSentence = (max: number) => String.raw`(?:[^.;]|[.;](?!\s)){0,${max}}`;
+  return new RegExp(String.raw`inscric${inSentence(160)}\b(?:cronograma|anexo [ivx\d]+)\b|\b(?:cronograma|anexo [ivx\d]+)\b${inSentence(80)}inscric`).test(value);
+}
+
+/** The registration site the notice names ("inscrições… no endereço eletrônico https://…"), if any. */
+export function registrationSite(text: string): string | null {
+  for (const sentence of squash(text).split(/(?<=[a-zà-ú)])[.;]\s/i)) {
+    // The fee is often paid on another site (a foundation's): that one is not where people register.
+    if (!/inscri[çc]/i.test(sentence) || /taxa|pagamento|boleto|\bgru\b|isen[çc]/i.test(sentence)) continue;
+    const url = /\bhttps?:\/\/[^\s<>"')]+/i.exec(sentence)?.[0].replace(/[.,;:]+$/, "");
+    if (url && url.length <= 300) return url;
+  }
+  return null;
+}
+
 /** "Concurso público" announced in a text (accents and case ignored). */
 export function mentionsConcursoPublico(text: string): boolean {
   return /\bconcurso\s+publico\b/.test(fold(text));

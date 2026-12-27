@@ -23,6 +23,9 @@ export type RadarItemInput = {
   area?: string | null;
   opensAt?: string | null;
   closesAt?: string | null;
+  /** The notice sends the registration period to an annex the source does not carry. */
+  deadlineInAnnex?: boolean;
+  registrationUrl?: string | null;
   pageUrl?: string | null;
   editalUrl?: string | null;
   publishedOn?: string | null;
@@ -87,6 +90,8 @@ export const radarItemSchema = z.object({
   area: text(120),
   opensAt: date,
   closesAt: date,
+  deadlineInAnnex: z.boolean().optional().transform((value) => value ?? false),
+  registrationUrl: url,
   pageUrl: url,
   editalUrl: url,
   publishedOn: date,
@@ -114,6 +119,8 @@ export type RadarItemRow = {
   area: string | null;
   opens_at: string | null;
   closes_at: string | null;
+  deadline_in_annex: boolean;
+  registration_url: string | null;
   page_url: string | null;
   edital_url: string | null;
   published_on: string | null;
@@ -149,6 +156,8 @@ export function toRows(source: SourceId, items: RadarItemInput[]): { rows: Radar
       area: v.area,
       opens_at: opensAt,
       closes_at: v.closesAt,
+      deadline_in_annex: v.deadlineInAnnex && !v.closesAt,
+      registration_url: v.registrationUrl,
       page_url: v.pageUrl,
       edital_url: v.editalUrl,
       published_on: v.publishedOn,
