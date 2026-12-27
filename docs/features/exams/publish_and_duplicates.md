@@ -27,7 +27,7 @@ Nada é juntado, movido ou apagado sozinho.
 
 ## Fluxo
 
-1. **Duplicado provável**: mesmo arquivo de edital (`edital_sha256`) ou mesma chave `exam_match_key(título, órgão)`
+1. **Duplicado provável**: mesmo arquivo de edital (`edital_sha256`, que só o servidor grava a partir dos bytes do PDF) ou mesma chave `exam_match_key(título, órgão)`
    (minúsculas, sem acentos, espaços colapsados; órgão vazio conta como vazio). Duas cópias ligadas por uma terceira
    ficam no mesmo grupo.
 2. Admin abre `/admin/concursos`. A aba "Prováveis duplicados" mostra os grupos com mais de uma cópia ou com um

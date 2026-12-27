@@ -1,6 +1,5 @@
 "use server";
 
-import { createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -9,6 +8,7 @@ import { EditalError, chooseEditalRole, getEditalJobFor, startEditalReading } fr
 import { GENERIC_ERROR } from "@/lib/auth/errors";
 import { fieldErrorsOf, type FormState } from "@/lib/auth/schemas";
 import { requireUser } from "@/lib/auth/session";
+import { sha256Hex } from "@/lib/exams/edital-hash";
 import { getMyExam, type MyExam } from "@/lib/exams/queries";
 import {
   applyProposal,
@@ -67,7 +67,7 @@ export async function startRetification(userExamId: string, _prev: FormState, fo
 
   const file = await supabase.storage.from("editais").download(editalPath);
   if (file.error || !file.data) return { fieldErrors: { editalPath: ["O PDF não foi encontrado. Envie o arquivo de novo."] }, values };
-  const sha256 = createHash("sha256").update(new Uint8Array(await file.data.arrayBuffer())).digest("hex");
+  const sha256 = sha256Hex(new Uint8Array(await file.data.arrayBuffer()));
 
   const baseline = await loadSnapshot(supabase, myExam.exam.id);
   const draft = await createDraft(supabase, { examId: myExam.exam.id, editalPath, sha256, note, baseline });

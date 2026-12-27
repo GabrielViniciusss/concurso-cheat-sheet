@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { diffSnapshots } from "@/lib/exams/retification";
+import { createHash } from "node:crypto";
+import { hashEditalOf, hashOwnEdital } from "@/lib/exams/edital-hash";
 import { cancelDraft, createDraft, getDraft, loadSnapshot, publishDraft, writeTopics } from "@/lib/exams/retification-server";
 import { adminClient, createTestUser, deleteTestUser, type TestUser } from "./helpers";
 
@@ -257,5 +259,29 @@ describe("edital versions of a public concurso", () => {
     expect(published.data).toBe(3);
     const notices = await member.client.from("notifications").select("href").eq("kind", "edital_update").order("created_at");
     expect(notices.data?.map((n) => n.href)).toContain(`/concursos/${memberUserExam}/edital/versoes#versao-3`);
+  });
+});
+
+describe("edital hash", () => {
+  it("only the server writes it, from the bytes of a PDF in the caller's own folder", async () => {
+    const forged = await a.client
+      .from("exam_edital_versions")
+      .insert({ exam_id: privateExam, edital_path: await upload(a, "forjado"), edital_sha256: "b".repeat(64) })
+      .select("id");
+    expect(forged.error?.code).toBe("42501");
+
+    const path = await upload(a, "hash");
+    const expected = createHash("sha256").update("%PDF-1.4\n").digest("hex");
+    expect(await hashOwnEdital(b.id, path)).toBeNull(); // someone else's file
+    expect(await hashEditalOf(a.id, privateExam, path)).toBe(expected);
+    const exam = await adminClient().from("exams").select("edital_sha256").eq("id", privateExam).single();
+    expect(exam.data?.edital_sha256).toBe(expected);
+
+    // A draft gets the hash its caller computed (startRetification hashes the bytes first).
+    const draft = await createDraft(a.client, { examId: privateExam, editalPath: path, sha256: expected, note: null, baseline: await loadSnapshot(a.client, privateExam) });
+    expect(draft.error).toBeNull();
+    const row = await adminClient().from("exam_edital_versions").select("edital_sha256").eq("id", draft.data!.id).single();
+    expect(row.data?.edital_sha256).toBe(expected);
+    await a.client.from("exam_edital_versions").delete().eq("id", draft.data!.id);
   });
 });

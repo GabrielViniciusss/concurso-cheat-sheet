@@ -37,7 +37,7 @@ salvo antes de a pessoa conferir e enviar (regra 2). Mesmo edital lido de novo, 
    lado de cada campo e "Não encontrado no edital: preencha se souber." quando faltou. Fases e locais aparecem como
    informação ("não são salvos"). "Escolher outro cargo" volta à etapa anterior.
 5. `createFromReading` valida tudo de novo (mesmos schemas do cadastro na mão), cria concurso (privado, com
-   `edital_path` e `edital_sha256`), cargo com regras, tópicos e o "meu concurso", apaga a tarefa e leva para
+   `edital_path`; o `edital_sha256` o servidor grava depois, calculado dos bytes do arquivo), cargo com regras, tópicos e o "meu concurso", apaga a tarefa e leva para
    `/concursos/<id>/edital?aviso=edital-lido`.
 
 ## Regras e detalhes

@@ -44,14 +44,21 @@ Migration `supabase/migrations/20261221100000_exams_and_materials.sql`.
 - `bancas` (compartilhada): `name` único sem diferenciar maiúsculas. Usuário não insere direto: `ensure_banca(name)`
   acha ou cria.
 - `exams` (catálogo): `title`, `organization`, `banca_id`, `official_url`, `edital_path` (bucket `editais`),
-  `edital_sha256` (do PDF lido pela IA, para reaproveitar o catálogo), `edital_version`, `registration_end`, `exam_date`, `is_public`, `created_by`.
+  `edital_sha256` (SHA-256 do PDF do edital: agrupa duplicados e oferece o concurso do catálogo na leitura),
+  `edital_version`, `registration_end`, `exam_date`, `is_public`, `created_by`. **`edital_sha256` e `edital_version`
+  só o servidor grava** (migration `20261228150000`): o hash vem dos bytes de um PDF na pasta de quem chama
+  ([src/lib/exams/edital-hash.ts](../../../src/lib/exams/edital-hash.ts): ao criar o concurso com PDF, na leitura com IA,
+  ao trocar o PDF na edição e ao começar a retificação), gravado com o cliente de serviço; a versão só
+  `publish_edital_version` sobe. Trocar `edital_path` direto pela API limpa o hash (gatilho
+  `exams_clear_hash_on_new_edital`). Antes, o dono de um concurso privado podia gravar o hash de um edital real e a
+  cópia aparecia como "mesmo PDF" do verdadeiro em `/admin/concursos`.
 - `exam_roles` (cargo): `name`, `vacancies`, `salary` (texto livre), `rules` (`jsonb`, formato em
   [src/lib/exams/rules.ts](../../../src/lib/exams/rules.ts)), `position`.
 - `edital_topics`: `role_id`, `discipline` (matéria), `text`, `position`, `retired_at`. A ligação com a lista comum
   de assuntos entra na etapa 4. **`retired_at` preenchido = tópico aposentado**: saiu do edital mas tem material ou
   bloco de cronograma ligado; toda consulta do conteúdo filtra `retired_at is null` (migration `20261228120000`).
 - `exam_edital_versions` (histórico do edital): `exam_id`, `version` (nula no rascunho), `status` (`draft` ou
-  `published`, um rascunho por concurso), `edital_path`, `edital_sha256`, `note`, `baseline` (foto do concurso no
+  `published`, um rascunho por concurso), `edital_path`, `edital_sha256` (só o servidor grava), `note`, `baseline` (foto do concurso no
   início, só no rascunho), `changes` (lista `EditalChange` de [src/lib/exams/retification.ts](../../../src/lib/exams/retification.ts)),
   `created_by`, `published_at`. Publicadas: lê quem lê o concurso; rascunho: só quem edita, que também cria, muda a
   nota e apaga (só rascunho). `edital_path` do rascunho só na pasta de quem grava ([retification.md](retification.md)).
@@ -96,7 +103,7 @@ Migration `supabase/migrations/20261221100000_exams_and_materials.sql`.
 ## Testes
 
 - `tests/integration/rls-exams-materials.test.ts`: privado até publicar, outra conta não lê nem entra, público só
-  admin edita, banca reaproveitada, edital compartilhado só via concurso visível.
+  admin edita, banca reaproveitada, edital compartilhado só via concurso visível; hash e versão do edital não graváveis pelo usuário, e trocar o PDF limpa o hash. `edital-versions.test.ts` ("edital hash"): o servidor grava o hash dos bytes do PDF da própria pasta (o de outra pessoa dá nulo), também no rascunho da retificação.
 - `src/lib/exams/exams.test.ts`: regras (formulário → número, desconto), diff de tópicos, datas no fuso.
 - `src/lib/exams/duplicates.test.ts` e `tests/integration/catalog-duplicates.test.ts`: duplicados, publicar e avisar
   ([publish_and_duplicates.md](publish_and_duplicates.md#testes)).

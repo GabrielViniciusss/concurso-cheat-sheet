@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/supabase/database.types";
+import { writeEditalHash } from "./edital-hash";
 import { readRules } from "./rules";
 import { diffSnapshots, planUndo, readSnapshot, type EditalChange, type EditalSnapshot, type SnapshotTopic } from "./retification";
 
@@ -140,22 +141,27 @@ export async function getDraft(supabase: Client, examId: string): Promise<Edital
   };
 }
 
-/** Starts a retificação: the new PDF, the note and the concurso as it is now (to show what changed at the end). */
+/**
+ * Starts a retificação: the new PDF, the note and the concurso as it is now (to show what changed at the end).
+ * `sha256` must come from the bytes of the PDF, computed on the server.
+ */
 export async function createDraft(
   supabase: Client,
   draft: { examId: string; editalPath: string; sha256: string; note: string | null; baseline: EditalSnapshot },
 ) {
-  return supabase
+  const created = await supabase
     .from("exam_edital_versions")
     .insert({
       exam_id: draft.examId,
       edital_path: draft.editalPath,
-      edital_sha256: draft.sha256,
       note: draft.note,
       baseline: draft.baseline as unknown as Json,
     })
     .select("id")
     .single();
+  // The caller hashed the PDF's bytes; users cannot write the hash themselves (migration 20261228150000).
+  if (created.data) await writeEditalHash("exam_edital_versions", created.data.id, draft.sha256);
+  return created;
 }
 
 /** Publishes the draft as the next version; members get the edital_update notice. Returns the version number. */

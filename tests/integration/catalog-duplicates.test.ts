@@ -26,9 +26,14 @@ let toPublishId: string;
 let requestId: string;
 let sourceBefore: { last_run_at: string | null; last_ok_at: string | null; last_error: string | null; item_count: number } | null = null;
 
-async function privateExam(user: TestUser, fields: { title: string; organization?: string; edital_sha256?: string }) {
+async function privateExam(user: TestUser, { edital_sha256, ...fields }: { title: string; organization?: string; edital_sha256?: string }) {
   const exam = await user.client.from("exams").insert(fields).select("id").single();
   if (exam.error) throw exam.error;
+  // Only the server writes the hash (from the PDF's bytes): set it as the service role.
+  if (edital_sha256) {
+    const hashed = await adminClient().from("exams").update({ edital_sha256 }).eq("id", exam.data.id);
+    if (hashed.error) throw hashed.error;
+  }
   const role = await user.client.from("exam_roles").insert({ exam_id: exam.data.id, name: "Analista" }).select("id").single();
   if (role.error) throw role.error;
   const mine = await user.client.from("user_exams").insert({ exam_id: exam.data.id, role_id: role.data.id });

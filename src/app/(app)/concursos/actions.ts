@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { GENERIC_ERROR } from "@/lib/auth/errors";
 import { fieldErrorsOf, keepValues, type FormState } from "@/lib/auth/schemas";
 import { EXAM_FIELDS, examFormSchema } from "@/lib/exams/schemas";
+import { hashEditalOf } from "@/lib/exams/edital-hash";
 import { examRulesSchema } from "@/lib/exams/rules";
 import { diffTopics, topicsInputSchema } from "@/lib/exams/topics";
 import { getMyExam } from "@/lib/exams/queries";
@@ -60,6 +61,7 @@ export async function createExam(_prev: FormState, formData: FormData): Promise<
     return { error: GENERIC_ERROR, values };
   }
 
+  if (form.editalPath) await hashEditalOf(user.id, exam.data.id, form.editalPath);
   revalidatePath("/inicio");
   redirect(`/concursos/${userExam.data.id}/edital?aviso=concurso-criado`);
 }
@@ -104,6 +106,9 @@ export async function updateExam(userExamId: string, _prev: FormState, formData:
     .update({ name: form.roleName, vacancies: form.vacancies, salary: form.salary })
     .eq("id", myExam.role.id);
   if (roleUpdate.error) return { error: GENERIC_ERROR, values };
+
+  // A new PDF: the database cleared the old hash; store the new file's (removing the PDF leaves it empty).
+  if (newEdital) await hashEditalOf(user.id, myExam.exam.id, newEdital);
 
   if ((newEdital || removeEdital) && myExam.exam.editalPath) {
     // A PDF that is part of the edital's history (a retificação) stays: "O que mudou" links to it.

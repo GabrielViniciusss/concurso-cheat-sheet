@@ -7,6 +7,7 @@ import { EditalError, chooseEditalRole, getEditalJob, startEditalReading } from 
 import { GENERIC_ERROR } from "@/lib/auth/errors";
 import { fieldErrorsOf, keepValues, type FormState } from "@/lib/auth/schemas";
 import { requireUser } from "@/lib/auth/session";
+import { hashEditalOf } from "@/lib/exams/edital-hash";
 import { EXAM_FIELDS, examFormSchema } from "@/lib/exams/schemas";
 import { examRulesSchema } from "@/lib/exams/rules";
 import { diffTopics, topicsInputSchema } from "@/lib/exams/topics";
@@ -60,7 +61,7 @@ export async function joinExistingExam(jobId: string): Promise<{ error?: string 
 }
 
 export async function createFromReading(jobId: string, _prev: FormState, formData: FormData): Promise<FormState> {
-  await requireUser();
+  const user = await requireUser();
   const values = keepValues(formData, [...EXAM_FIELDS]);
   const job = await getEditalJob(jobId);
   if (!job || job.state.phase !== "done") return { error: "A leitura ainda não terminou.", values };
@@ -98,7 +99,6 @@ export async function createFromReading(jobId: string, _prev: FormState, formDat
       registration_end: form.registrationEnd,
       exam_date: form.examDate,
       edital_path: job.state.path,
-      edital_sha256: job.state.sha,
     })
     .select("id")
     .single();
@@ -129,6 +129,8 @@ export async function createFromReading(jobId: string, _prev: FormState, formDat
     return { error: GENERIC_ERROR, values };
   }
 
+  // From the bytes of the file, not the job: only the server writes the hash (migration 20261228150000).
+  await hashEditalOf(user.id, exam.data.id, job.state.path);
   await supabase.from("ai_jobs").delete().eq("id", jobId);
   revalidatePath("/inicio");
   redirect(`/concursos/${userExam.data.id}/edital?aviso=edital-lido`);

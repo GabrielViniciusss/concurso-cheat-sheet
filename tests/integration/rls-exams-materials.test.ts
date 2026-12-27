@@ -84,6 +84,25 @@ describe("catalog concursos typed in by hand", () => {
     await adminClient().from("exams").delete().eq("id", own.data!.id);
   });
 
+  it("leave the edital hash and version to the server", async () => {
+    // The hash says which PDF the edital is (duplicates, the catalog offer): a copy could claim a real edital's.
+    const sha = "a".repeat(64);
+    const forged = await a.client.from("exams").insert({ title: "Cópia", edital_sha256: sha }).select("id");
+    expect(forged.error?.code).toBe("42501");
+    const rehash = await a.client.from("exams").update({ edital_sha256: sha }).eq("id", examId).select("id");
+    expect(rehash.error?.code).toBe("42501");
+    const bump = await a.client.from("exams").update({ edital_version: 5 }).eq("id", examId).select("id");
+    expect(bump.error?.code).toBe("42501");
+
+    // A new PDF through the API drops the old file's hash; the server stores the new one.
+    expect((await adminClient().from("exams").update({ edital_sha256: sha }).eq("id", examId)).error).toBeNull();
+    const swapped = await a.client.from("exams").update({ edital_path: `${a.id}/outro.pdf` }).eq("id", examId);
+    expect(swapped.error).toBeNull();
+    const after = await adminClient().from("exams").select("edital_sha256, edital_version").eq("id", examId).single();
+    expect(after.data).toEqual({ edital_sha256: null, edital_version: 1 });
+    await a.client.from("exams").update({ edital_path: null }).eq("id", examId);
+  });
+
   it("cannot be edited or joined by another user", async () => {
     await b.client.from("exams").update({ title: "Invadido" }).eq("id", examId);
     const { data } = await adminClient().from("exams").select("title").eq("id", examId).single();
