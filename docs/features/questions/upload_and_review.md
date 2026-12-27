@@ -34,16 +34,22 @@ gravação da extração em [src/lib/questions/import.ts](../../../src/lib/quest
    Se a gravação falha, a prova é apagada.
 6. Conferência:
    - filtros **Todas / Para conferir / Sem gabarito / Sem matéria**, com contagem;
-   - em cada questão: gabarito, matéria, assunto, dificuldade, o motivo da dúvida, o **recorte da página** quando há
-     figura ou formatação, as alternativas, "Está certa" (limpa a dúvida) e "Corrigir esta questão" (enunciado,
-     alternativas, gabarito, situação e motivo); o primeiro item de cada texto-base permite corrigir o texto-base;
+   - cada questão aparece **só para leitura**: gabarito, matéria, assunto, dificuldade, o motivo da dúvida, o
+     **recorte da página** quando há figura ou formatação, as alternativas, "Está certa" (limpa a dúvida) e
+     "**Editar**", que só ao clicar monta o formulário de correção (enunciado, alternativas, gabarito, situação e
+     motivo; o botão vira "Fechar"). O primeiro item de cada texto-base tem "Corrigir o texto-base", também montado
+     ao clicar;
    - **Classificar em lote**: as caixas de seleção ao lado de cada questão pertencem ao formulário lateral (atributo
      `form`), com "Marcar todas", "Só as sem matéria" e "Desmarcar"; matéria (com sugestões das existentes), assunto
-     e dificuldade (`classifyQuestions`);
+     e dificuldade (`classifyQuestions`). Na conferência a action devolve as questões classificadas (matéria,
+     assunto e dificuldade como ficaram) e a lista se atualiza **sem renderizar a página de novo**: etiquetas,
+     contagem e filtro "Sem matéria" e a marca usada por "Só as sem matéria" (`conference-list.tsx`). Qualquer render
+     novo do servidor (outro filtro, Classificar com IA, questão salva) traz os dados frescos e descarta essa cópia;
    - **Classificar com IA** (só com IA configurada): sugere matéria, assunto, dificuldade e explicação em partes de 8,
      com progresso, e marca "IA discorda do gabarito" (flag `ai_divergence`, entra em "Para conferir") sem trocar a
      resposta. Ver [ai_classification.md](ai_classification.md);
-   - **Explicação**: questão com explicação mostra o texto e permite corrigir ou apagar (`saveExplanation`);
+   - **Explicação**: questão com explicação mostra o texto e, em "Corrigir a explicação" (montado ao clicar),
+     permite corrigir ou apagar (`saveExplanation`);
    - **Parte do gabarito**: quando o arquivo traz várias provas (cargos, tipos), mostra qual foi usada e permite
      trocar (`chooseAnswerKeySection` reaplica as respostas). Carrega depois da lista, porque relê o PDF;
    - **Publicar**: bloqueado enquanto houver questão sem gabarito (informe a resposta ou marque como anulada).
@@ -58,7 +64,10 @@ gravação da extração em [src/lib/questions/import.ts](../../../src/lib/quest
 - O recorte (`FigureCrop`) é desenhado no navegador com o pdf.js do `unpdf`, a partir de um link assinado de 1 hora,
   só quando a questão aparece na tela; um mesmo PDF é baixado uma vez por página.
 - O painel lateral fica fixo no computador e rola sozinho quando é mais alto que a tela.
-- Ids dos campos de cada formulário de correção vêm de `useId()`: são 70 formulários na mesma página.
+- Formulários de correção só existem depois do clique (`OnDemand`): uma prova de 70 questões renderizava 70
+  formulários (cerca de 2 s em produção). Ids dos campos vêm de `useId()`, porque vários podem estar abertos.
+- Views, dúvidas e a cópia da classificação no navegador: [src/lib/questions/conference.ts](../../../src/lib/questions/conference.ts)
+  (puro); componentes da lista: [src/components/questions/conference-list.tsx](../../../src/components/questions/conference-list.tsx).
 - Admin, na prova publicada: ocultar/mostrar a prova; ocultar/mostrar todas as originais da banca
   (`setHidden`, com o cliente admin). Ninguém perde histórico de respostas.
 
@@ -66,10 +75,15 @@ gravação da extração em [src/lib/questions/import.ts](../../../src/lib/quest
 
 - `scripts/smoke.mjs` (pula se os PDFs não estiverem em `.fixtures/provas/`): envia o caderno e o gabarito reais da
   FGV, confere "Gabarito: D" na questão 1, a parte "Economia - TIPO 1" escolhida, o recorte desenhado, classifica uma
-  questão e descarta a prova.
+  questão (a etiqueta "Economia" aparece sem recarregar), confere que o formulário da questão 1 só existe depois de
+  "Editar" e descarta a prova.
+- `src/lib/questions/conference.test.ts`: filtros da conferência e a classificação aplicada na lista (troca só as
+  questões da página, contagem de sem matéria).
 - `tests/integration/rls-questions.test.ts`: prova em conferência privada, PDF publicado protegido, publicação.
 
 ## Limitações
 
-- Conferência de 70 questões: cerca de 2 s em produção (bem mais no `next dev`); classificar recarrega a página toda.
+- A lista em si (70 questões com recorte de página e Markdown) continua toda renderizada no servidor; sem
+  paginação. Salvar uma questão, o texto-base ou a explicação ainda renderiza a página de novo.
+- Matéria nova criada no lote só entra nas sugestões do campo "Matéria" no próximo carregamento.
 - PDF só de imagem não é lido (OCR pendente).

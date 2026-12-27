@@ -17,7 +17,7 @@ conferir. A classificação em lote feita à mão ([upload_and_review.md](upload
 - Lógica pura (prompt, schema da resposta, regras de preenchimento e de divergência, progresso):
   [src/lib/questions/ai-classify.ts](../../../src/lib/questions/ai-classify.ts). Tarefa no servidor (lê, chama a IA,
   grava): [ai-classify-job.ts](../../../src/lib/questions/ai-classify-job.ts).
-- Explicação na conferência: "Explicação" em cada questão que tem uma, com "Corrigir a explicação (em branco apaga)"
+- Explicação na conferência: "Explicação" em cada questão que tem uma, com "Corrigir a explicação" (em branco apaga)
   (`saveExplanation`, [explanation-actions.ts](../../../src/app/%28app%29/questoes/provas/%5Bid%5D/explanation-actions.ts)).
 
 ## Fluxo

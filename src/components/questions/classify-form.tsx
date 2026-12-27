@@ -4,9 +4,10 @@ import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, FormMessage, SelectField, SubmitButton } from "@/components/forms";
 import { classifyQuestions } from "@/app/(app)/questoes/provas/actions";
-import type { FormState } from "@/lib/auth/schemas";
+import { CLASSIFY_FORM, type ClassifyState } from "@/lib/questions/conference";
+import { useApplyClassification } from "./conference-list";
 
-export const CLASSIFY_FORM = "classify-form";
+export { CLASSIFY_FORM };
 
 function selectAll(value: boolean, onlyUnclassified = false) {
   document.querySelectorAll<HTMLInputElement>(`input[form="${CLASSIFY_FORM}"][name="ids"]`).forEach((box) => {
@@ -17,10 +18,15 @@ function selectAll(value: boolean, onlyUnclassified = false) {
 
 /**
  * Bulk classification: the checkboxes beside each question belong to this form through the `form` attribute, so the
- * list can stay server-rendered.
+ * list can stay server-rendered. The result updates the list in place (conference-list.tsx), without a new render.
  */
 export function ClassifyForm({ examId, subjects }: { examId: string | null; subjects: string[] }) {
-  const [state, action] = useActionState<FormState, FormData>(classifyQuestions.bind(null, examId), {});
+  const applyToList = useApplyClassification();
+  const [state, action] = useActionState<ClassifyState, FormData>(async (prev, formData) => {
+    const result = await classifyQuestions(examId, prev, formData);
+    if (result.classified) applyToList?.(result.classified);
+    return result;
+  }, {});
   return (
     <form id={CLASSIFY_FORM} action={action} className="grid gap-4 rounded-xl border bg-card p-4">
       <div className="grid gap-1">

@@ -419,7 +419,13 @@ try {
       const classify = page.locator("#classify-form");
       await classify.getByLabel("Matéria", { exact: true }).fill("Economia");
       await classify.getByRole("button", { name: "Classificar marcadas" }).click();
-      await expect(page.getByText("1 questão classificada.")).toBeVisible({ timeout: 20_000 }); // re-renders all questions
+      await expect(page.getByText("1 questão classificada.")).toBeVisible({ timeout: 20_000 });
+      // The list updates in place (no new render of every question) and the correction form mounts only on click.
+      const q1 = page.getByRole("article", { name: "Questão 1", exact: true });
+      await expect(q1.getByText("Economia", { exact: true })).toBeVisible();
+      await expect(q1.getByLabel("Enunciado", { exact: true })).toHaveCount(0);
+      await q1.getByRole("button", { name: "Editar a questão 1" }).click();
+      await expect(q1.getByLabel("Enunciado", { exact: true })).toBeVisible();
       await page.getByRole("button", { name: "Descartar esta prova" }).click();
       await page.getByRole("button", { name: "Descartar", exact: true }).click();
       await page.waitForURL(/aviso=prova-descartada/);

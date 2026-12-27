@@ -7,6 +7,7 @@ import { fieldErrorsOf, keepValues, type FormState } from "@/lib/auth/schemas";
 import { requireUser } from "@/lib/auth/session";
 import { isUuid } from "@/lib/exams/queries";
 import { answerFor, downloadPdf, readAnswerKey, readBooklet, saveExtraction, sha256 } from "@/lib/questions/import";
+import type { ClassifyState } from "@/lib/questions/conference";
 import { escapeMarkdown } from "@/lib/questions/model";
 import { expireExamProfile } from "@/lib/questions/profile-cache";
 import { getPriorExam } from "@/lib/questions/queries";
@@ -223,7 +224,7 @@ export async function markChecked(questionId: string, examId: string) {
  * Bulk classification (owner's request for stage 4): matéria, assunto and difficulty for many questions at once.
  * Empty matéria keeps the current one; difficulty "keep" leaves it alone and "" clears it.
  */
-export async function classifyQuestions(examId: string | null, _prev: FormState, formData: FormData): Promise<FormState> {
+export async function classifyQuestions(examId: string | null, _prev: ClassifyState, formData: FormData): Promise<ClassifyState> {
   const user = await requireUser();
   const parsed = classifySchema.safeParse({
     ids: formData.getAll("ids"),
@@ -254,12 +255,18 @@ export async function classifyQuestions(examId: string | null, _prev: FormState,
 
   let query = supabase.from("questions").update(patch).in("id", form.ids);
   query = examId ? query.eq("prior_exam_id", examId) : query.eq("owner_id", user.id);
-  const { data, error } = await query.select("id");
+  const { data, error } = await query.select("id, difficulty, subject:subjects ( name ), topic:subject_topics ( name )");
   if (error) return { error: GENERIC_ERROR };
   expireExamProfile(exam);
-  revalidatePath(examId ? `/questoes/provas/${examId}` : "/questoes");
   const n = data?.length ?? 0;
-  return { success: n === 1 ? "1 questão classificada." : `${n} questões classificadas.` };
+  const success = n === 1 ? "1 questão classificada." : `${n} questões classificadas.`;
+  if (!examId) {
+    revalidatePath("/questoes");
+    return { success };
+  }
+  // The conference updates its list in place with these rows: rendering 70 questions again took seconds.
+  const classified = (data ?? []).map((q) => ({ id: q.id, subject: q.subject?.name ?? null, topic: q.topic?.name ?? null, difficulty: q.difficulty }));
+  return { success, classified };
 }
 
 export async function publishExam(examId: string) {
