@@ -58,8 +58,8 @@ Componente `inedita-form.tsx` e actions `generateIneditasAction` e `listFromIned
     revisão.
 11. **Revisão** (admin, aba "Inéditas" de `/admin/moderacao`): **Aprovar** (`review_status 'approved'`: todos veem,
     entra no ranking e ganha fórum) ou **Recusar** (`'rejected'`: continua só com quem gerou, marcada "Inédita
-    recusada na revisão", fora da busca do banco, dos simulados, do ranking e sem fórum). Nada é apagado. Ver
-    [../forum/moderation.md](../forum/moderation.md).
+    recusada na revisão", fora da busca do banco, dos simulados, do ranking e sem fórum). Nada é apagado. Quem gerou
+    recebe o aviso `inedita_review` (um por revisão, com a contagem). Ver [../forum/moderation.md](../forum/moderation.md).
 
 ## Regras e detalhes
 
@@ -94,7 +94,8 @@ Componente `inedita-form.tsx` e actions `generateIneditasAction` e `listFromIned
 - [src/lib/questions/inedita-review.ts](../../../src/lib/questions/inedita-review.ts): fila do admin
   (`pendingIneditas`, `pendingIneditaCount`); action `reviewIneditas` em `src/app/(app)/admin/moderacao/actions.ts`.
 - Migration `20261228110000_inedita_review.sql`: colunas da revisão, gatilho, RLS, `review_ineditas`,
-  `question_answer_key`, `search_questions`, `ranking` e a policy de `forum_posts`.
+  `question_answer_key`, `search_questions`, `ranking` e a policy de `forum_posts`; `20261228160000_inedita_review_notice.sql`:
+  `review_ineditas` avisa quem gerou.
 
 ## Testes
 
@@ -106,7 +107,8 @@ Componente `inedita-form.tsx` e actions `generateIneditasAction` e `listFromIned
   responde, põe em lista, salva dúvida ou publica no fórum; quem gerou vê, responde e recebe o gabarito, sem fórum e
   fora do ranking; o admin vê e lê o gabarito; só o admin revisa (nem a sessão de ninguém altera `review_status`);
   aprovada, todos veem, acham, discutem e ela conta no ranking; revisada não se revisa de novo; recusada fica só com
-  quem gerou, fora da busca, do ranking e do fórum.
+  quem gerou, fora da busca, do ranking e do fórum; quem gerou recebe o aviso da decisão (um só no lote, com a
+  contagem), e mais ninguém.
 - `src/lib/questions/model.test.ts`: selo pela revisão (`originLabel`) e "banco compartilhado" (`inSharedBank`). Com `AI_LIVE=1`, gera 2 itens de verdade (uma chamada
   pesada e uma leve, gasta cota) e confere o que foi gravado; apaga tudo no fim.
 
@@ -115,5 +117,4 @@ Componente `inedita-form.tsx` e actions `generateIneditasAction` e `listFromIned
 - A conferência por código compara com até 3000 questões da matéria; banco maior que isso compara só com as mais
   recentes.
 - A IA que confere é o modelo leve do mesmo provedor; a revisão humana vem depois, na fila do admin.
-- Quem gerou não é avisado quando o admin decide (não há tipo de aviso para isso); a marca na questão muda.
 - A recusa não se desfaz pela tela.

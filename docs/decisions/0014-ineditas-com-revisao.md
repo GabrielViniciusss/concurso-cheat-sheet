@@ -35,8 +35,9 @@ padrão das outras colunas de estado do projeto e cabe numa coluna só.
   pelo admin para tirar questão do banco.
 - **Inédita pendente contando no ranking de quem gerou**: quem gera questões fáceis subiria no ranking antes de
   qualquer revisão.
-- **Avisar quem gerou quando o admin decide** (notificação): ficou de fora porque exigiria um tipo novo de aviso; a
-  marca na própria questão já mostra a decisão.
+- **Avisar quem gerou quando o admin decide** (notificação): ficou de fora na primeira versão porque exigiria um tipo
+  novo de aviso. Entrou depois (2026-12-26, migration `20261228160000`): sem ele, a pessoa não sabia quando as questões
+  passavam a valer para todos. Um aviso por pessoa e revisão, para a aprovação em lote não encher os avisos.
 
 **Consequências.** Quem gera vê as inéditas na hora; os outros só depois da revisão, então o banco de inéditas
 depende do ritmo do admin. A conferência de parecidas, ao gerar, compara só com o que a pessoa vê (originais,

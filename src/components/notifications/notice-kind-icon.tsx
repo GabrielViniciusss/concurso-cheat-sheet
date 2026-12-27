@@ -1,4 +1,4 @@
-import { BadgeCheck, CopyCheck, Bell, CalendarCheck, CalendarClock, FilePen, FileStack, MessagesSquare, Radar, Share2, type LucideIcon } from "lucide-react";
+import { BadgeCheck, CopyCheck, Bell, CalendarCheck, CalendarClock, FilePen, FileStack, MessagesSquare, Radar, Share2, Sparkles, type LucideIcon } from "lucide-react";
 import type { NotificationKind } from "@/lib/notifications/daily";
 
 const ICONS: Record<NotificationKind, LucideIcon> = {
@@ -11,6 +11,7 @@ const ICONS: Record<NotificationKind, LucideIcon> = {
   catalog_decision: BadgeCheck,
   material_shared: Share2,
   catalog_duplicate: CopyCheck,
+  inedita_review: Sparkles,
 };
 
 export function NoticeKindIcon({ kind, className }: { kind: NotificationKind | null; className?: string }) {

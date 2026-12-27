@@ -155,7 +155,7 @@ Pendências técnicas conhecidas (não bloqueiam):
 - OCR para prova em PDF digitalizado (hoje a extração recusa com aviso); o mesmo vale para PDF escaneado em
   "transformar em material".
 - Perfil da banca recalculado a cada abertura (até 6000 questões por banca); pôr cache se ficar lento.
-- Inéditas: quem gerou não é avisado da aprovação ou recusa; recusa não se desfaz pela tela; duas pessoas podem gerar
+- Inéditas: recusa não se desfaz pela tela; duas pessoas podem gerar
   inéditas repetidas enquanto as duas esperam revisão (a conferência de parecidas só vê o que a pessoa vê).
 - Fórum: a marca "resposta da IA" (`ai_answer`) é posta pela tela de publicar dúvida, mas o banco aceita o campo de
   qualquer publicação; paginação acima de 500 publicações por fórum.

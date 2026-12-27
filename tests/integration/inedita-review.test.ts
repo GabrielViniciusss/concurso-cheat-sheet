@@ -142,6 +142,13 @@ describe("review", () => {
     expect(again.data).toBe(0);
   });
 
+  it("tells whoever generated it, once per review, and nobody else", async () => {
+    const notices = await creator.client.from("notifications").select("title, href").eq("kind", "inedita_review");
+    expect(notices.data).toEqual([{ title: "Sua inédita foi aprovada", href: `/questoes/${approvedId}` }]);
+    expect((await other.client.from("notifications").select("id").eq("kind", "inedita_review")).data).toEqual([]);
+    expect((await admin.client.from("notifications").select("id").eq("kind", "inedita_review")).data).toEqual([]);
+  });
+
   it("rejected: stays with its creator only, marked, out of search and ranking", async () => {
     const rejected = await admin.client.rpc("review_ineditas", { question_ids: [rejectedId], approve: false });
     expect(rejected.data).toBe(1);
@@ -149,10 +156,20 @@ describe("review", () => {
     expect((await other.client.rpc("question_answer_key", { question_ids: [rejectedId] })).data).toEqual([]);
     const own = await creator.client.from("questions").select("review_status").eq("id", rejectedId).single();
     expect(own.data?.review_status).toBe("rejected");
+    const notice = await creator.client.from("notifications").select("title, href").eq("kind", "inedita_review").eq("href", `/questoes/${rejectedId}`);
+    expect(notice.data).toEqual([{ title: "Sua inédita foi recusada", href: `/questoes/${rejectedId}` }]);
     // The creator's answer and key stay; the bank search leaves it out, and so does the ranking.
     expect((await creator.client.rpc("question_answer_key", { question_ids: [rejectedId] })).data).toHaveLength(1);
     expect(await searchBy(creator)).toEqual([approvedId]);
     expect(await myRanking(creator)).toMatchObject({ answered: 1, correct: 1 });
     expect((await creator.client.from("forum_posts").insert({ question_id: rejectedId, body: "Dúvida" })).error).not.toBeNull();
+  });
+
+  it("a batch approval sends one notice with the count, pointing at the bank's inéditas", async () => {
+    const ids = [(await insertInedita("Julgue: lote um.")).id, (await insertInedita("Julgue: lote dois."))!.id];
+    expect((await admin.client.rpc("review_ineditas", { question_ids: ids, approve: true })).data).toBe(2);
+    const notice = await creator.client.from("notifications").select("title, href").eq("kind", "inedita_review").eq("href", "/questoes?origem=ai");
+    expect(notice.data).toEqual([{ title: "2 inéditas suas foram aprovadas", href: "/questoes?origem=ai" }]);
+    await adminClient().from("questions").delete().in("id", ids);
   });
 });

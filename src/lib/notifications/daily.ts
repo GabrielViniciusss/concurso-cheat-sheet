@@ -14,6 +14,7 @@ export const NOTIFICATION_KINDS = [
   "catalog_decision",
   "material_shared",
   "catalog_duplicate",
+  "inedita_review",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
@@ -27,6 +28,7 @@ export const KIND_LABELS: Record<NotificationKind, string> = {
   catalog_decision: "Catálogo",
   material_shared: "Material",
   catalog_duplicate: "Catálogo",
+  inedita_review: "Inédita",
 };
 
 export function isNotificationKind(value: string): value is NotificationKind {

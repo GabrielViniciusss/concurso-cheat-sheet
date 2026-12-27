@@ -41,7 +41,8 @@ inéditas, `src/lib/questions/inedita-review.ts`; formulário de bloqueio em `sr
    **Abrir a questão**. Ações: **Aprovar** (todos passam a ver; conta no ranking; ganha fórum), **Recusar** (com
    confirmação: fica só com quem gerou, marcada como recusada, fora da busca e do ranking) e, com mais de uma na fila,
    **Aprovar as N** (com confirmação). Todas chamam `review_ineditas`, que confere `is_admin()` e só mexe nas
-   pendentes. Fila vazia: "Nenhuma inédita esperando revisão".
+   pendentes e avisa quem gerou (`inedita_review`, um aviso por pessoa e revisão). Fila vazia: "Nenhuma inédita
+   esperando revisão".
 
 ## Regras e detalhes
 
