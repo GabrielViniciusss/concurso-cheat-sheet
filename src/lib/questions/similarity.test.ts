@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkSimilarity, isTooSimilar, shingles, similarity } from "./similarity";
+import { checkSimilarity, findLookalikes, isTooSimilar, shingles, similarity } from "./similarity";
 
 const original =
   "Acerca dos atos administrativos, julgue o item a seguir. A revogação de ato administrativo discricionário produz efeitos retroativos, alcançando os atos já praticados desde a sua edição.";
@@ -45,5 +45,41 @@ describe("checkSimilarity", () => {
       { index: 1, tooSimilar: null },
       { index: 2, tooSimilar: "generated" },
     ]);
+  });
+});
+
+describe("findLookalikes", () => {
+  const reworded = original.replace("julgue o item a seguir", "julgue o próximo item");
+  const unrelated = "Em SQL, a cláusula HAVING filtra grupos depois do GROUP BY, e WHERE filtra linhas antes do agrupamento.";
+
+  it("pairs two queued near-duplicates both ways and leaves the distinct one alone", () => {
+    const found = findLookalikes(
+      [
+        { id: "a", group: "adm", text: original },
+        { id: "b", group: "adm", text: reworded },
+        { id: "c", group: "adm", text: unrelated },
+      ],
+      [],
+    );
+    expect(Object.fromEntries(found)).toEqual({ a: "b", b: "a" });
+  });
+
+  it("points a queued item at an approved one of the same matéria only", () => {
+    const queue = [{ id: "a", group: "adm", text: original }];
+    expect(findLookalikes(queue, [{ id: "x", group: "adm", text: reworded }]).get("a")).toBe("x");
+    expect(findLookalikes(queue, [{ id: "x", group: "const", text: reworded }]).size).toBe(0);
+  });
+
+  it("prefers another queued item, ignores itself in the reference and items without a matéria", () => {
+    const queue = [
+      { id: "a", group: "adm", text: original },
+      { id: "b", group: "adm", text: reworded },
+    ];
+    const reference = [
+      { id: "a", group: "adm", text: original },
+      { id: "x", group: "adm", text: original },
+    ];
+    expect(findLookalikes(queue, reference).get("a")).toBe("b");
+    expect(findLookalikes([{ id: "a", group: null, text: original }], [{ id: "x", group: null, text: original }]).size).toBe(0);
   });
 });

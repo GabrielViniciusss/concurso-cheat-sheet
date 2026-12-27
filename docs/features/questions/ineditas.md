@@ -34,7 +34,11 @@ Componente `inedita-form.tsx` e actions `generateIneditasAction` e `listFromIned
    - até 3 trechos dos materiais Markdown/anotação **da própria pessoa** sobre `assunto + matéria`
      (`searchSections`); material ligado a um material comum lê o texto de `global_materials.content`;
    - os textos (enunciado + alternativas) de até 3000 questões da matéria que a pessoa vê: originais, inéditas
-     aprovadas e as inéditas dela (pendentes ou recusadas).
+     aprovadas e as inéditas dela (pendentes ou recusadas);
+   - os textos de até 1000 inéditas **de outras pessoas ainda esperando revisão**, da mesma matéria e da mesma banca
+     (ou sem banca, se o concurso não tem), lidos com o **cliente admin** (`othersPendingTexts`): a pessoa não vê
+     essas questões, e nada delas chega a ela além da contagem de descartadas. Sem isso, duas pessoas geravam a mesma
+     questão e as duas ficavam na fila.
 4. **Formato "como a banca":** certo/errado se for ≥ 50% do perfil; senão múltipla escolha (também sem perfil).
 5. **Chamada pesada** (`generateJson`, `tier: "heavy"`, esforço alto) devolve as questões: formato, enunciado,
    alternativas, gabarito, explicação, assunto, base e dificuldade. O prompt marca perfil, exemplos e materiais como
@@ -92,7 +96,7 @@ Componente `inedita-form.tsx` e actions `generateIneditasAction` e `listFromIned
 - [src/lib/questions/inedita-prompts.ts](../../../src/lib/questions/inedita-prompts.ts): prompts, schemas zod,
   `normalizeAnswer`, `normalizeGenerated`, `aiBasis`.
 - [src/lib/questions/similarity.ts](../../../src/lib/questions/similarity.ts): trechos de palavras, Jaccard,
-  contenção, `checkSimilarity`.
+  contenção, `checkSimilarity` (ao gerar) e `findLookalikes` (marca da fila do admin).
 - `src/app/(app)/concursos/[id]/questoes/{page.tsx,actions.ts,inedita-form.tsx}`.
 - [src/lib/questions/inedita-review.ts](../../../src/lib/questions/inedita-review.ts): fila e recusadas do admin
   (`ineditasForReview`, `pendingIneditaCount`); actions `reviewIneditas` e `reconsiderIneditas` em
@@ -104,7 +108,8 @@ Componente `inedita-form.tsx` e actions `generateIneditasAction` e `listFromIned
 
 ## Testes
 
-- `src/lib/questions/similarity.test.ts`, `src/lib/questions/inedita-prompts.test.ts`.
+- `src/lib/questions/similarity.test.ts` (inclui `findLookalikes`: par na fila marcado nos dois sentidos, aprovada
+  só da mesma matéria, a da fila antes da aprovada), `src/lib/questions/inedita-prompts.test.ts`.
 - `tests/integration/ineditas.test.ts`: o service role grava a inédita com banca e base; uma conta comum não
   consegue gravar inédita nem alterar; pendente, a outra conta não a vê; aprovada, lê a inédita, a banca e a base,
   mas não o gabarito antes de responder; `search_questions` acha pela banca de estilo.
@@ -121,8 +126,10 @@ Componente `inedita-form.tsx` e actions `generateIneditasAction` e `listFromIned
 
 ## Limitações
 
-- A conferência por código compara com até 3000 questões da matéria; banco maior que isso compara só com as mais
-  recentes.
+- A conferência por código compara com até 3000 questões da matéria (e 1000 pendentes de outras pessoas); banco
+  maior que isso compara só com as mais recentes.
+- A marca "Parecida com outra inédita" na fila do admin só olha as 100 pendentes mostradas e até 3000 aprovadas das
+  mesmas matérias.
 - A IA que confere é o modelo leve do mesmo provedor; a revisão humana vem depois, na fila do admin.
 - Uma inédita aprovada não volta a pendente nem é recusada depois: para tirar uma aprovada do banco, o admin usa
   "Ocultar do banco" ou aceita uma denúncia.

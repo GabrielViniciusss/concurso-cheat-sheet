@@ -60,3 +60,36 @@ export function checkSimilarity(candidates: string[], originals: string[]): Simi
     return { index, tooSimilar: null };
   });
 }
+
+export type Comparable = { id: string; group: string | null; text: string };
+
+/**
+ * For each queued item, the first other item of the same group (matéria) that is too similar to it: another queued
+ * one first, then the reference set. Both items of a queued pair point at each other, so the admin sees either.
+ * Items without a group are compared with nothing.
+ */
+export function findLookalikes(queue: Comparable[], reference: Comparable[]): Map<string, string> {
+  const byGroup = new Map<string, { id: string; set: Set<string> }[]>();
+  const refByGroup = new Map<string, { id: string; set: Set<string> }[]>();
+  const add = (map: typeof byGroup, item: Comparable) => {
+    if (!item.group) return;
+    const list = map.get(item.group) ?? [];
+    list.push({ id: item.id, set: shingles(item.text) });
+    map.set(item.group, list);
+  };
+  for (const item of queue) add(byGroup, item);
+  const queued = new Set(queue.map((q) => q.id));
+  for (const item of reference) if (!queued.has(item.id)) add(refByGroup, item);
+
+  const found = new Map<string, string>();
+  for (const [group, items] of byGroup) {
+    const refs = refByGroup.get(group) ?? [];
+    for (const item of items) {
+      const twin =
+        items.find((other) => other.id !== item.id && isTooSimilar(item.set, other.set)) ??
+        refs.find((other) => isTooSimilar(item.set, other.set));
+      if (twin) found.set(item.id, twin.id);
+    }
+  }
+  return found;
+}

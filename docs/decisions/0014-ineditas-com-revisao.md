@@ -44,7 +44,8 @@ para a fila (`set_inedita_review(ids, de, para)`, que exige o estado que o admin
 do banco há "Ocultar do banco" e a denúncia aceita). `reviewed_at`/`reviewed_by` guardam a última ação.
 
 **Consequências.** Quem gera vê as inéditas na hora; os outros só depois da revisão, então o banco de inéditas
-depende do ritmo do admin. A conferência de parecidas, ao gerar, compara só com o que a pessoa vê (originais,
-inéditas aprovadas e as dela): duas pessoas podem gerar questões parecidas enquanto as duas esperam revisão, e o admin
-recusa a repetida. Inéditas que existiam antes (nenhuma em produção) entraram na fila. Migration
+depende do ritmo do admin. A conferência de parecidas, ao gerar, comparava só com o que a pessoa vê (originais,
+inéditas aprovadas e as dela): duas pessoas podiam gerar questões parecidas enquanto as duas esperavam revisão. Desde
+2026-12-29 ela compara também, pelo servidor, com as pendentes de outras pessoas da mesma matéria e banca, e a fila do
+admin marca "Parecida com outra inédita". Inéditas que existiam antes (nenhuma em produção) entraram na fila. Migration
 `20261228110000_inedita_review.sql`.

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { Bot, Check, CheckCheck, ExternalLink, Eye, EyeOff, Pin, PinOff, ShieldCheck, Sparkles, Trash2, Undo2, UserRoundCheck, X } from "lucide-react";
+import { Bot, Check, CheckCheck, Copy, ExternalLink, Eye, EyeOff, Pin, PinOff, ShieldCheck, Sparkles, Trash2, Undo2, UserRoundCheck, X } from "lucide-react";
 import { ConfirmAction } from "@/components/confirm-action";
 import { EmptyState } from "@/components/empty-state";
 import { SubmitButton } from "@/components/forms";
@@ -378,6 +378,16 @@ function IneditaCard({ q, timezone, badge, children }: { q: PendingInedita; time
               <span key={tag}>{tag}</span>
             ))}
         </p>
+        {q.lookalike && (
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md bg-highlight/20 px-3 py-2 text-sm">
+            <Copy className="size-4 shrink-0" aria-hidden />
+            <span className="font-medium">Parecida com outra inédita</span>
+            <span className="text-muted-foreground">{q.lookalike.approved ? "já aprovada" : "também na fila"}</span>
+            <Link href={`/questoes/${q.lookalike.id}`} className="inline-flex min-h-10 items-center gap-1 text-primary hover:underline">
+              Comparar <ExternalLink className="size-4" aria-hidden />
+            </Link>
+          </p>
+        )}
         <MarkdownView content={q.statement} />
         {q.format === "multiple_choice" ? (
           <ol className="grid gap-1.5" aria-label="Alternativas">

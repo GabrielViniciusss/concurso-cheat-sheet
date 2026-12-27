@@ -42,7 +42,10 @@ inéditas, `src/lib/questions/inedita-review.ts`; formulário de bloqueio em `sr
    confirmação: fica só com quem gerou, marcada como recusada, fora da busca e do ranking) e, com mais de uma na fila,
    **Aprovar as N** (com confirmação). Todas chamam `review_ineditas`, que confere `is_admin()` e só mexe nas
    pendentes e avisa quem gerou (`inedita_review`, um aviso por pessoa e revisão). Fila vazia: "Nenhuma inédita
-   esperando revisão". A que voltou de uma recusa traz o selo "Voltou para a revisão".
+   esperando revisão". A que voltou de uma recusa traz o selo "Voltou para a revisão". Uma inédita muito parecida
+   com outra pendente ou com uma aprovada da mesma matéria (mesma conta de `similarity.ts` da geração,
+   `findLookalikes`) mostra **"Parecida com outra inédita"**, "também na fila" ou "já aprovada", com **Comparar**
+   (abre a outra). Num par da fila, as duas são marcadas; o admin aprova uma e recusa a outra.
 6. **Inéditas recusadas** (`?aba=ineditas&ver=recusadas`, o segundo botão acima da fila): as recusadas, as mais
    recentes primeiro (até 100), com o mesmo cartão e o selo "Recusada em <data>". Ações: **Aprovar** e **Voltar para
    a fila**, pela função `set_inedita_review(ids, 'rejected', 'approved' | 'pending')`, que confere `is_admin()`, só
