@@ -89,6 +89,15 @@ Correções pedidas pelo dono, na ordem; itens 1 e 2 primeiro, o 6 só depois do
 - [x] 3. Aviso `inedita_review` a quem gerou quando o admin revisa; dispensar a linha "já está no catálogo" da cópia
   privada (some também quando a pessoa já entrou no do catálogo).
 
+## Pendências técnicas (2026-12-26)
+
+Pedido do dono: implementar as pendências técnicas, menos OCR (sem PDF escaneado por enquanto). Feito: rever a
+recusa de inédita, inéditas repetidas na fila, revisão das questões propostas ao banco (origem "da comunidade",
+[decisions/0016](decisions/0016-questao-proposta-aceita-no-banco.md)), marca "resposta da IA" só pelo servidor,
+paginação do fórum, limpeza dos tópicos aposentados, IA lendo todos os cargos na retificação, prazo do Radar pelo
+Diário Oficial ([decisions/0018](decisions/0018-radar-prazo-atualizado-pelo-diario-oficial.md)), cache do perfil da
+banca, formulários da conferência sob demanda e investigação do 404 do smoke.
+
 ## Próximo passo
 
 1. **Adaptador da Anthropic** quando houver chave (carregar a skill `claude-api` antes; modelos da decisão 0004),
@@ -164,26 +173,28 @@ Pendências técnicas conhecidas (não bloqueiam):
 - OCR para prova em PDF digitalizado (hoje a extração recusa com aviso); o mesmo vale para PDF escaneado em
   "transformar em material".
 - Perfil da banca recalculado a cada abertura (até 6000 questões por banca); pôr cache se ficar lento.
-- Inéditas: recusa não se desfaz pela tela; duas pessoas podem gerar
-  inéditas repetidas enquanto as duas esperam revisão (a conferência de parecidas só vê o que a pessoa vê).
-- Fórum: a marca "resposta da IA" (`ai_answer`) é posta pela tela de publicar dúvida, mas o banco aceita o campo de
-  qualquer publicação; paginação acima de 500 publicações por fórum.
-- Radar: retificação ou prorrogação de inscrições no Diário Oficial não atualiza o prazo do item já listado; edital
-  com cronograma só em anexo fica sem prazo.
+- Inéditas: uma aprovada não volta a pendente nem é recusada (para tirar do banco: ocultar ou denúncia aceita); a
+  marca "Parecida com outra inédita" na fila olha só as 100 pendentes mostradas e até 3000 aprovadas das mesmas matérias.
+- Questão proposta e aceita no banco não volta a ser privada ([decisions/0016](decisions/0016-questao-proposta-aceita-no-banco.md)).
+- Fórum: a marca "resposta da IA" quer dizer "publicada de uma dúvida salva" (a pessoa pode editar o texto); sem busca
+  dentro do fórum; as respostas de um tópico continuam limitadas a 500.
+- Radar: as regras de prorrogação e retificação no Diário Oficial ([decisions/0018](decisions/0018-radar-prazo-atualizado-pelo-diario-oficial.md))
+  só foram testadas com textos sintéticos (os 3 dias calibrados não tinham nenhuma): conferir com os primeiros atos
+  reais. Prazo só no anexo é dito ("prazo no cronograma do edital") com o site das inscrições, não lido.
 - Simulado: a pessoa pode abrir uma questão do simulado em outra aba, pelo banco, e ver o gabarito lá (limitação
   aceita, documentada em [features/mocks/](features/mocks/README.md)).
 - "Manter atualizado" das provas (busca diária de provas novas) só tem o ponto de encaixe (`checkNewProvas`), que
   depende da PCI; o aviso de prova nova já sai quando uma prova é publicada no banco.
 - Smoke do navegador: rodar contra `next start`, não `next dev`. Nesta máquina (7,5 GB, com outros serviços) o
   `next dev` com o Chromium derrubou o WSL duas vezes.
-- Retificação: a IA lê só o cargo de quem retifica (os outros cargos de um concurso público o admin ajusta à mão);
-  tópico aposentado nunca é limpo; sugestão de correção de membro vai pelo
-  fórum do concurso, sem fila própria.
-- Conferência com 70 questões renderiza 70 formulários de correção: ~2 s em produção; classificar recarrega tudo.
-  Se ficar lento com provas maiores, abrir o formulário só ao clicar.
-- Revisão pelo admin das questões próprias propostas ao banco (as denúncias já estão em `/admin/moderacao`).
-- 404 intermitente no console do smoke em 390 px (`/inicio`, `/materiais/novo`); o smoke agora registra a URL que
-  falhou. Suspeita: prefetch de link para um dia excluído numa página escondida (Activity).
+- Retificação: a IA lê os outros cargos só quando o PDF novo traz o mesmo nome (cargo renomeado fica para ajuste à
+  mão); sugestão de correção de membro vai pelo fórum do concurso, sem fila própria.
+- Conferência: as questões abrem só leitura e o formulário só no "Editar"; salvar uma questão ainda renderiza a página
+  de novo, e a lista não é paginada.
+- Perfil da banca em cache por banca (`use cache: remote`, até 1 hora, expirado nas escritas do banco): conferir na
+  Vercel que o cache remoto está ativo (sem ele, cai na memória de cada instância).
+- 404 intermitente no console do smoke em 390 px: não reproduz contra `next start` (4 rodadas limpas); o smoke agora
+  diz o passo e o tipo do pedido de cada erro ([setup/ambiente-local.md](setup/ambiente-local.md)).
 - Erro de hidratação no menu inferior visto só no `next dev` durante compilação sob demanda (servidor renderiza o
   menu do concurso anterior); não aparece no build de produção (smoke completo sem erros no console). Investigar se
   voltar a aparecer.

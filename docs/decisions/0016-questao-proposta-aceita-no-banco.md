@@ -3,7 +3,7 @@
 **Contexto.** Uma questão cadastrada à mão (`origin = 'manual'`, `owner_id`) tinha "Propor ao banco", que só
 preenchia `proposed_at`; nenhuma tela revisava a proposta. O banco exige, por `check`, que `manual` tenha dono e que
 `original` tenha prova anterior; o ranking conta só o banco compartilhado em que ninguém do ranking define o gabarito
-([0012](0012-denuncia-so-tira-do-ranking-se-aceita.md), revista em 2026-12-26). Pedido do dono (2026-12-29): aba
+([0012](0012-denuncia-so-tira-do-ranking-se-aceita.md), revista em 2026-12-26). Pedido do dono (2026-12-26): aba
 "Propostas" em `/admin/moderacao` com "Aceitar no banco" e "Recusar", autor creditado e avisado.
 
 **Decisão.**

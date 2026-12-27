@@ -39,13 +39,13 @@ padrão das outras colunas de estado do projeto e cabe numa coluna só.
   novo de aviso. Entrou depois (2026-12-26, migration `20261228160000`): sem ele, a pessoa não sabia quando as questões
   passavam a valer para todos. Um aviso por pessoa e revisão, para a aprovação em lote não encher os avisos.
 
-**Revisto em 2026-12-29** (migration `20261229100000`): a recusa se revê. O admin aprova uma recusada ou a devolve
+**Revisto em 2026-12-26** (migration `20261229100000`): a recusa se revê. O admin aprova uma recusada ou a devolve
 para a fila (`set_inedita_review(ids, de, para)`, que exige o estado que o admin viu); aprovada não volta (para tirar
 do banco há "Ocultar do banco" e a denúncia aceita). `reviewed_at`/`reviewed_by` guardam a última ação.
 
 **Consequências.** Quem gera vê as inéditas na hora; os outros só depois da revisão, então o banco de inéditas
 depende do ritmo do admin. A conferência de parecidas, ao gerar, comparava só com o que a pessoa vê (originais,
 inéditas aprovadas e as dela): duas pessoas podiam gerar questões parecidas enquanto as duas esperavam revisão. Desde
-2026-12-29 ela compara também, pelo servidor, com as pendentes de outras pessoas da mesma matéria e banca, e a fila do
+2026-12-26 ela compara também, pelo servidor, com as pendentes de outras pessoas da mesma matéria e banca, e a fila do
 admin marca "Parecida com outra inédita". Inéditas que existiam antes (nenhuma em produção) entraram na fila. Migration
 `20261228110000_inedita_review.sql`.

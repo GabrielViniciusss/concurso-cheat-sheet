@@ -45,7 +45,7 @@ ligações (RLS); por isso a decisão fica numa função `security definer`. Res
 - **Mover as ligações do tópico removido para o "parecido" mais próximo:** chute invisível para quem estuda.
 - **Fila de sugestões dos membros para o admin:** fora do escopo; o fórum do concurso já é o canal, e o admin registra.
 - **Ler todos os cargos do concurso na retificação com IA:** descartado no início (cota gasta em cargos que a pessoa
-  não estuda) e **revisto em 2026-12-29**: num concurso do catálogo com vários cargos, o admin ajustava à mão todos
+  não estuda) e **revisto em 2026-12-26**: num concurso do catálogo com vários cargos, o admin ajustava à mão todos
   os outros. Agora a leitura segue pelos outros cargos que o PDF traz com o mesmo nome, se a pessoa deixar marcada a
   caixa "Ler também os outros cargos" (marcada por padrão, com o aviso de que cada cargo conta na cota); cota esgotada
   no meio termina com o que já foi lido. Cada cargo ganha a própria proposta, marcada pela pessoa antes de gravar.
@@ -62,7 +62,7 @@ ligações (RLS); por isso a decisão fica numa função `security definer`. Res
   novos para todos sem versão nem aviso. Alternativa descartada: guardar as edições do rascunho à parte e só
   gravá-las ao concluir; exigiria duplicar as telas de edição (datas, regras, conteúdo) para escrever num rascunho.
 - O aviso `edital_update` agora leva a `/concursos/<meu>/edital/versoes#versao-N`.
-- Tópico aposentado que perde a última ligação é apagado (desde 2026-12-29, migration
+- Tópico aposentado que perde a última ligação é apagado (desde 2026-12-26, migration
   `20261229110000_retired_topics_cleanup.sql`): gatilho de instrução nas duas tabelas de ligação, mais uma varredura
   na limpeza diária para a corrida "ligação sai enquanto o tópico é aposentado". Antes ele ficava para sempre em
   "Retirados do edital". Descartado: só a varredura diária (o tópico ficaria até um dia na lista sem nada ligado) e
