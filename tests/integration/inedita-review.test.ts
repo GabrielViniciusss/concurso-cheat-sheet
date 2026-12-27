@@ -173,3 +173,53 @@ describe("review", () => {
     await adminClient().from("questions").delete().in("id", ids);
   });
 });
+
+describe("revisiting a rejection", () => {
+  const notices = async (id: string) =>
+    ((await creator.client.from("notifications").select("title").eq("kind", "inedita_review").eq("href", `/questoes/${id}`).order("created_at")).data ?? []).map(
+      (n) => n.title,
+    );
+  const reviewOf = async (id: string) =>
+    (await adminClient().from("questions").select("review_status, reviewed_by, reviewed_at").eq("id", id).single()).data!;
+
+  it("only an admin moves a review, and only along the allowed steps", async () => {
+    for (const user of [creator, other]) {
+      const moved = await user.client.rpc("set_inedita_review", { question_ids: [rejectedId], from_status: "rejected", to_status: "approved" });
+      expect(moved.error?.code).toBe("42501");
+    }
+    for (const [from, to] of [["approved", "rejected"], ["approved", "pending"], ["pending", "pending"], ["rejected", "rejected"]]) {
+      const moved = await admin.client.rpc("set_inedita_review", { question_ids: [approvedId], from_status: from, to_status: to });
+      expect(moved.error?.code).toBe("22023");
+    }
+    // The state the admin saw must still hold: the approved one is not "rejected", so nothing changes.
+    expect((await admin.client.rpc("set_inedita_review", { question_ids: [approvedId], from_status: "rejected", to_status: "pending" })).data).toBe(0);
+    expect((await reviewOf(approvedId)).review_status).toBe("approved");
+  });
+
+  it("back to the queue: still only with its creator, who is told; the trail records who sent it back", async () => {
+    const before = (await reviewOf(rejectedId)).reviewed_at;
+    const moved = await admin.client.rpc("set_inedita_review", { question_ids: [rejectedId], from_status: "rejected", to_status: "pending" });
+    expect(moved.data).toBe(1);
+    const row = await reviewOf(rejectedId);
+    expect(row).toMatchObject({ review_status: "pending", reviewed_by: admin.id });
+    expect(new Date(row.reviewed_at!).getTime()).toBeGreaterThanOrEqual(new Date(before!).getTime());
+    expect(await visibleTo(other, rejectedId)).toEqual([]);
+    expect(await searchBy(creator)).toEqual([approvedId, rejectedId].sort());
+    expect(await notices(rejectedId)).toEqual(["Sua inédita foi recusada", "Sua inédita voltou para a revisão"]);
+  });
+
+  it("a second rejection of the same inédita is notified too", async () => {
+    expect((await admin.client.rpc("review_ineditas", { question_ids: [rejectedId], approve: false })).data).toBe(1);
+    expect(await notices(rejectedId)).toEqual(["Sua inédita foi recusada", "Sua inédita voltou para a revisão", "Sua inédita foi recusada"]);
+  });
+
+  it("approved after a rejection: everyone sees it, it counts, and its creator is told", async () => {
+    const moved = await admin.client.rpc("set_inedita_review", { question_ids: [rejectedId], from_status: "rejected", to_status: "approved" });
+    expect(moved.data).toBe(1);
+    expect(await reviewOf(rejectedId)).toMatchObject({ review_status: "approved", reviewed_by: admin.id });
+    expect(await visibleTo(other, rejectedId)).toHaveLength(1);
+    expect(await searchBy(other)).toEqual([approvedId, rejectedId].sort());
+    expect(await myRanking(creator)).toMatchObject({ answered: 2, correct: 2 });
+    expect((await notices(rejectedId)).at(-1)).toBe("Sua inédita foi aprovada");
+  });
+});

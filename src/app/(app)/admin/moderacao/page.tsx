@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { Bot, Check, CheckCheck, ExternalLink, Eye, EyeOff, Pin, PinOff, ShieldCheck, Sparkles, Trash2, UserRoundCheck, X } from "lucide-react";
+import { Bot, Check, CheckCheck, ExternalLink, Eye, EyeOff, Pin, PinOff, ShieldCheck, Sparkles, Trash2, Undo2, UserRoundCheck, X } from "lucide-react";
 import { ConfirmAction } from "@/components/confirm-action";
 import { EmptyState } from "@/components/empty-state";
 import { SubmitButton } from "@/components/forms";
@@ -17,11 +17,12 @@ import { formatDateTime } from "@/lib/dates";
 import { excerpt, postHref } from "@/lib/forum/model";
 import { forumBlocks, hiddenPosts, moderationCounts, openForumReports, openQuestionReports } from "@/lib/forum/moderation";
 import type { PostRow } from "@/lib/forum/queries";
-import { pendingIneditaCount, pendingIneditas } from "@/lib/questions/inedita-review";
+import { ineditasForReview, pendingIneditaCount, type PendingInedita } from "@/lib/questions/inedita-review";
 import { DIFFICULTY_LABELS, answerLabel } from "@/lib/questions/model";
 import { cn } from "@/lib/utils";
 import {
   deletePostForGood,
+  reconsiderIneditas,
   resolveForumReports,
   resolveQuestionReports,
   reviewIneditas,
@@ -94,7 +95,7 @@ async function Moderation({ searchParams }: { searchParams: Promise<Record<strin
       </nav>
       {tab === "forum" && <ForumReports timezone={user.timezone} />}
       {tab === "questoes" && <QuestionReports timezone={user.timezone} />}
-      {tab === "ineditas" && <IneditaQueue timezone={user.timezone} />}
+      {tab === "ineditas" && (query.ver === "recusadas" ? <RejectedIneditas timezone={user.timezone} /> : <IneditaQueue timezone={user.timezone} />)}
       {tab === "ocultas" && <HiddenPosts timezone={user.timezone} />}
       {tab === "bloqueios" && <Blocks timezone={user.timezone} />}
     </div>
@@ -339,23 +340,107 @@ async function QuestionReports({ timezone }: { timezone: string }) {
   );
 }
 
+function IneditaViews({ current, pending }: { current: "pending" | "rejected"; pending: number }) {
+  const views = [
+    { key: "pending", label: pending ? `Esperando revisão (${pending})` : "Esperando revisão", href: "/admin/moderacao?aba=ineditas" },
+    { key: "rejected", label: "Recusadas", href: "/admin/moderacao?aba=ineditas&ver=recusadas" },
+  ] as const;
+  return (
+    <nav aria-label="Inéditas por situação" className="flex flex-wrap gap-2">
+      {views.map((v) => (
+        <Link
+          key={v.key}
+          href={v.href}
+          aria-current={current === v.key ? "page" : undefined}
+          className={cn(
+            "inline-flex min-h-10 items-center rounded-full border px-4 text-sm text-muted-foreground hover:text-foreground",
+            current === v.key && "border-primary bg-primary/10 text-foreground",
+          )}
+        >
+          {v.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+function IneditaCard({ q, timezone, badge, children }: { q: PendingInedita; timezone: string; badge: string; children: React.ReactNode }) {
+  return (
+    <li className="grid gap-4 rounded-xl border bg-card p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid content-start gap-3">
+        <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          <Badge variant="outline" className="border-highlight bg-highlight/30 text-foreground">
+            {badge}
+          </Badge>
+          {[q.subject, q.topic, q.banca ? `Estilo ${q.banca}` : null, q.difficulty ? DIFFICULTY_LABELS[q.difficulty] : null]
+            .filter(Boolean)
+            .map((tag) => (
+              <span key={tag}>{tag}</span>
+            ))}
+        </p>
+        <MarkdownView content={q.statement} />
+        {q.format === "multiple_choice" ? (
+          <ol className="grid gap-1.5" aria-label="Alternativas">
+            {q.options.map((o) => (
+              <li
+                key={o.letter}
+                className={cn("flex gap-2 rounded-md border px-3 py-2", o.letter === q.answer && "border-primary bg-primary/10")}
+              >
+                <span className="font-semibold">{o.letter})</span>
+                <MarkdownView content={o.text} className="min-w-0 flex-1" />
+              </li>
+            ))}
+          </ol>
+        ) : null}
+        <Link href={`/questoes/${q.id}`} className="inline-flex min-h-10 items-center gap-1.5 self-start text-sm text-primary hover:underline">
+          Abrir a questão <ExternalLink className="size-4" aria-hidden />
+        </Link>
+      </div>
+      <div className="grid content-start gap-3 text-sm">
+        <p>
+          <span className="font-medium">Gabarito:</span> {answerLabel(q.format, q.answer)}
+        </p>
+        {q.explanation && (
+          <details className="rounded-lg border bg-muted/40 p-3 [&[open]>summary]:mb-2">
+            <summary className="cursor-pointer font-medium">Explicação</summary>
+            <MarkdownView content={q.explanation} />
+          </details>
+        )}
+        {q.aiBasis && (
+          <p>
+            <span className="font-medium">Base:</span> <span className="text-muted-foreground">{q.aiBasis}</span>
+          </p>
+        )}
+        <p className="text-muted-foreground">
+          Gerada por <span className="text-foreground">{q.creatorName}</span> · {formatDateTime(q.createdAt, timezone)}
+        </p>
+      </div>
+      <div className="flex flex-wrap items-center gap-2 border-t pt-3 lg:col-span-2">{children}</div>
+    </li>
+  );
+}
+
 async function IneditaQueue({ timezone }: { timezone: string }) {
-  const questions = await pendingIneditas();
+  const questions = await ineditasForReview("pending");
   if (!questions.length) {
     return (
-      <EmptyState icon={Sparkles} title="Nenhuma inédita esperando revisão">
-        Quando alguém gerar questões inéditas com a IA, elas aparecem aqui antes de entrar no banco de todos.
-      </EmptyState>
+      <div className="grid gap-4">
+        <IneditaViews current="pending" pending={0} />
+        <EmptyState icon={Sparkles} title="Nenhuma inédita esperando revisão">
+          Quando alguém gerar questões inéditas com a IA, elas aparecem aqui antes de entrar no banco de todos.
+        </EmptyState>
+      </div>
     );
   }
   return (
     <div className="grid gap-4">
+      <IneditaViews current="pending" pending={questions.length} />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <p className="max-w-prose text-sm text-muted-foreground">
           Inéditas passaram pelas conferências da IA, mas ninguém as revisou. Até você decidir, só quem gerou vê a questão.{" "}
           <strong className="font-medium text-foreground">Aprovar</strong> põe a questão no banco de todos.{" "}
           <strong className="font-medium text-foreground">Recusar</strong> tira a questão do banco: ela fica só com quem gerou,
-          marcada como recusada, e não conta no ranking.
+          marcada como recusada, e não conta no ranking. Uma recusa pode ser revista em “Recusadas”.
         </p>
         {questions.length > 1 && (
           <ConfirmAction
@@ -376,77 +461,70 @@ async function IneditaQueue({ timezone }: { timezone: string }) {
       </div>
       <ol className="grid gap-4">
         {questions.map((q) => (
-          <li key={q.id} className="grid gap-4 rounded-xl border bg-card p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
-            <div className="grid content-start gap-3">
-              <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                <Badge variant="outline" className="border-highlight bg-highlight/30 text-foreground">
-                  Inédita, não revisada
-                </Badge>
-                {[q.subject, q.topic, q.banca ? `Estilo ${q.banca}` : null, q.difficulty ? DIFFICULTY_LABELS[q.difficulty] : null]
-                  .filter(Boolean)
-                  .map((tag) => (
-                    <span key={tag}>{tag}</span>
-                  ))}
-              </p>
-              <MarkdownView content={q.statement} />
-              {q.format === "multiple_choice" ? (
-                <ol className="grid gap-1.5" aria-label="Alternativas">
-                  {q.options.map((o) => (
-                    <li
-                      key={o.letter}
-                      className={cn("flex gap-2 rounded-md border px-3 py-2", o.letter === q.answer && "border-primary bg-primary/10")}
-                    >
-                      <span className="font-semibold">{o.letter})</span>
-                      <MarkdownView content={o.text} className="min-w-0 flex-1" />
-                    </li>
-                  ))}
-                </ol>
-              ) : null}
-              <Link href={`/questoes/${q.id}`} className="inline-flex min-h-10 items-center gap-1.5 self-start text-sm text-primary hover:underline">
-                Abrir a questão <ExternalLink className="size-4" aria-hidden />
-              </Link>
-            </div>
-            <div className="grid content-start gap-3 text-sm">
-              <p>
-                <span className="font-medium">Gabarito:</span> {answerLabel(q.format, q.answer)}
-              </p>
-              {q.explanation && (
-                <details className="rounded-lg border bg-muted/40 p-3 [&[open]>summary]:mb-2">
-                  <summary className="cursor-pointer font-medium">Explicação</summary>
-                  <MarkdownView content={q.explanation} />
-                </details>
-              )}
-              {q.aiBasis && (
-                <p>
-                  <span className="font-medium">Base:</span> <span className="text-muted-foreground">{q.aiBasis}</span>
-                </p>
-              )}
-              <p className="text-muted-foreground">
-                Gerada por <span className="text-foreground">{q.creatorName}</span> · {formatDateTime(q.createdAt, timezone)}
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2 border-t pt-3 lg:col-span-2">
-              <form action={reviewIneditas.bind(null, [q.id], true)}>
-                <SubmitButton pendingText="Salvando…">
-                  <Check aria-hidden /> Aprovar
-                </SubmitButton>
-              </form>
-              <ConfirmAction
-                action={reviewIneditas.bind(null, [q.id], false)}
-                trigger={
-                  <>
-                    <X aria-hidden /> Recusar
-                  </>
-                }
-                title="Recusar esta inédita?"
-                description="Ela não entra no banco de todos e não conta no ranking. Quem gerou continua vendo a questão, marcada como recusada. Não dá para desfazer."
-                confirm="Recusar"
-                pending="Salvando…"
-              />
-            </div>
-          </li>
+          <IneditaCard key={q.id} q={q} timezone={timezone} badge={q.reviewedAt ? "Voltou para a revisão" : "Inédita, não revisada"}>
+            <form action={reviewIneditas.bind(null, [q.id], true)}>
+              <SubmitButton pendingText="Salvando…">
+                <Check aria-hidden /> Aprovar
+              </SubmitButton>
+            </form>
+            <ConfirmAction
+              action={reviewIneditas.bind(null, [q.id], false)}
+              trigger={
+                <>
+                  <X aria-hidden /> Recusar
+                </>
+              }
+              title="Recusar esta inédita?"
+              description="Ela não entra no banco de todos e não conta no ranking. Quem gerou continua vendo a questão, marcada como recusada. A recusa pode ser revista depois, em “Recusadas”."
+              confirm="Recusar"
+              pending="Salvando…"
+            />
+          </IneditaCard>
         ))}
       </ol>
+    </div>
+  );
+}
+
+async function RejectedIneditas({ timezone }: { timezone: string }) {
+  const [questions, pending] = await Promise.all([ineditasForReview("rejected"), pendingIneditaCount()]);
+  return (
+    <div className="grid gap-4">
+      <IneditaViews current="rejected" pending={pending} />
+      {questions.length ? (
+        <>
+          <p className="max-w-prose text-sm text-muted-foreground">
+            As recusadas mais recentes primeiro. <strong className="font-medium text-foreground">Aprovar</strong> põe a
+            questão no banco de todos; <strong className="font-medium text-foreground">Voltar para a fila</strong> deixa a
+            decisão para depois. Nos dois casos, quem gerou recebe um aviso.
+          </p>
+          <ol className="grid gap-4">
+            {questions.map((q) => (
+              <IneditaCard
+                key={q.id}
+                q={q}
+                timezone={timezone}
+                badge={q.reviewedAt ? `Recusada em ${formatDateTime(q.reviewedAt, timezone)}` : "Recusada"}
+              >
+                <form action={reconsiderIneditas.bind(null, [q.id], true)}>
+                  <SubmitButton pendingText="Salvando…">
+                    <Check aria-hidden /> Aprovar
+                  </SubmitButton>
+                </form>
+                <form action={reconsiderIneditas.bind(null, [q.id], false)}>
+                  <SubmitButton variant="outline" pendingText="Salvando…">
+                    <Undo2 aria-hidden /> Voltar para a fila
+                  </SubmitButton>
+                </form>
+              </IneditaCard>
+            ))}
+          </ol>
+        </>
+      ) : (
+        <EmptyState icon={Sparkles} title="Nenhuma inédita recusada">
+          As inéditas que você recusar aparecem aqui, para aprovar depois ou voltar para a fila.
+        </EmptyState>
+      )}
     </div>
   );
 }

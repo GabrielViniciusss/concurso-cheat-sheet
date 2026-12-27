@@ -1125,6 +1125,9 @@ isOneToOne: false
 "delete_stale_ai_jobs":
 { Args: { "max_age"?: string }; Returns: number
                            },
+"delete_unlinked_retired_topics":
+{ Args: { "topic_ids"?: (string)[] }; Returns: number
+                           },
 "display_names":
 { Args: { "user_ids": (string)[] }; Returns: {
               "display_name": string,"id": string
@@ -1215,6 +1218,9 @@ isOneToOne: false
 { Args: { "f": Json,"page_offset"?: number,"page_size"?: number }; Returns: {
               "id": string,"total": number
             }[]
+                           },
+"set_inedita_review":
+{ Args: { "from_status": string,"question_ids": (string)[],"to_status": string }; Returns: number
                            },
 "start_mock_exam":
 { Args: { "target": string }; Returns: string

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ArrowLeft, Check, ChevronRight, ExternalLink, EyeOff, Flag, ListPlus, MessagesSquare, NotebookPen, Pencil, Send, ShieldCheck, Trash2, X } from "lucide-react";
+import { ArrowLeft, Check, ChevronRight, ExternalLink, EyeOff, Flag, ListPlus, MessagesSquare, NotebookPen, Pencil, Send, ShieldCheck, Trash2, Undo2, X } from "lucide-react";
 import { ConfirmAction } from "@/components/confirm-action";
 import { SubmitButton } from "@/components/forms";
 import { QuestionCard } from "@/components/questions/question-card";
@@ -13,7 +13,7 @@ import { requireUser } from "@/lib/auth/session";
 import { isUuid } from "@/lib/exams/queries";
 import { questionForumCount } from "@/lib/forum/queries";
 import { bookletUrls, getQuestion, listMyLists } from "@/lib/questions/queries";
-import { reviewIneditas } from "../../admin/moderacao/actions";
+import { reconsiderIneditas, reviewIneditas } from "../../admin/moderacao/actions";
 import { deleteManualQuestion, proposeQuestion, setHidden } from "../actions";
 
 export const metadata: Metadata = { title: "Questão" };
@@ -159,10 +159,27 @@ async function QuestionContent({ params }: { params: Promise<{ id: string }> }) 
                       </>
                     }
                     title="Recusar esta inédita?"
-                    description="Ela não entra no banco de todos e não conta no ranking. Quem gerou continua vendo a questão, marcada como recusada. Não dá para desfazer."
+                    description="Ela não entra no banco de todos e não conta no ranking. Quem gerou continua vendo a questão, marcada como recusada. A recusa pode ser revista depois."
                     confirm="Recusar"
                     pending="Salvando…"
                   />
+                </div>
+              )}
+              {question.review === "rejected" && (
+                <div className="grid gap-2 border-b pb-3">
+                  <p className="text-sm text-muted-foreground">Inédita recusada. Você pode rever a decisão.</p>
+                  <div className="flex flex-wrap gap-2">
+                    <form action={reconsiderIneditas.bind(null, [question.id], true)}>
+                      <SubmitButton pendingText="Salvando…">
+                        <Check aria-hidden /> Aprovar inédita
+                      </SubmitButton>
+                    </form>
+                    <form action={reconsiderIneditas.bind(null, [question.id], false)}>
+                      <SubmitButton variant="outline" pendingText="Salvando…">
+                        <Undo2 aria-hidden /> Voltar para a fila
+                      </SubmitButton>
+                    </form>
+                  </div>
                 </div>
               )}
               <form action={setHidden.bind(null, "question", question.id, !question.hidden)}>
@@ -170,7 +187,13 @@ async function QuestionContent({ params }: { params: Promise<{ id: string }> }) 
                   <EyeOff aria-hidden /> {question.hidden ? "Mostrar no banco" : "Ocultar do banco"}
                 </SubmitButton>
               </form>
-              <Link href={question.review === "pending" ? "/admin/moderacao?aba=ineditas" : "/admin/moderacao?aba=questoes"} className="inline-flex min-h-10 items-center gap-1.5 text-sm text-primary hover:underline">
+              <Link href={
+                  question.review === "pending"
+                    ? "/admin/moderacao?aba=ineditas"
+                    : question.review === "rejected"
+                      ? "/admin/moderacao?aba=ineditas&ver=recusadas"
+                      : "/admin/moderacao?aba=questoes"
+                } className="inline-flex min-h-10 items-center gap-1.5 text-sm text-primary hover:underline">
                 <ShieldCheck className="size-4" aria-hidden /> Moderação
               </Link>
             </div>

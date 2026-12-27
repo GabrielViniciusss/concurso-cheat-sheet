@@ -23,21 +23,26 @@ export type PendingInedita = {
   topic: string | null;
   creatorName: string;
   createdAt: string;
+  /** Last review action (rejection, or sending back to the queue). */
+  reviewedAt: string | null;
 };
 
-/** The oldest pending inéditas first, with the official answer and explanation. */
-export async function pendingIneditas(): Promise<PendingInedita[]> {
+/**
+ * Inéditas in a review state, with the official answer and explanation: the pending queue oldest first, the
+ * rejected ones most recently rejected first.
+ */
+export async function ineditasForReview(status: "pending" | "rejected"): Promise<PendingInedita[]> {
   const supabase = await createClient();
   // List the columns: `answer` is not selectable through the API; it comes from question_answer_key.
   const { data, error } = await supabase
     .from("questions")
     .select(
-      `id, format, statement, options, ai_basis, difficulty, created_by, created_at,
+      `id, format, statement, options, ai_basis, difficulty, created_by, created_at, reviewed_at,
        banca:bancas!questions_banca_id_fkey ( name ), subject:subjects ( name ), topic:subject_topics ( name )`,
     )
     .eq("origin", "ai")
-    .eq("review_status", "pending")
-    .order("created_at")
+    .eq("review_status", status)
+    .order(status === "pending" ? "created_at" : "reviewed_at", { ascending: status === "pending" })
     .limit(QUEUE_LIMIT);
   if (error) throw error;
   const rows = data ?? [];
@@ -62,6 +67,7 @@ export async function pendingIneditas(): Promise<PendingInedita[]> {
     topic: r.topic?.name ?? null,
     creatorName: r.created_by ? (names.get(r.created_by) ?? "Estudante") : "Conta excluída",
     createdAt: r.created_at,
+    reviewedAt: r.reviewed_at,
   }));
 }
 

@@ -60,6 +60,9 @@ Componente `inedita-form.tsx` e actions `generateIneditasAction` e `listFromIned
     entra no ranking e ganha fórum) ou **Recusar** (`'rejected'`: continua só com quem gerou, marcada "Inédita
     recusada na revisão", fora da busca do banco, dos simulados, do ranking e sem fórum). Nada é apagado. Quem gerou
     recebe o aviso `inedita_review` (um por revisão, com a contagem). Ver [../forum/moderation.md](../forum/moderation.md).
+12. **Rever uma recusa** (admin, "Recusadas" na mesma aba, ou a página da questão): **Aprovar** (vai para o banco de
+    todos) ou **Voltar para a fila** (`pending` de novo, com o selo "Voltou para a revisão" na fila). Quem gerou recebe
+    o aviso nos dois casos ("Sua inédita voltou para a revisão" no segundo).
 
 ## Regras e detalhes
 
@@ -91,11 +94,13 @@ Componente `inedita-form.tsx` e actions `generateIneditasAction` e `listFromIned
 - [src/lib/questions/similarity.ts](../../../src/lib/questions/similarity.ts): trechos de palavras, Jaccard,
   contenção, `checkSimilarity`.
 - `src/app/(app)/concursos/[id]/questoes/{page.tsx,actions.ts,inedita-form.tsx}`.
-- [src/lib/questions/inedita-review.ts](../../../src/lib/questions/inedita-review.ts): fila do admin
-  (`pendingIneditas`, `pendingIneditaCount`); action `reviewIneditas` em `src/app/(app)/admin/moderacao/actions.ts`.
+- [src/lib/questions/inedita-review.ts](../../../src/lib/questions/inedita-review.ts): fila e recusadas do admin
+  (`ineditasForReview`, `pendingIneditaCount`); actions `reviewIneditas` e `reconsiderIneditas` em
+  `src/app/(app)/admin/moderacao/actions.ts`.
 - Migration `20261228110000_inedita_review.sql`: colunas da revisão, gatilho, RLS, `review_ineditas`,
   `question_answer_key`, `search_questions`, `ranking` e a policy de `forum_posts`; `20261228160000_inedita_review_notice.sql`:
-  `review_ineditas` avisa quem gerou.
+  `review_ineditas` avisa quem gerou; `20261229100000_inedita_rereview.sql`: `set_inedita_review(ids, de, para)`
+  (rever a recusa) e a chave de dedupe do aviso com o estado novo e o momento.
 
 ## Testes
 
@@ -108,7 +113,9 @@ Componente `inedita-form.tsx` e actions `generateIneditasAction` e `listFromIned
   fora do ranking; o admin vê e lê o gabarito; só o admin revisa (nem a sessão de ninguém altera `review_status`);
   aprovada, todos veem, acham, discutem e ela conta no ranking; revisada não se revisa de novo; recusada fica só com
   quem gerou, fora da busca, do ranking e do fórum; quem gerou recebe o aviso da decisão (um só no lote, com a
-  contagem), e mais ninguém.
+  contagem), e mais ninguém. Rever a recusa: só o admin, só pelos passos permitidos e a partir do estado que viu;
+  voltar para a fila continua escondida dos outros e avisa; a segunda recusa também avisa (chave nova); aprovada
+  depois da recusa, todos veem e conta no ranking.
 - `src/lib/questions/model.test.ts`: selo pela revisão (`originLabel`) e "banco compartilhado" (`inSharedBank`). Com `AI_LIVE=1`, gera 2 itens de verdade (uma chamada
   pesada e uma leve, gasta cota) e confere o que foi gravado; apaga tudo no fim.
 
@@ -117,4 +124,5 @@ Componente `inedita-form.tsx` e actions `generateIneditasAction` e `listFromIned
 - A conferência por código compara com até 3000 questões da matéria; banco maior que isso compara só com as mais
   recentes.
 - A IA que confere é o modelo leve do mesmo provedor; a revisão humana vem depois, na fila do admin.
-- A recusa não se desfaz pela tela.
+- Uma inédita aprovada não volta a pendente nem é recusada depois: para tirar uma aprovada do banco, o admin usa
+  "Ocultar do banco" ou aceita uma denúncia.

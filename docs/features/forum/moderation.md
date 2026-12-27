@@ -12,7 +12,7 @@ denúncia") e revisa as inéditas da IA antes de elas aparecerem para todos
 |---|---|
 | `/admin/moderacao` | só admin (os demais recebem 404); abas `?aba=forum` (padrão), `questoes`, `ineditas`, `ocultas`, `bloqueios`, com a contagem de abertas (em `ineditas`, as pendentes) |
 | `/conta` | seção "Administração" (só admin) com os links para a moderação e para os pedidos do catálogo |
-| `/questoes/[id]` | para o admin, "Moderação" ao lado de "Ocultar do banco"; em inédita pendente, também "Aprovar inédita" e "Recusar" (e "Moderação" leva à aba `ineditas`) |
+| `/questoes/[id]` | para o admin, "Moderação" ao lado de "Ocultar do banco"; em inédita pendente, também "Aprovar inédita" e "Recusar" (e "Moderação" leva à aba `ineditas`); em inédita recusada, "Aprovar inédita" e "Voltar para a fila" (e "Moderação" leva às recusadas) |
 | Publicações no fórum | para o admin, **Ocultar/Mostrar** e **Fixar/Desafixar** direto na publicação |
 
 Página e actions em `src/app/(app)/admin/moderacao/`; leituras em `src/lib/forum/moderation.ts` e, para a fila de
@@ -42,7 +42,12 @@ inéditas, `src/lib/questions/inedita-review.ts`; formulário de bloqueio em `sr
    confirmação: fica só com quem gerou, marcada como recusada, fora da busca e do ranking) e, com mais de uma na fila,
    **Aprovar as N** (com confirmação). Todas chamam `review_ineditas`, que confere `is_admin()` e só mexe nas
    pendentes e avisa quem gerou (`inedita_review`, um aviso por pessoa e revisão). Fila vazia: "Nenhuma inédita
-   esperando revisão".
+   esperando revisão". A que voltou de uma recusa traz o selo "Voltou para a revisão".
+6. **Inéditas recusadas** (`?aba=ineditas&ver=recusadas`, o segundo botão acima da fila): as recusadas, as mais
+   recentes primeiro (até 100), com o mesmo cartão e o selo "Recusada em <data>". Ações: **Aprovar** e **Voltar para
+   a fila**, pela função `set_inedita_review(ids, 'rejected', 'approved' | 'pending')`, que confere `is_admin()`, só
+   mexe nas que ainda estão recusadas (dois admins ao mesmo tempo não desfazem um ao outro), grava em `reviewed_at`
+   e `reviewed_by` a última ação e avisa quem gerou. Vazia: "Nenhuma inédita recusada".
 
 ## Regras e detalhes
 
@@ -62,6 +67,6 @@ admin revisa inédita; quem vê antes e depois). A tela não tem teste automáti
 
 ## Limitações
 
-- Sem histórico das denúncias resolvidas nem registro de quem resolveu (a revisão das inéditas grava `reviewed_by` e
-  `reviewed_at`, sem tela de histórico).
+- Sem histórico das denúncias resolvidas nem registro de quem resolveu (a revisão das inéditas grava em
+  `reviewed_by` e `reviewed_at` só a última ação, sem tela de histórico).
 - A revisão das questões **propostas** ao banco (questão própria com "Propor ao banco") ainda não tem tela.

@@ -109,10 +109,22 @@ export async function setQuestionHidden(questionId: string, hidden: boolean): Pr
  * touches pending ones. Approved: everyone sees it. Rejected: only whoever generated it, marked.
  */
 export async function reviewIneditas(questionIds: string[], approve: boolean): Promise<void> {
+  await setIneditaReview(questionIds, "pending", approve === true ? "approved" : "rejected");
+}
+
+/**
+ * Revisits rejected inéditas: approves them after all, or sends them back to the queue. The database function only
+ * touches the ones still rejected, so two admins acting at once do not undo each other.
+ */
+export async function reconsiderIneditas(questionIds: string[], approve: boolean): Promise<void> {
+  await setIneditaReview(questionIds, "rejected", approve === true ? "approved" : "pending");
+}
+
+async function setIneditaReview(questionIds: string[], from: "pending" | "rejected", to: "approved" | "rejected" | "pending") {
   const ids = (Array.isArray(questionIds) ? questionIds : []).filter((id) => typeof id === "string" && isUuid(id)).slice(0, 200);
   if (!(await requireAdmin()) || !ids.length) return;
   const supabase = await createClient();
-  const { error } = await supabase.rpc("review_ineditas", { question_ids: ids, approve: approve === true });
+  const { error } = await supabase.rpc("set_inedita_review", { question_ids: ids, from_status: from, to_status: to });
   if (error) console.error("Reviewing inéditas failed", error.message);
   revalidatePath("/questoes", "layout");
   revalidatePath("/questoes/ranking");
