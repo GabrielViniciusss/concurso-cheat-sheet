@@ -8,6 +8,7 @@ import { requireUser } from "@/lib/auth/session";
 import { isUuid } from "@/lib/exams/queries";
 import { BLOCKED_MESSAGE, forumErrorMessage, postHref } from "@/lib/forum/model";
 import { editSchema, postSchema, reasonSchema, topicSchema } from "@/lib/forum/schemas";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 /** FormState plus where the new post lives, so the form can point at it. */
@@ -148,7 +149,8 @@ export async function reportPost(postId: string, _prev: FormState, formData: For
 
 /**
  * A saved doubt goes to the question's forum with the "resposta da IA" mark. The person may edit the text first.
- * Only doubts of the person (RLS) about questions of the shared bank.
+ * Only doubts of the person (RLS) about questions of the shared bank. The post goes in with the person's session
+ * (RLS, block and rate limit as usual); only the server sets the mark (no grant on ai_answer), with the service role.
  */
 export async function publishDoubt(doubtId: string, _prev: ForumFormState, formData: FormData): Promise<ForumFormState> {
   const user = await requireUser();
@@ -163,10 +165,12 @@ export async function publishDoubt(doubtId: string, _prev: ForumFormState, formD
   if (await blocked(supabase, user.id)) return { error: BLOCKED_MESSAGE };
   const { data, error } = await supabase
     .from("forum_posts")
-    .insert({ question_id: doubt.question_id, body: parsed.data.body, ai_answer: true })
+    .insert({ question_id: doubt.question_id, body: parsed.data.body })
     .select("id")
     .single();
   if (error) return { error: forumErrorMessage(error), values: { body: parsed.data.body } };
+  const marked = await createAdminClient().from("forum_posts").update({ ai_answer: true }).eq("id", data.id).eq("author_id", user.id);
+  if (marked.error) console.error("Marking a published doubt as an AI answer failed", marked.error.message);
   refresh();
   return { success: "Publicado no fórum da questão.", postId: data.id, href: postHref({ id: data.id, parentId: null, questionId: doubt.question_id }) };
 }

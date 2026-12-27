@@ -42,7 +42,7 @@ Migrations `supabase/migrations/20261227100000_forum_sharing_notifications.sql` 
 - `forum_posts`: alvo `question_id` **ou** `exam_id` (nunca os dois); `parent_id` para resposta (um nível só: resposta
   a uma resposta vai para a mesma raiz, por trigger, que também copia alvo e cargo e apaga o título); `title` (3–200,
   obrigatório na raiz de um tópico de concurso); `role_id` (cargo, só em tópico de concurso); `body` (Markdown, até
-  10.000); `ai_answer`; `status` (`visible`/`hidden`) e `pinned` só o admin muda (trigger); `useful_count` e
+  10.000); `ai_answer` (marca "Resposta da IA": só o servidor grava, no fluxo de [publish_doubt.md](publish_doubt.md), sem `grant` para `authenticated` desde `20261229100300`); `status` (`visible`/`hidden`) e `pinned` só o admin muda (trigger); `useful_count` e
   `reply_count` mantidos por trigger; `edited_at` (o autor editou título ou texto); `deleted_at` (o autor apagou: o
   trigger esvazia o texto e o título vira "Publicação apagada").
   - Lê: quem tem login, as visíveis; o autor e o admin também as ocultas.

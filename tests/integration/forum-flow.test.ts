@@ -56,13 +56,17 @@ describe("forum flow", () => {
     const doubt = await loadDoubt(a, saved.data!.id);
     expect(doubt.q?.owner_id).toBeNull();
 
-    const root = await a.client
-      .from("forum_posts")
-      .insert({ question_id: doubt.question_id, body: doubtPostBody(doubt), ai_answer: true })
-      .select("id, ai_answer, body")
-      .single();
+    // As publishDoubt: the post with the person's session, then the mark by the server (service role).
+    const root = await a.client.from("forum_posts").insert({ question_id: doubt.question_id, body: doubtPostBody(doubt) }).select("id").single();
     expect(root.error).toBeNull();
-    expect(root.data).toMatchObject({ ai_answer: true, body: "**Minha dúvida:** Por que é certo?\n\n**Resposta da IA:**\n\nPorque a lei diz." });
+    const marked = await adminClient().from("forum_posts").update({ ai_answer: true }).eq("id", root.data!.id).eq("author_id", a.id);
+    expect(marked.error).toBeNull();
+    const published = await a.client.from("forum_posts").select("ai_answer, body, edited_at").eq("id", root.data!.id).single();
+    expect(published.data).toEqual({
+      ai_answer: true,
+      body: "**Minha dúvida:** Por que é certo?\n\n**Resposta da IA:**\n\nPorque a lei diz.",
+      edited_at: null,
+    });
 
     const reply = await b.client.from("forum_posts").insert({ parent_id: root.data!.id, body: "Concordo." }).select("id, parent_id, question_id").single();
     expect(reply.error).toBeNull();
@@ -75,8 +79,18 @@ describe("forum flow", () => {
     expect(saved.error).toBeNull();
     const doubt = await loadDoubt(a, saved.data!.id);
     expect(doubt.q?.owner_id).toBe(a.id);
-    const post = await a.client.from("forum_posts").insert({ question_id: privateQuestion, body: doubtPostBody(doubt), ai_answer: true });
+    const post = await a.client.from("forum_posts").insert({ question_id: privateQuestion, body: doubtPostBody(doubt) });
     expect(post.error).not.toBeNull();
+  });
+
+  it("does not let a post set the AI mark by itself, on insert or update", async () => {
+    const forged = await b.client.from("forum_posts").insert({ question_id: shared, body: "Texto meu como se fosse da IA.", ai_answer: true });
+    expect(forged.error?.code).toBe("42501");
+    const own = await b.client.from("forum_posts").insert({ question_id: shared, body: "Publicação comum." }).select("id").single();
+    expect(own.error).toBeNull();
+    const update = await b.client.from("forum_posts").update({ ai_answer: true } as never).eq("id", own.data!.id);
+    expect(update.error).not.toBeNull();
+    expect((await b.client.from("forum_posts").select("ai_answer").eq("id", own.data!.id).single()).data?.ai_answer).toBe(false);
   });
 
   it("shows the minute limit as a message people understand", async () => {
