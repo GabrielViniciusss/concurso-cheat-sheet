@@ -18,7 +18,7 @@ import {
   readingFromEdital,
   readSnapshot,
 } from "@/lib/exams/retification";
-import { createDraft, getDraft, loadSnapshot, publishDraft, writeTopics, type EditalDraft } from "@/lib/exams/retification-server";
+import { cancelDraft, createDraft, getDraft, loadSnapshot, publishDraft, writeTopics, type EditalDraft } from "@/lib/exams/retification-server";
 import { ownUploadedPdf, removeFile } from "@/lib/storage";
 import { createClient } from "@/lib/supabase/server";
 
@@ -213,17 +213,29 @@ async function publish(userExamId: string, myExam: MyExam, draft: EditalDraft, n
   redirect(`/concursos/${userExamId}/edital/versoes?aviso=retificacao-concluida#versao-${published.data}`);
 }
 
-export async function cancelRetification(userExamId: string, versionId: string): Promise<FormState> {
+const CANCEL_ERRORS: Record<string, string> = {
+  changed: "Os dados do concurso já mudaram nesta retificação. Escolha entre concluir assim mesmo ou desfazer e cancelar.",
+  roles_changed:
+    "Cargos entraram ou saíram do concurso durante a retificação e não dá para desfazer isso aqui. Conclua a retificação para registrar a mudança.",
+  not_undone: "Nem tudo voltou ao que era. Confira as mudanças que restam e conclua ou tente de novo.",
+};
+
+/** Cancels the draft; with edits already made, only after undoing them (see cancelDraft). */
+export async function cancelRetification(userExamId: string, versionId: string, _prev: FormState, formData: FormData): Promise<FormState> {
   await requireUser();
   const myExam = await editableExam(userExamId);
   if (!myExam) return { error: NOT_ALLOWED };
   const { supabase, draft } = await currentDraft(myExam, versionId);
   if (!draft) return { error: NO_DRAFT };
-  const { error } = await supabase.from("exam_edital_versions").delete().eq("id", draft.id);
-  if (error) return { error: GENERIC_ERROR };
+
+  const outcome = await cancelDraft(supabase, myExam.exam.id, draft, formData.get("intent") === "desfazer");
+  if (outcome !== "cancelled" && outcome !== "undone") {
+    if (outcome !== "changed") revalidatePath(`/concursos/${userExamId}`, "layout");
+    return { error: CANCEL_ERRORS[outcome] ?? GENERIC_ERROR };
+  }
   await supabase.from("ai_jobs").delete().eq("target_id", draft.id);
   if (draft.editalPath && draft.editalPath !== myExam.exam.editalPath) await removeFile("editais", draft.editalPath);
 
   revalidatePath(`/concursos/${userExamId}`, "layout");
-  redirect(`/concursos/${userExamId}/edital?aviso=retificacao-cancelada`);
+  redirect(`/concursos/${userExamId}/edital?aviso=${outcome === "undone" ? "retificacao-desfeita" : "retificacao-cancelada"}`);
 }

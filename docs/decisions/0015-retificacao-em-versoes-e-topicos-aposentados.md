@@ -53,6 +53,10 @@ ligações (RLS); por isso a decisão fica numa função `security definer`. Res
   banco, desempenho, inéditas, propostas da IA). Consulta nova de `edital_topics` precisa fazer o mesmo.
 - O PDF de versões antigas não é mais apagado ao trocar o edital pela edição do concurso, e a limpeza de órfãos
   (`orphan_uploads`) não o considera órfão. Excluir um concurso privado apaga os PDFs de todas as versões.
-- Cancelar uma retificação apaga o rascunho e o PDF novo, mas não desfaz o que já foi editado nos dados.
+- As mudanças entram nos dados durante o rascunho (os membros já as veem). Cancelar com mudanças exige escolher:
+  concluir assim mesmo (vira versão, com aviso) ou desfazer e cancelar (volta à foto do início). Antes (até
+  2026-12-26) cancelar só apagava o rascunho e a foto, e num concurso público o admin podia deixar regras ou tópicos
+  novos para todos sem versão nem aviso. Alternativa descartada: guardar as edições do rascunho à parte e só
+  gravá-las ao concluir; exigiria duplicar as telas de edição (datas, regras, conteúdo) para escrever num rascunho.
 - O aviso `edital_update` agora leva a `/concursos/<meu>/edital/versoes#versao-N`.
 - Migration `20261228120000_edital_versions.sql`.

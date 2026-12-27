@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, type ReactNode } from "react";
 import { Sparkles } from "lucide-react";
 import { FormMessage, SubmitButton, TextareaField } from "@/components/forms";
 import { PdfUpload } from "@/components/pdf-upload";
@@ -85,8 +85,25 @@ export function ConcludeForm({ action, note, hasChanges }: { action: Action; not
   );
 }
 
-export function CancelForm({ action }: { action: (prev: FormState) => Promise<FormState> }) {
+/**
+ * Cancel. Edits made during the retificação are already in the concurso: with any, the person must either undo
+ * them or publish the version anyway (members would otherwise get them with no version and no notice).
+ */
+export function CancelForm({
+  action,
+  conclude,
+  hasChanges,
+  note,
+  children,
+}: {
+  action: Action;
+  conclude: Action;
+  hasChanges: boolean;
+  note: string | null;
+  children?: ReactNode;
+}) {
   const [state, formAction] = useActionState(action, {});
+  const [concludeState, concludeAction] = useActionState(conclude, {});
   const [confirming, setConfirming] = useState(false);
   if (!confirming) {
     return (
@@ -95,22 +112,50 @@ export function CancelForm({ action }: { action: (prev: FormState) => Promise<Fo
       </Button>
     );
   }
+  if (!hasChanges) {
+    return (
+      <form action={formAction} className="grid gap-3 rounded-lg border border-destructive/40 p-4">
+        <p className="text-sm">O PDF enviado é apagado e nenhuma versão é registrada. Os dados do concurso não mudaram.</p>
+        <FormMessage state={state} />
+        <div className="flex flex-wrap gap-2">
+          <SubmitButton variant="destructive" pendingText="Cancelando…">
+            Cancelar retificação
+          </SubmitButton>
+          <Button type="button" variant="outline" onClick={() => setConfirming(false)}>
+            Voltar
+          </Button>
+        </div>
+      </form>
+    );
+  }
   return (
-    <form action={formAction} className="grid gap-3 rounded-lg border border-destructive/40 p-4">
-      <p className="text-sm">
-        O PDF enviado é apagado e nenhuma versão é registrada. O que você já editou nos dados do concurso continua como
-        está.
-      </p>
+    <div className="grid w-full gap-4 rounded-lg border border-destructive/40 p-4">
+      <div className="grid gap-1">
+        <p className="font-medium">Estas mudanças já estão nos dados do concurso</p>
+        <p className="text-sm text-muted-foreground">
+          Quem estuda este concurso já as vê. Para não ficarem sem registro, conclua a retificação com elas ou desfaça
+          tudo antes de cancelar.
+        </p>
+      </div>
+      {children}
       <FormMessage state={state} />
+      <FormMessage state={concludeState} />
       <div className="flex flex-wrap gap-2">
-        <SubmitButton variant="destructive" pendingText="Cancelando…">
-          Cancelar retificação
-        </SubmitButton>
+        <form action={concludeAction}>
+          <input type="hidden" name="note" value={note ?? ""} />
+          <SubmitButton pendingText="Concluindo…">Concluir assim mesmo</SubmitButton>
+        </form>
+        <form action={formAction}>
+          <input type="hidden" name="intent" value="desfazer" />
+          <SubmitButton variant="destructive" pendingText="Desfazendo…">
+            Desfazer e cancelar
+          </SubmitButton>
+        </form>
         <Button type="button" variant="outline" onClick={() => setConfirming(false)}>
           Voltar
         </Button>
       </div>
-    </form>
+    </div>
   );
 }
 

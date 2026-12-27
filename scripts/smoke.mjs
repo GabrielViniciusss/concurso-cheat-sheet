@@ -51,9 +51,11 @@ const step = async (name, fn) => {
   console.log("ok");
 };
 
+let failedPage;
 try {
   const context = await browser.newContext({ viewport: { width, height: 900 }, locale: "pt-BR", timezoneId: "America/Recife", colorScheme: dark ? "dark" : "light" });
   const page = await context.newPage();
+  failedPage = page;
   page.setDefaultTimeout(20_000);
   const consoleErrors = [];
   page.on("console", (message) => {
@@ -141,6 +143,29 @@ try {
     await expect(version.getByText(/70 → 80 questões/)).toBeVisible();
     await expect(version.getByText("Mais questões no bloco específico.")).toBeVisible();
     await shot("versoes");
+  });
+
+  await step("cancelar retificação com mudança exige desfazer ou concluir", async () => {
+    // Opened by URL: wait for hydration, or the file input has no change handler yet.
+    await page.goto(`${examUrl}/edital/retificacao`, { waitUntil: "networkidle" });
+    await page.locator('input[type="file"]').setInputFiles(pdfPath);
+    await expect(page.getByText(/smoke-.*\.pdf/)).toBeVisible();
+    const useAi = page.locator('input[name="useAi"]');
+    if (await useAi.count()) await useAi.uncheck();
+    await page.getByRole("button", { name: "Começar a retificação" }).click();
+    await expect(page.getByRole("heading", { name: "Retificação em andamento" })).toBeVisible();
+    await page.goto(`${examUrl}/edital?editar=regras`);
+    await page.getByLabel("Questões", { exact: true }).fill("90");
+    await page.getByRole("button", { name: "Salvar regras" }).click();
+    await expect(page.getByText("Regras da prova salvas.")).toBeVisible();
+    await page.goto(`${examUrl}/edital/retificacao`);
+    await page.getByRole("button", { name: "Cancelar retificação" }).click();
+    await expect(page.getByText("Estas mudanças já estão nos dados do concurso")).toBeVisible();
+    await shot("cancelar-retificacao");
+    await page.getByRole("button", { name: "Desfazer e cancelar" }).click();
+    await page.waitForURL(/\/edital\?aviso=retificacao-desfeita/);
+    await page.goto(`${examUrl}/edital?editar=regras`);
+    await expect(page.getByLabel("Questões", { exact: true })).toHaveValue("80");
   });
 
   let materialUrl;
@@ -545,6 +570,11 @@ try {
   failed = true;
   console.log("FALHOU");
   console.error(error.message ?? error);
+  // Where it stopped, to see what the page showed instead.
+  if (failedPage) {
+    const file = `${shots ?? ".screenshots"}/smoke-${width}-falha.png`;
+    await failedPage.screenshot({ path: file, fullPage: true }).then(() => console.error(`Print da falha: ${file}`), () => {});
+  }
 } finally {
   await browser.close();
   await admin.from("prior_exams").delete().eq("uploaded_by", userId).eq("status", "review");

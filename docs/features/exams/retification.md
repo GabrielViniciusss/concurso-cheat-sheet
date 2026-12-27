@@ -51,7 +51,17 @@ leitores do concurso veem o histórico em "O que mudou". Decisão: [0015](../../
    `edital_sha256` pelos do PDF novo e, na primeira vez, grava o edital anterior como versão publicada (com o PDF
    antigo). Subir `edital_version` dispara o aviso `edital_update` para cada pessoa com o concurso (menos quem publicou), com link para
    `/concursos/<meu>/edital/versoes#versao-N`. A tarefa da IA é apagada.
-5. **Cancelar:** apaga o rascunho, o PDF novo e a tarefa da IA; o que já foi editado nos dados continua.
+5. **Cancelar:** o que foi aplicado ou editado durante o rascunho já está nos dados do concurso (os membros já veem).
+   Por isso, se a foto do início difere dos dados de agora, o cancelamento simples é recusado e a tela mostra a lista
+   do que mudou com duas saídas:
+   - **Concluir assim mesmo:** publica a versão com essas mudanças (passo 4), e os membros são avisados;
+   - **Desfazer e cancelar:** volta datas, nome, vagas, salário, regras e tópicos à foto do início
+     (`planUndo` + `undoToBaseline`). Tópico removido volta (o aposentado é reativado com o mesmo id e as ligações; o
+     apagado, que não tinha ligação, é recriado), e tópico criado no rascunho sai pela regra de sempre
+     (`remove_edital_topics`: aposentado se tiver ligação). Só cancela se, depois disso, não sobrar diferença.
+
+   Sem diferença, cancela direto. Em todos os casos o rascunho, o PDF novo e a tarefa da IA são apagados. Cargo que
+   entrou ou saiu por fora durante o rascunho (nenhuma tela faz isso) não é desfeito: aí só dá para concluir.
 
 ## Regras e detalhes
 
@@ -87,12 +97,15 @@ Ver "Onde". Migration `supabase/migrations/20261228120000_edital_versions.sql`.
 - `src/lib/exams/retification.test.ts`: diferença entre fotos (datas, vagas, blocos, mínimo, duração, discursiva,
   tópicos novos, retirados, alterados, matéria renomeada) com o texto em português; proposta da IA (só diferenças
   reais, "não achou" não apaga, matéria inteira faltando desmarcada, renomeação mantém id); aplicação só do que foi
-  marcado, na ordem do edital novo.
+  marcado, na ordem do edital novo; desfazer a partir da foto (datas, cargo, regras, tópicos de volta com o mesmo
+  id, criados no rascunho removidos, cargo novo ou removido só sinalizado).
 - `tests/integration/edital-versions.test.ts`: outra conta não cria, não lê, não altera nem publica versão de concurso
   alheio; um rascunho por concurso; PDF só na própria pasta; publicar sobe `edital_version`, guarda o PDF original como
   versão 1 e a lista de mudanças; membro de concurso público não vê o rascunho, lê as versões publicadas e o PDF delas
   e recebe o `edital_update` com o link de "O que mudou"; tópico com material de um membro é aposentado (a ligação
-  fica) e volta com o mesmo id; sem ligação, é apagado.
+  fica) e volta com o mesmo id; sem ligação, é apagado; admin muda regra e tópicos de um concurso público e tenta
+  cancelar: o cancelamento simples é recusado, desfazer volta tudo (o tópico com material do membro com o mesmo id) e
+  concluir assim mesmo cria a versão e avisa o membro.
 
 ## Limitações
 

@@ -109,7 +109,14 @@ async function Retification({ params }: { params: Promise<{ id: string }> }) {
               </a>
             </Button>
           )}
-          <CancelForm action={cancelRetification.bind(null, myExam.id, draft.id)} />
+          <CancelForm
+            action={cancelRetification.bind(null, myExam.id, draft.id)}
+            conclude={concludeRetification.bind(null, myExam.id, draft.id)}
+            hasChanges={soFar.length > 0}
+            note={draft.note}
+          >
+            {soFar.length > 0 && <ChangeGroups groups={soFar} />}
+          </CancelForm>
         </div>
       </section>
 

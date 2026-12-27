@@ -47,6 +47,7 @@ const NOTICES: Record<string, string> = {
   "retificacao-aplicada": "Mudanças aplicadas. Confira, ajuste o que faltar e conclua a retificação.",
   "retificacao-concluida": "Retificação registrada. Quem estuda este concurso foi avisado.",
   "retificacao-cancelada": "Retificação cancelada.",
+  "retificacao-desfeita": "Mudanças desfeitas e retificação cancelada. O concurso voltou ao que era antes dela.",
 };
 
 // One-off messages passed through ?aviso=… after a redirect.

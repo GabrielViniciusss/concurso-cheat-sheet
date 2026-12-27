@@ -730,12 +730,13 @@ export function applyProposal(mine: SnapshotRole, proposal: Proposal, ticked: Se
 export function planTopicWrites(existing: SnapshotTopic[], list: { id?: string; discipline: string; text: string }[]) {
   const old = new Map(existing.map((t, position) => [t.id, { ...t, position }]));
   const keep = new Set<string>();
-  const insert: { discipline: string; text: string; position: number }[] = [];
+  // An insert keeps the id it came with: writeTopics revives a retired topic with that id instead of a new one.
+  const insert: { id?: string; discipline: string; text: string; position: number }[] = [];
   const update: { id: string; discipline: string; text: string; position: number }[] = [];
   list.forEach((item, position) => {
     const was = item.id ? old.get(item.id) : undefined;
     if (!was || keep.has(was.id)) {
-      insert.push({ discipline: item.discipline, text: item.text, position });
+      insert.push({ ...(item.id && !keep.has(item.id) ? { id: item.id } : {}), discipline: item.discipline, text: item.text, position });
       return;
     }
     keep.add(was.id);
@@ -745,4 +746,48 @@ export function planTopicWrites(existing: SnapshotTopic[], list: { id?: string; 
   });
   const remove = existing.filter((t) => !keep.has(t.id)).map((t) => t.id);
   return { insert, update, remove, total: list.length };
+}
+
+// Undo -----------------------------------------------------------------------------------------------------------
+
+export type TopicWritePlan = ReturnType<typeof planTopicWrites>;
+
+export type UndoPlan = {
+  exam: { registration_end?: string | null; exam_date?: string | null };
+  roles: {
+    id: string;
+    update: { name?: string; vacancies?: string | null; salary?: string | null; rules?: ExamRules };
+    topics: TopicWritePlan | null;
+  }[];
+  /** Cargos added or removed meanwhile (no screen does it during a retificação): not undone. */
+  rolesChanged: boolean;
+};
+
+/**
+ * What to write to bring the concurso back to the baseline of a retificação that is being cancelled: dates, cargo
+ * fields, rules and topics. Topics gone meanwhile come back (insert rows keep the old id, so a retired one is revived
+ * as itself); topics created meanwhile leave through the usual removal (retired if something links to them).
+ */
+export function planUndo(baseline: EditalSnapshot, current: EditalSnapshot): UndoPlan {
+  const exam: UndoPlan["exam"] = {};
+  if (baseline.registrationEnd !== current.registrationEnd) exam.registration_end = baseline.registrationEnd;
+  if (baseline.examDate !== current.examDate) exam.exam_date = baseline.examDate;
+
+  const now = new Map(current.roles.map((r) => [r.id, r]));
+  const roles: UndoPlan["roles"] = [];
+  for (const was of baseline.roles) {
+    const cur = now.get(was.id);
+    if (!cur) continue;
+    const update: UndoPlan["roles"][number]["update"] = {};
+    if (was.name !== cur.name) update.name = was.name;
+    if (was.vacancies !== cur.vacancies) update.vacancies = was.vacancies;
+    if (was.salary !== cur.salary) update.salary = was.salary;
+    if (JSON.stringify(was.rules) !== JSON.stringify(cur.rules)) update.rules = was.rules;
+    const plan = planTopicWrites(cur.topics, was.topics);
+    const topics = plan.insert.length + plan.update.length + plan.remove.length > 0 ? plan : null;
+    if (Object.keys(update).length > 0 || topics) roles.push({ id: was.id, update, topics });
+  }
+  const baseIds = new Set(baseline.roles.map((r) => r.id));
+  const rolesChanged = current.roles.some((r) => !baseIds.has(r.id)) || baseline.roles.some((r) => !now.has(r.id));
+  return { exam, roles, rolesChanged };
 }

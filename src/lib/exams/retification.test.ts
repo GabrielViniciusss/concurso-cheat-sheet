@@ -6,6 +6,7 @@ import {
   diffSnapshots,
   groupChanges,
   planTopicWrites,
+  planUndo,
   proposeFromReading,
   readChanges,
   readingFromEdital,
@@ -210,5 +211,49 @@ describe("proposal from an AI reading of the new PDF", () => {
       },
     });
     expect(input).toMatchObject({ registrationEnd: "2027-02-20", vacancies: "150", rules: null, disciplines: [] });
+  });
+});
+
+describe("planUndo", () => {
+  it("brings dates, cargo fields, rules and topics back to the baseline", () => {
+    const baseline = snapshot();
+    const role = baseline.roles[0];
+    const current: EditalSnapshot = {
+      registrationEnd: "2027-02-20",
+      examDate: baseline.examDate,
+      roles: [
+        {
+          ...role,
+          vacancies: "150",
+          rules: { ...role.rules, blocks: [block("Conhecimentos Básicos", 50), block("Conhecimentos Específicos", 80)] },
+          // t2 left (retired or deleted), t3 was renamed, n1 was added during the draft.
+          topics: [role.topics[0], { ...role.topics[2], text: "Redes" }, role.topics[3], { id: "n1", discipline: "Informática", text: "LGPD" }],
+        },
+      ],
+    };
+    const plan = planUndo(baseline, current);
+    expect(plan.exam).toEqual({ registration_end: "2027-02-10" });
+    expect(plan.rolesChanged).toBe(false);
+    expect(plan.roles).toHaveLength(1);
+    expect(plan.roles[0].update).toEqual({ vacancies: "120", rules: role.rules });
+    expect(plan.roles[0].topics?.insert).toEqual([{ id: "t2", discipline: "Direito Administrativo", text: "Lei 8.112/1990", position: 1 }]);
+    expect(plan.roles[0].topics?.update).toEqual([
+      { id: "t3", discipline: "Informática", text: "Redes de computadores", position: 2 },
+      { id: "t4", discipline: "Informática", text: "Segurança da informação", position: 3 },
+    ]);
+    expect(plan.roles[0].topics?.remove).toEqual(["n1"]);
+  });
+
+  it("is empty when nothing changed, and leaves a null date restored as null", () => {
+    expect(planUndo(snapshot(), snapshot())).toEqual({ exam: {}, roles: [], rolesChanged: false });
+    const plan = planUndo(snapshot({ examDate: null }), snapshot());
+    expect(plan.exam).toEqual({ exam_date: null });
+  });
+
+  it("flags cargos added or removed meanwhile, which it does not undo", () => {
+    const baseline = snapshot();
+    const added = { ...baseline, roles: [...baseline.roles, { ...baseline.roles[0], id: "r2", name: "Escrivão" }] };
+    expect(planUndo(baseline, added)).toMatchObject({ roles: [], rolesChanged: true });
+    expect(planUndo(added, baseline).rolesChanged).toBe(true);
   });
 });

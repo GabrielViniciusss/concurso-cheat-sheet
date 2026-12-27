@@ -168,7 +168,7 @@ Pendências técnicas conhecidas (não bloqueiam):
 - Smoke do navegador: rodar contra `next start`, não `next dev`. Nesta máquina (7,5 GB, com outros serviços) o
   `next dev` com o Chromium derrubou o WSL duas vezes.
 - Retificação: a IA lê só o cargo de quem retifica (os outros cargos de um concurso público o admin ajusta à mão);
-  cancelar não desfaz edições já feitas; tópico aposentado nunca é limpo; sugestão de correção de membro vai pelo
+  tópico aposentado nunca é limpo; sugestão de correção de membro vai pelo
   fórum do concurso, sem fila própria.
 - Conferência com 70 questões renderiza 70 formulários de correção: ~2 s em produção; classificar recarrega tudo.
   Se ficar lento com provas maiores, abrir o formulário só ao clicar.

@@ -2,7 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/supabase/database.types";
 import { readRules } from "./rules";
-import type { EditalChange, EditalSnapshot, SnapshotTopic } from "./retification";
+import { diffSnapshots, planUndo, readSnapshot, type EditalChange, type EditalSnapshot, type SnapshotTopic } from "./retification";
 
 // Database side of the retificação. Every function takes the caller's client: RLS and the security definer
 // functions (remove_edital_topics, publish_edital_version) decide what the caller may change.
@@ -60,7 +60,7 @@ export async function writeTopics(
   supabase: Client,
   roleId: string,
   plan: {
-    insert: { discipline: string; text: string; position: number }[];
+    insert: { id?: string; discipline: string; text: string; position: number }[];
     update: { id: string; discipline: string; text: string; position: number }[];
     remove: string[];
   },
@@ -69,14 +69,17 @@ export async function writeTopics(
   if (insert.length > 0) {
     const retired = await supabase.from("edital_topics").select("id, discipline, text").eq("role_id", roleId).not("retired_at", "is", null);
     if (retired.error) return { error: retired.error.message };
+    // A row that names a retired topic (undoing a retificação) revives that one; otherwise the same matéria and text.
+    const byId = new Set(retired.data.map((t) => t.id));
     const pool = new Map<string, string>();
     for (const t of retired.data) if (!pool.has(topicKey(t))) pool.set(topicKey(t), t.id);
     const revive: typeof plan.update = [];
     insert = insert.filter((row) => {
-      const id = pool.get(topicKey(row));
+      const id = row.id && byId.has(row.id) ? row.id : pool.get(topicKey(row));
       if (!id) return true;
-      pool.delete(topicKey(row));
-      revive.push({ id, ...row });
+      byId.delete(id);
+      for (const [key, value] of pool) if (value === id) pool.delete(key);
+      revive.push({ id, discipline: row.discipline, text: row.text, position: row.position });
       return false;
     });
     for (const row of revive) {
@@ -99,7 +102,9 @@ export async function writeTopics(
     if (error) return { error: error.message };
   }
   if (insert.length > 0) {
-    const { error } = await supabase.from("edital_topics").insert(insert.map((row) => ({ ...row, role_id: roleId })));
+    const { error } = await supabase
+      .from("edital_topics")
+      .insert(insert.map((row) => ({ discipline: row.discipline, text: row.text, position: row.position, role_id: roleId })));
     if (error) return { error: error.message };
   }
   return { error: null };
@@ -195,4 +200,69 @@ export async function retiredTopics(supabase: Client, roleId: string): Promise<S
     .order("position");
   if (error) throw error;
   return data;
+}
+
+/**
+ * Brings the concurso back to the baseline of a retificação being cancelled. Returns whether cargos were added or
+ * removed meanwhile (not undone: the caller must not cancel then).
+ */
+export async function undoToBaseline(
+  supabase: Client,
+  examId: string,
+  baseline: EditalSnapshot,
+  current: EditalSnapshot,
+): Promise<{ error: string | null; rolesChanged: boolean }> {
+  const plan = planUndo(baseline, current);
+  if (Object.keys(plan.exam).length > 0) {
+    const { error } = await supabase.from("exams").update(plan.exam).eq("id", examId);
+    if (error) return { error: error.message, rolesChanged: plan.rolesChanged };
+  }
+  for (const role of plan.roles) {
+    if (Object.keys(role.update).length > 0) {
+      const { rules, ...fields } = role.update;
+      const { error } = await supabase
+        .from("exam_roles")
+        .update({ ...fields, ...(rules ? { rules: rules as unknown as NonNullable<Json> } : {}) })
+        .eq("id", role.id);
+      if (error) return { error: error.message, rolesChanged: plan.rolesChanged };
+    }
+    if (role.topics) {
+      const written = await writeTopics(supabase, role.id, role.topics);
+      if (written.error) return { error: written.error, rolesChanged: plan.rolesChanged };
+    }
+  }
+  return { error: null, rolesChanged: plan.rolesChanged };
+}
+
+export type CancelOutcome = "cancelled" | "undone" | "changed" | "not_undone" | "roles_changed" | "error";
+
+/**
+ * Cancels a draft. Edits made during it are already in the concurso's data: with any, a plain cancel is refused
+ * ("changed": members would get them with no version and no notice); "undo" first brings the data back to the
+ * baseline and cancels only if nothing is left. The draft row goes; the PDF and the AI job are the caller's.
+ */
+export async function cancelDraft(
+  supabase: Client,
+  examId: string,
+  draft: { id: string; baseline: unknown },
+  undo: boolean,
+): Promise<CancelOutcome> {
+  const baseline = readSnapshot(draft.baseline);
+  let undone = false;
+  if (baseline) {
+    const current = await loadSnapshot(supabase, examId);
+    if (diffSnapshots(baseline, current).length > 0) {
+      if (!undo) return "changed";
+      const result = await undoToBaseline(supabase, examId, baseline, current);
+      if (result.error) {
+        console.error("undo retificação", result.error);
+        return "error";
+      }
+      if (diffSnapshots(baseline, await loadSnapshot(supabase, examId)).length > 0) return result.rolesChanged ? "roles_changed" : "not_undone";
+      undone = true;
+    }
+  }
+  const { error } = await supabase.from("exam_edital_versions").delete().eq("id", draft.id).eq("status", "draft");
+  if (error) return "error";
+  return undone ? "undone" : "cancelled";
 }

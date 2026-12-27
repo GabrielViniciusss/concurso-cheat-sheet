@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { diffSnapshots } from "@/lib/exams/retification";
-import { createDraft, loadSnapshot, publishDraft, writeTopics } from "@/lib/exams/retification-server";
+import { cancelDraft, createDraft, getDraft, loadSnapshot, publishDraft, writeTopics } from "@/lib/exams/retification-server";
 import { adminClient, createTestUser, deleteTestUser, type TestUser } from "./helpers";
 
 // Retificação do edital: who starts and publishes a version (whoever can edit the concurso), who reads it (readers
@@ -221,5 +221,41 @@ describe("edital versions of a public concurso", () => {
     expect(back.error).toBeNull();
     const snapshot = await loadSnapshot(member.client, publicExam);
     expect(snapshot.roles[0].topics).toEqual([{ id: redes, discipline: "Informática", text: "Redes" }]);
+  });
+
+  it("cancelling with edits already made: refused, then undone; or concluded anyway, which tells the members", async () => {
+    const rules = { blocks: [{ name: "Específicos", questions: 70, weight: 1, format: "true_false", penalty: 1, minScore: null }] };
+    const set = await admin.client.from("exam_roles").update({ rules }).eq("id", publicRole);
+    expect(set.error).toBeNull();
+    const before = await loadSnapshot(admin.client, publicExam);
+    const redes = before.roles[0].topics[0].id;
+
+    const draft = await createDraft(admin.client, { examId: publicExam, editalPath: await upload(admin, "meia"), sha256: sha(), note: null, baseline: before });
+    expect(draft.error).toBeNull();
+    const draftRow = { id: draft.data!.id, baseline: before };
+    // Half of a retificação: one more question in the block, a topic out (it has a member's link: retired), one in.
+    const changedRules = { blocks: [{ ...rules.blocks[0], questions: 80 }] };
+    expect((await admin.client.from("exam_roles").update({ rules: changedRules }).eq("id", publicRole)).error).toBeNull();
+    const written = await writeTopics(admin.client, publicRole, { insert: [{ discipline: "Informática", text: "LGPD", position: 0 }], update: [], remove: [redes] });
+    expect(written.error).toBeNull();
+
+    expect(await cancelDraft(admin.client, publicExam, draftRow, false)).toBe("changed");
+    expect((await getDraft(admin.client, publicExam))?.id).toBe(draftRow.id);
+
+    expect(await cancelDraft(admin.client, publicExam, draftRow, true)).toBe("undone");
+    expect(await loadSnapshot(member.client, publicExam)).toEqual(before);
+    expect(await getDraft(admin.client, publicExam)).toBeNull();
+    expect((await member.client.from("material_topics").select("topic_id").eq("topic_id", redes)).data).toHaveLength(1);
+
+    const again = await createDraft(admin.client, { examId: publicExam, editalPath: await upload(admin, "inteira"), sha256: sha(), note: null, baseline: before });
+    expect(again.error).toBeNull();
+    expect((await admin.client.from("exam_roles").update({ rules: changedRules }).eq("id", publicRole)).error).toBeNull();
+    const changes = diffSnapshots(before, await loadSnapshot(admin.client, publicExam));
+    expect(changes).toHaveLength(1);
+    const published = await publishDraft(admin.client, again.data!.id, changes);
+    expect(published.error).toBeNull();
+    expect(published.data).toBe(3);
+    const notices = await member.client.from("notifications").select("href").eq("kind", "edital_update").order("created_at");
+    expect(notices.data?.map((n) => n.href)).toContain(`/concursos/${memberUserExam}/edital/versoes#versao-3`);
   });
 });
