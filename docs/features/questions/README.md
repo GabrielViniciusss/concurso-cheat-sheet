@@ -46,8 +46,8 @@ Três origens de questão, sempre identificadas na tela:
 | `/concursos/[id]/questoes/provas` | provas da banca no banco, procurar na web, importar PDF público, pedido de ajuda ([prior_search.md](prior_search.md)) |
 
 Código: `src/lib/questions/` (`model.ts` puro: rótulos, filtros, Markdown escapado, contagem; `queries.ts`;
-`import.ts` grava a extração; `schemas.ts`; `profile.ts` e `profile-queries.ts` o perfil da banca; `ineditas.ts`,
-`inedita-prompts.ts` e `similarity.ts` as inéditas), `src/lib/prior-search/` (busca, download e pedido de ajuda das
+`import.ts` grava a extração; `schemas.ts`; `profile.ts`, `profile-queries.ts` e `profile-cache.ts` o perfil da
+banca, em cache por banca; `ineditas.ts`, `inedita-prompts.ts` e `similarity.ts` as inéditas), `src/lib/prior-search/` (busca, download e pedido de ajuda das
 provas anteriores), `src/components/questions/`, `src/app/(app)/questoes/`.
 
 ## Dados

@@ -4,6 +4,7 @@ import { AiError, aiErrorMessage } from "@/lib/ai";
 import { getCurrentUser } from "@/lib/auth/session";
 import { isUuid } from "@/lib/exams/queries";
 import { CLASSIFY_FAILED, ClassifyError, advanceClassification } from "@/lib/questions/ai-classify-job";
+import { expireProfileOfExam } from "@/lib/questions/profile-cache";
 
 // Classifies one chunk of an uploaded exam's questions; the conference screen calls it in a loop. The free Gemini
 // tier can take a while per chunk.
@@ -19,6 +20,8 @@ export async function POST(request: NextRequest, ctx: { params: Promise<{ examId
   if (!isUuid(examId) || !body.success) return NextResponse.json({ error: "Pedido inválido." }, { status: 400 });
   try {
     const summary = await advanceClassification(examId, user.id, body.data);
+    // An admin can classify a published exam: its banca's profile changes.
+    await expireProfileOfExam(examId);
     return NextResponse.json({ summary });
   } catch (error) {
     if (error instanceof AiError) return NextResponse.json({ error: aiErrorMessage(error), code: error.code }, { status: 503 });

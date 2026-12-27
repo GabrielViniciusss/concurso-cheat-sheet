@@ -6,6 +6,7 @@ import { fieldErrorsOf, type FormState } from "@/lib/auth/schemas";
 import { requireUser } from "@/lib/auth/session";
 import { isUuid } from "@/lib/exams/queries";
 import { blockSchema } from "@/lib/forum/schemas";
+import { expireProfileOfQuestion } from "@/lib/questions/profile-cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -98,6 +99,7 @@ export async function resolveQuestionReports(questionId: string, accepted: boole
 export async function setQuestionHidden(questionId: string, hidden: boolean): Promise<void> {
   if (!(await requireAdmin()) || !isUuid(questionId)) return;
   await createAdminClient().from("questions").update({ hidden }).eq("id", questionId);
+  await expireProfileOfQuestion(questionId);
   revalidatePath("/questoes", "layout");
   refresh();
 }

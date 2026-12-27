@@ -8,6 +8,7 @@ import { requireUser } from "@/lib/auth/session";
 import { isUuid } from "@/lib/exams/queries";
 import { answerFor, downloadPdf, readAnswerKey, readBooklet, saveExtraction, sha256 } from "@/lib/questions/import";
 import { escapeMarkdown } from "@/lib/questions/model";
+import { expireExamProfile } from "@/lib/questions/profile-cache";
 import { getPriorExam } from "@/lib/questions/queries";
 import { classifySchema, editQuestionSchema, uploadExamSchema } from "@/lib/questions/schemas";
 import { createClient } from "@/lib/supabase/server";
@@ -169,7 +170,8 @@ export async function answerKeySections(examId: string) {
 
 export async function saveQuestion(questionId: string, examId: string, _prev: FormState, formData: FormData): Promise<FormState> {
   await requireUser();
-  if (!isUuid(questionId) || !(await editableExam(examId))) return { error: "Esta prova não pode mais ser editada." };
+  const exam = isUuid(questionId) ? await editableExam(examId) : null;
+  if (!exam) return { error: "Esta prova não pode mais ser editada." };
   const parsed = editQuestionSchema.safeParse({
     statement: formData.get("statement"),
     options: formData.getAll("option"),
@@ -201,6 +203,7 @@ export async function saveQuestion(questionId: string, examId: string, _prev: Fo
     })
     .eq("id", questionId);
   if (error) return { error: GENERIC_ERROR };
+  expireExamProfile(exam);
   revalidatePath(`/questoes/provas/${examId}`);
   return { success: "Questão salva." };
 }
@@ -230,7 +233,8 @@ export async function classifyQuestions(examId: string | null, _prev: FormState,
   });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? GENERIC_ERROR };
   const form = parsed.data;
-  if (examId && !(await editableExam(examId))) return { error: "Esta prova não pode mais ser editada." };
+  const exam = examId ? await editableExam(examId) : null;
+  if (examId && !exam) return { error: "Esta prova não pode mais ser editada." };
   if (!form.subject && form.topic) return { error: "Para definir o assunto, informe também a matéria." };
   if (!form.subject && form.difficulty === "keep") return { error: "Escolha a matéria ou a dificuldade." };
 
@@ -252,6 +256,7 @@ export async function classifyQuestions(examId: string | null, _prev: FormState,
   query = examId ? query.eq("prior_exam_id", examId) : query.eq("owner_id", user.id);
   const { data, error } = await query.select("id");
   if (error) return { error: GENERIC_ERROR };
+  expireExamProfile(exam);
   revalidatePath(examId ? `/questoes/provas/${examId}` : "/questoes");
   const n = data?.length ?? 0;
   return { success: n === 1 ? "1 questão classificada." : `${n} questões classificadas.` };
@@ -263,6 +268,7 @@ export async function publishExam(examId: string) {
   if (!exam || exam.status !== "review") return;
   const supabase = await createClient();
   await supabase.from("prior_exams").update({ status: "published" }).eq("id", examId);
+  expireExamProfile({ ...exam, status: "published" });
   revalidatePath("/questoes", "layout");
   redirect(`/questoes/provas/${examId}?aviso=prova-publicada`);
 }
@@ -281,11 +287,13 @@ export async function discardExam(examId: string) {
 /** Base text edited during the check. */
 export async function saveContext(contextId: string, examId: string, formData: FormData) {
   await requireUser();
-  if (!isUuid(contextId) || !(await editableExam(examId))) return;
+  const exam = isUuid(contextId) ? await editableExam(examId) : null;
+  if (!exam) return;
   const text = String(formData.get("text") ?? "").trim();
   if (!text) return;
   const supabase = await createClient();
   await supabase.from("question_contexts").update({ text: escapeMarkdown(text).slice(0, 30000) }).eq("id", contextId);
+  expireExamProfile(exam);
   revalidatePath(`/questoes/provas/${examId}`);
 }
 

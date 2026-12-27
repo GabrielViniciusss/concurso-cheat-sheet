@@ -8,6 +8,7 @@ import { requireUser } from "@/lib/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isUuid } from "@/lib/exams/queries";
 import { filterName, parseFilter, type BankFilter } from "@/lib/questions/model";
+import { expireBancaProfile, expireProfileOfExam, expireProfileOfQuestion } from "@/lib/questions/profile-cache";
 import { searchIds } from "@/lib/questions/queries";
 import { listNameSchema, manualQuestionSchema, reportSchema } from "@/lib/questions/schemas";
 import { MAX_BLOCKS_PER_DAY } from "@/lib/schedule/model";
@@ -359,6 +360,9 @@ export async function setHidden(target: "question" | "exam" | "banca", id: strin
   if (target === "question") await admin.from("questions").update({ hidden }).eq("id", id);
   else if (target === "exam") await admin.from("prior_exams").update({ hidden }).eq("id", id);
   else await admin.from("bancas").update({ originals_hidden: hidden }).eq("id", id);
+  if (target === "question") await expireProfileOfQuestion(id);
+  else if (target === "exam") await expireProfileOfExam(id);
+  else expireBancaProfile(id);
   revalidatePath("/questoes", "layout");
 }
 

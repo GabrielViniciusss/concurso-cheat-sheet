@@ -3,7 +3,8 @@
 
 import type { QuestionFormat } from "./model";
 
-export type ProfileQuestion = {
+/** A question as read from the bank, before the profile measures it. */
+export type ProfileSource = {
   examId: string;
   year: number;
   role: string;
@@ -13,6 +14,23 @@ export type ProfileQuestion = {
   options: string[];
   /** Text of the shared base text (texto-base), when the question has one. */
   context: string | null;
+  hasFigure: boolean;
+  subject: { id: string; name: string } | null;
+  topic: { id: string; name: string } | null;
+};
+
+/** What the profile needs of a question: measured once, so the cached sample carries no text. */
+export type ProfileQuestion = {
+  examId: string;
+  year: number;
+  role: string;
+  format: QuestionFormat;
+  statementWords: number;
+  /** Word count of each option (multiple choice only). */
+  optionWords: number[];
+  negative: boolean;
+  julgue: boolean;
+  sharedContext: boolean;
   hasFigure: boolean;
   subject: { id: string; name: string } | null;
   topic: { id: string; name: string } | null;
@@ -73,8 +91,86 @@ export function isNegative(statement: string) {
   return NEGATIVE_UPPER.test(statement) || NEGATIVE_ANY.test(statement);
 }
 
-export function asksToJudge(question: Pick<ProfileQuestion, "statement" | "context">) {
+export function asksToJudge(question: Pick<ProfileSource, "statement" | "context">) {
   return JULGUE.test(question.statement) || (question.context !== null && JULGUE.test(question.context));
+}
+
+export function profileQuestion(source: ProfileSource): ProfileQuestion {
+  return {
+    examId: source.examId,
+    year: source.year,
+    role: source.role,
+    format: source.format,
+    statementWords: wordCount(source.statement),
+    optionWords: source.format === "multiple_choice" ? source.options.map(wordCount) : [],
+    negative: isNegative(source.statement),
+    julgue: asksToJudge(source),
+    sharedContext: source.context !== null,
+    hasFigure: source.hasFigure,
+    subject: source.subject,
+    topic: source.topic,
+  };
+}
+
+/**
+ * The cached form of a banca's sample (src/lib/questions/profile-queries.ts): exams, matérias and assuntos once,
+ * and one row of numbers per question, small enough for a shared cache entry even at 6000 questions.
+ * Row: [exam, format (1 = certo/errado), statement words, flags (1 negative, 2 julgue, 4 texto-base, 8 figure),
+ * matéria (-1 none), assunto (-1 none), ...option words].
+ */
+export type BancaSample = {
+  exams: { id: string; year: number; role: string }[];
+  subjects: { id: string; name: string }[];
+  topics: { id: string; name: string }[];
+  rows: number[][];
+};
+
+export function packSample(questions: ProfileQuestion[]): BancaSample {
+  const sample: BancaSample = { exams: [], subjects: [], topics: [], rows: [] };
+  const index = <T extends { id: string }>(list: T[], seen: Map<string, number>, item: T) => {
+    let i = seen.get(item.id);
+    if (i === undefined) {
+      i = list.push(item) - 1;
+      seen.set(item.id, i);
+    }
+    return i;
+  };
+  const exams = new Map<string, number>();
+  const subjects = new Map<string, number>();
+  const topics = new Map<string, number>();
+  for (const q of questions) {
+    const flags = (q.negative ? 1 : 0) | (q.julgue ? 2 : 0) | (q.sharedContext ? 4 : 0) | (q.hasFigure ? 8 : 0);
+    sample.rows.push([
+      index(sample.exams, exams, { id: q.examId, year: q.year, role: q.role }),
+      q.format === "true_false" ? 1 : 0,
+      q.statementWords,
+      flags,
+      q.subject ? index(sample.subjects, subjects, { id: q.subject.id, name: q.subject.name }) : -1,
+      q.topic ? index(sample.topics, topics, { id: q.topic.id, name: q.topic.name }) : -1,
+      ...q.optionWords,
+    ]);
+  }
+  return sample;
+}
+
+export function unpackSample(sample: BancaSample): ProfileQuestion[] {
+  return sample.rows.map(([exam, format, statementWords, flags, subject, topic, ...optionWords]) => {
+    const e = sample.exams[exam];
+    return {
+      examId: e.id,
+      year: e.year,
+      role: e.role,
+      format: format === 1 ? "true_false" : "multiple_choice",
+      statementWords,
+      optionWords,
+      negative: (flags & 1) !== 0,
+      julgue: (flags & 2) !== 0,
+      sharedContext: (flags & 4) !== 0,
+      hasFigure: (flags & 8) !== 0,
+      subject: subject >= 0 ? sample.subjects[subject] : null,
+      topic: topic >= 0 ? sample.topics[topic] : null,
+    };
+  });
 }
 
 function weightedMedian(values: { value: number; weight: number }[]) {
@@ -119,12 +215,12 @@ export function computeProfile(all: ProfileQuestion[], area: ProfileArea = {}): 
   for (const q of questions) {
     const w = weight(q);
     formats[q.format] += w;
-    if (isNegative(q.statement)) style.negative += w;
-    if (asksToJudge(q)) style.julgue += w;
-    if (q.context !== null) style.sharedContext += w;
+    if (q.negative) style.negative += w;
+    if (q.julgue) style.julgue += w;
+    if (q.sharedContext) style.sharedContext += w;
     if (q.hasFigure) style.figure += w;
-    statementWords.push({ value: wordCount(q.statement), weight: w });
-    if (q.format === "multiple_choice") for (const o of q.options) optionWords.push({ value: wordCount(o), weight: w });
+    statementWords.push({ value: q.statementWords, weight: w });
+    if (q.format === "multiple_choice") for (const value of q.optionWords) optionWords.push({ value, weight: w });
 
     if (!q.subject) {
       unclassified += 1;

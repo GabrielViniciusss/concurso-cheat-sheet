@@ -4,10 +4,14 @@ import {
   baseLine,
   computeProfile,
   isNegative,
+  packSample,
+  profileQuestion,
   profileSummary,
   recencyWeight,
+  unpackSample,
   wordCount,
   type ProfileQuestion,
+  type ProfileSource,
 } from "./profile";
 
 const law = { id: "s-law", name: "Direito Administrativo" };
@@ -15,8 +19,8 @@ const pt = { id: "s-pt", name: "Língua Portuguesa" };
 const acts = { id: "t-acts", name: "Atos administrativos" };
 const crase = { id: "t-crase", name: "Crase" };
 
-function q(partial: Partial<ProfileQuestion>): ProfileQuestion {
-  return {
+function q(partial: Partial<ProfileSource>): ProfileQuestion {
+  return profileQuestion({
     examId: "e1",
     year: 2025,
     role: "Analista Judiciário",
@@ -28,7 +32,7 @@ function q(partial: Partial<ProfileQuestion>): ProfileQuestion {
     subject: law,
     topic: acts,
     ...partial,
-  };
+  });
 }
 
 describe("recencyWeight", () => {
@@ -114,6 +118,27 @@ describe("computeProfile", () => {
     expect(profile.smallSample).toBe(true);
     expect(profile.length.optionWords).toBeNull();
     expect(profileSummary(profile, "FGV")).toContain("ainda não há questões");
+  });
+});
+
+describe("packed sample", () => {
+  it("keeps every measure through the cache form", () => {
+    const questions = [
+      q({ examId: "a", year: 2024, statement: "Julgue: o ato NÃO é nulo.", context: "Texto-base." }),
+      q({ examId: "a", year: 2024, subject: pt, topic: null, hasFigure: true }),
+      q({ examId: "b", year: 2026, format: "multiple_choice", options: ["um dois", "um"], subject: null, topic: null }),
+    ];
+    const sample = packSample(questions);
+    expect(sample.exams).toHaveLength(2);
+    expect(sample.subjects).toHaveLength(2);
+    expect(sample.topics).toHaveLength(1);
+    expect(unpackSample(JSON.parse(JSON.stringify(sample)))).toEqual(questions);
+    expect(computeProfile(unpackSample(sample))).toEqual(computeProfile(questions));
+  });
+
+  it("carries no text of the questions", () => {
+    const sample = packSample([q({ statement: "Enunciado secreto da prova." })]);
+    expect(JSON.stringify(sample)).not.toContain("secreto");
   });
 });
 

@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { adminClient, createTestUser, deleteTestUser, type TestUser } from "./helpers";
 
-// Banca profile and inéditas: the profile reads published exams of a banca (the same query as
-// src/lib/questions/profile-queries.ts); an inédita is written only by the server (service role) and then
+// Banca profile and inéditas: the profile's cached sample (src/lib/questions/profile-queries.ts) reads only what
+// everyone sees of a banca, with the server client; an inédita is written only by the server (service role) and then
 // belongs to the shared bank once an admin approves it, found by its style banca, with the answer still hidden until
 // answered.
 
@@ -18,6 +18,7 @@ let liveStart: string | null = null;
 // The live run calls generateIneditas as user b: the server client becomes b's signed-in client.
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => b.client }));
+vi.mock("next/cache", () => ({ cacheTag: () => {}, cacheLife: () => {}, revalidateTag: () => {} }));
 const sha = () => Array.from({ length: 64 }, () => "0123456789abcdef"[Math.floor(Math.random() * 16)]).join("");
 
 beforeAll(async () => {
@@ -66,27 +67,40 @@ afterAll(async () => {
   if (bancaId) await admin.from("bancas").delete().eq("id", bancaId);
 });
 
-describe("banca profile query", () => {
-  it("reads the published questions of the banca with exam, matéria and context", async () => {
-    const { data, error } = await b.client
+describe("banca profile sample", () => {
+  it("reads the published questions of the banca with exam, matéria and style, and no text", async () => {
+    const { loadBancaSample, loadBancaQuestions } = await import("@/lib/questions/profile-queries");
+    const questions = await loadBancaQuestions(bancaId);
+    expect(questions).toHaveLength(1);
+    expect(questions[0]).toMatchObject({ year: 2025, role: "Analista Judiciário", julgue: true, subject: { id: subjectId } });
+    expect(JSON.stringify(await loadBancaSample(bancaId))).not.toContain("o ato é nulo");
+  });
+
+  it("leaves out exams in review and banca originals an admin hid, whoever asks", async () => {
+    const { loadBancaQuestions } = await import("@/lib/questions/profile-queries");
+    const path = `${a.id}/prova-review-${Date.now()}.pdf`;
+    await a.client.storage.from("provas").upload(path, new Blob(["%PDF-1.4\n"], { type: "application/pdf" }));
+    const review = await a.client
+      .from("prior_exams")
+      .insert({ banca_id: bancaId, year: 2026, organization: "TJ", role: "Técnico", format: "true_false", booklet_path: path, booklet_sha256: sha() })
+      .select("id")
+      .single();
+    expect(review.error).toBeNull();
+    const q = await a.client
       .from("questions")
-      .select(
-        `id, format, statement, options, context_id, has_figure,
-         subject:subjects ( id, name ), topic:subject_topics ( id, name ),
-         exam:prior_exams!inner ( id, year, role )`,
-      )
-      .eq("origin", "original")
-      .eq("hidden", false)
-      .eq("exam.banca_id", bancaId)
-      .eq("exam.status", "published")
-      .eq("exam.hidden", false)
-      .order("created_at", { ascending: false })
-      .order("id")
-      .range(0, 999);
-    expect(error).toBeNull();
-    expect(data).toHaveLength(1);
-    expect(data![0].exam).toMatchObject({ year: 2025, role: "Analista Judiciário" });
-    expect(data![0].subject?.id).toBe(subjectId);
+      .insert({ origin: "original", prior_exam_id: review.data!.id, number: 1, format: "true_false", statement: "Em conferência.", options: [] });
+    expect(q.error).toBeNull();
+    expect(await loadBancaQuestions(bancaId)).toHaveLength(1);
+
+    const admin = adminClient();
+    await admin.from("bancas").update({ originals_hidden: true }).eq("id", bancaId);
+    try {
+      expect(await loadBancaQuestions(bancaId)).toEqual([]);
+    } finally {
+      await admin.from("bancas").update({ originals_hidden: false }).eq("id", bancaId);
+      await admin.from("prior_exams").delete().eq("id", review.data!.id);
+      await admin.storage.from("provas").remove([path]);
+    }
   });
 });
 
