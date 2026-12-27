@@ -80,6 +80,15 @@ Correções pedidas pelo dono, na ordem; itens 1 e 2 primeiro, o 6 só depois do
 - [x] 7. Integração 146 passam (8 pulados: IA ao vivo), PDFs reais 8/8, smoke nas duas larguras e nos dois temas
   (`--dark`); prints em `.screenshots/revisao/`.
 
+## Segunda revisão (2026-12-26, commit c7667d5)
+
+- [x] 1. Cancelar retificação com mudanças exige "Concluir assim mesmo" ou "Desfazer e cancelar" (volta à foto do
+  início, tópicos com o mesmo id) ([features/exams/retification.md](features/exams/retification.md)).
+- [x] 2. `edital_sha256` só o servidor grava, dos bytes do PDF na pasta de quem chama; `edital_version` só
+  `publish_edital_version` sobe.
+- [x] 3. Aviso `inedita_review` a quem gerou quando o admin revisa; dispensar a linha "já está no catálogo" da cópia
+  privada (some também quando a pessoa já entrou no do catálogo).
+
 ## Próximo passo
 
 1. **Adaptador da Anthropic** quando houver chave (carregar a skill `claude-api` antes; modelos da decisão 0004),
@@ -178,5 +187,3 @@ Pendências técnicas conhecidas (não bloqueiam):
 - Erro de hidratação no menu inferior visto só no `next dev` durante compilação sob demanda (servidor renderiza o
   menu do concurso anterior); não aparece no build de produção (smoke completo sem erros no console). Investigar se
   voltar a aparecer.
-- Cópia privada: a linha "já está no catálogo" no cabeçalho continua enquanto a pessoa mantiver a cópia, sem como
-  dispensar ([decisions/0013](decisions/0013-concurso-duplicado-e-catalogo.md)).

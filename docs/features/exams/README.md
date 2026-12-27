@@ -63,7 +63,9 @@ Migration `supabase/migrations/20261221100000_exams_and_materials.sql`.
   `created_by`, `published_at`. Publicadas: lê quem lê o concurso; rascunho: só quem edita, que também cria, muda a
   nota e apaga (só rascunho). `edital_path` do rascunho só na pasta de quem grava ([retification.md](retification.md)).
 - `user_exams` (meu concurso, privado): `user_id`, `exam_id`, `role_id` (chave composta garante que o cargo é do
-  mesmo concurso), `preferences` (`jsonb`, preferências de estudo: formato em [../schedule/README.md](../schedule/README.md#dados)). Único por (usuário, cargo).
+  mesmo concurso), `preferences` (`jsonb`, preferências de estudo: formato em [../schedule/README.md](../schedule/README.md#dados)),
+  `catalog_hint_dismissed` (concurso do catálogo cuja linha "já está no catálogo" a pessoa dispensou na cópia
+  privada, [publish_and_duplicates.md](publish_and_duplicates.md)). Único por (usuário, cargo).
 - Funções: `can_read_exam(id)`, `can_edit_exam(id)`, `role_exam(role_id)` (security definer, usadas nas policies);
   `remove_edital_topics(ids)` (apaga os tópicos sem ligação e aposenta os ligados, de um concurso que quem chama
   edita); `publish_edital_version(rascunho, mudanças)` (publica como `edital_version + 1`, troca o PDF do concurso e

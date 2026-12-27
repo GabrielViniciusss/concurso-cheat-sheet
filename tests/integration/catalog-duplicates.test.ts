@@ -92,6 +92,15 @@ describe("catalog_matches", () => {
     expect(data).toEqual([{ id: catalogId, title: `Tribunal de Justiça Teste ${tag}`, organization: "Órgão  de Teste", same_edital: false }]);
   });
 
+  it("lets only the owner dismiss the header line of their copy", async () => {
+    const mine = await owner.client.from("user_exams").select("id").eq("exam_id", copyId).single();
+    const dismissed = await owner.client.from("user_exams").update({ catalog_hint_dismissed: catalogId }).eq("id", mine.data!.id).select("catalog_hint_dismissed");
+    expect(dismissed.data).toEqual([{ catalog_hint_dismissed: catalogId }]);
+    const meddled = await other.client.from("user_exams").update({ catalog_hint_dismissed: null }).eq("id", mine.data!.id).select("id");
+    expect(meddled.data ?? []).toEqual([]);
+    await owner.client.from("user_exams").update({ catalog_hint_dismissed: null }).eq("id", mine.data!.id);
+  });
+
   it("matches by the same edital file even with another title", async () => {
     const twin = await privateExam(other, { title: `Nome diferente ${tag}`, edital_sha256: SHA });
     // toPublishId (same file) is still private: no catalog match yet.

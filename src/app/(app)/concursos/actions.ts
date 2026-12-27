@@ -202,3 +202,12 @@ export async function saveTopics(userExamId: string, _prev: FormState, formData:
   revalidatePath(`/concursos/${userExamId}`, "layout");
   return { success: diff.total === 1 ? "1 tópico salvo." : `${diff.total} tópicos salvos.` };
 }
+
+/** Hides the "já está no catálogo" line of a private copy for this catalog concurso (decision 0013). */
+export async function dismissCatalogHint(userExamId: string, catalogExamId: string): Promise<void> {
+  await requireUser();
+  const supabase = await createClient();
+  const { error } = await supabase.from("user_exams").update({ catalog_hint_dismissed: catalogExamId }).eq("id", userExamId);
+  if (error) console.error("dismissCatalogHint", error);
+  revalidatePath(`/concursos/${userExamId}`, "layout");
+}

@@ -45,7 +45,10 @@ Nada é juntado, movido ou apagado sozinho.
    `catalog_duplicate:<cópia>:<catálogo>`: clicar de novo responde "Já avisado em …" e não manda outro. Depois de
    avisado, a linha mostra "Avisado em …" no lugar do botão.
 5. Quem tem a cópia vê no cabeçalho do concurso "Este concurso já está no catálogo do site." (ou "Parece que…",
-   quando a coincidência é só de nome) com **Ver como entrar**, que leva à seção em "Sobre o concurso": o concurso
+   quando a coincidência é só de nome) com **Ver como entrar** e **Dispensar**. A linha some quando a pessoa a
+   dispensa (fica em `user_exams.catalog_hint_dismissed` o concurso do catálogo dispensado; outro concurso parecido
+   que apareça depois mostra a linha de novo) ou quando ela já entrou num dos concursos do catálogo parecidos.
+   **Ver como entrar** leva à seção em "Sobre o concurso", que fica sempre: o concurso
    do catálogo, o motivo, **Entrar no do catálogo** (a página "vou fazer esse", escolhendo o cargo) ou **Abrir o do
    catálogo** se já entrou, e o que acontece:
    - a cópia continua até a pessoa excluí-la (em "Editar concurso");
@@ -72,14 +75,12 @@ Ver "Onde". Migration `supabase/migrations/20261228100000_catalog_duplicates.sql
 - `src/lib/exams/duplicates.test.ts`: agrupa por arquivo, por chave, pela ligação com uma terceira cópia, ordem
   (duplicados primeiro), concurso do catálogo preferido pelo mesmo edital, sem arquivo não agrupa.
 - `tests/integration/catalog-duplicates.test.ts`: a chave ignora maiúsculas, acentos e espaços (e não abre sem
-  sessão); `catalog_matches` mostra o do catálogo à dona e nada a outra conta; `admin_private_exams` vazio para quem
+  sessão); `catalog_matches` mostra o do catálogo à dona e nada a outra conta; só a dona dispensa a linha da cópia; `admin_private_exams` vazio para quem
   não é admin e completo para o admin; as actions recusam conta comum (até a dona); o admin avisa uma vez só e a dona
   recebe o aviso com o link certo; publicar aprova o pedido pendente e avisa quem pediu; depois de publicado, outra
   cópia do mesmo arquivo acha o do catálogo.
 
 ## Limitações
 
-- A linha no cabeçalho continua enquanto a pessoa mantiver a cópia, mesmo depois de entrar no do catálogo (não há
-  "dispensar").
 - Título igual não garante que é o mesmo concurso (edições de anos diferentes): por isso nada é automático.
 - Telas não conferidas no navegador por este trabalho (sem prints nem smoke).

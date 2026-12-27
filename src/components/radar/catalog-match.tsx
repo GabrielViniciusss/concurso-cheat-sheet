@@ -1,23 +1,39 @@
 import Link from "next/link";
-import { ArrowRight, CopyCheck } from "lucide-react";
+import { ArrowRight, CopyCheck, X } from "lucide-react";
+import { dismissCatalogHint } from "@/app/(app)/concursos/actions";
 import { Button } from "@/components/ui/button";
 import { catalogMatches } from "@/lib/exams/catalog";
 import { createClient } from "@/lib/supabase/server";
 
 // A private concurso that the catalog already has (decision 0013): a one-line hint in the concurso header and the
-// full explanation on "Sobre o concurso". Nothing moves or is deleted on its own; the person decides.
+// full explanation on "Sobre o concurso". Nothing moves or is deleted on its own; the person decides. The header line
+// can be dismissed (user_exams.catalog_hint_dismissed); the section stays.
 
 export async function CatalogMatchHint({ examId, userExamId }: { examId: string; userExamId: string }) {
   const matches = await catalogMatches(examId);
   if (!matches.length) return null;
+  // Hidden once dismissed for this catalog concurso, or once the person is in one of the matches anyway.
+  const supabase = await createClient();
+  const [mine, joined] = await Promise.all([
+    supabase.from("user_exams").select("catalog_hint_dismissed").eq("id", userExamId).maybeSingle(),
+    supabase.from("user_exams").select("id", { count: "exact", head: true }).in("exam_id", matches.map((match) => match.id)),
+  ]);
+  if (mine.data?.catalog_hint_dismissed === matches[0].id || (joined.count ?? 0) > 0) return null;
   return (
-    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.95rem]">
-      <CopyCheck className="size-4 shrink-0 text-primary" aria-hidden />
-      <span>{matches[0].sameEdital ? "Este concurso já está no catálogo do site." : "Parece que este concurso já está no catálogo do site."}</span>
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.95rem]">
+      <span className="flex min-w-0 items-start gap-2">
+        <CopyCheck className="mt-1 size-4 shrink-0 text-primary" aria-hidden />
+        <span>{matches[0].sameEdital ? "Este concurso já está no catálogo do site." : "Parece que este concurso já está no catálogo do site."}</span>
+      </span>
       <Link href={`/concursos/${userExamId}/sobre#catalogo`} className="inline-flex min-h-10 items-center gap-1 font-medium text-primary underline-offset-2 hover:underline">
         Ver como entrar <ArrowRight className="size-4" aria-hidden />
       </Link>
-    </p>
+      <form action={dismissCatalogHint.bind(null, userExamId, matches[0].id)}>
+        <Button type="submit" variant="ghost" size="sm" className="min-h-10 text-muted-foreground">
+          <X aria-hidden /> Dispensar
+        </Button>
+      </form>
+    </div>
   );
 }
 

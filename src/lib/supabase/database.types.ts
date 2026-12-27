@@ -1061,17 +1061,23 @@ isOneToOne: false
                   ]
                 },"user_exams": {
                   Row: {
-                    "created_at": string,"exam_id": string,"id": string,"preferences": NonNullable<Json>,"role_id": string,"updated_at": string,"user_id": string
+                    "catalog_hint_dismissed": string | null,"created_at": string,"exam_id": string,"id": string,"preferences": NonNullable<Json>,"role_id": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"exam_id": string,"id"?: string,"preferences"?: NonNullable<Json>,"role_id": string,"updated_at"?: string,"user_id"?: string
+                    "catalog_hint_dismissed"?: string | null,"created_at"?: string,"exam_id": string,"id"?: string,"preferences"?: NonNullable<Json>,"role_id": string,"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
-                    "created_at"?: string,"exam_id"?: string,"id"?: string,"preferences"?: NonNullable<Json>,"role_id"?: string,"updated_at"?: string,"user_id"?: string
+                    "catalog_hint_dismissed"?: string | null,"created_at"?: string,"exam_id"?: string,"id"?: string,"preferences"?: NonNullable<Json>,"role_id"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "user_exams_catalog_hint_dismissed_fkey"
+      columns: ["catalog_hint_dismissed"]
+isOneToOne: false
+      referencedRelation: "exams"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "user_exams_exam_id_fkey"
       columns: ["exam_id"]
 isOneToOne: false

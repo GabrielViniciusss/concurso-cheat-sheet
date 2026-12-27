@@ -40,7 +40,8 @@ concurso (edições de anos diferentes costumam ter o mesmo nome), por isso o av
   de expressão nos públicos resolve a busca.
 
 **Consequências.** Por um tempo a pessoa pode ter os dois concursos (a cópia e o do catálogo); o cabeçalho da cópia
-continua mostrando a linha até ela excluir a cópia. As respostas às questões são por questão, então valem nos dois.
+mostra a linha até ela dispensá-la, entrar no do catálogo ou excluir a cópia (dispensar entrou em 2026-12-26, migration
+`20261228170000`; antes a linha ficava enquanto a cópia existisse). As respostas às questões são por questão, então valem nos dois.
 Publicar sem pedido também dispara a sincronização do catálogo no Radar. Migration
 `20261228100000_catalog_duplicates.sql`; fluxo em
 [../features/exams/publish_and_duplicates.md](../features/exams/publish_and_duplicates.md).
