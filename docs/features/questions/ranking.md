@@ -25,7 +25,10 @@ resposta de cada questão. Critérios definidos pelo dono ([../../status.md](../
   que 1 acerto em 1 questão não fique em primeiro. Não vale para o de resolvidas.
 - Temporadas fixas de 2 meses no horário de Brasília (jan–fev, mar–abr…); ao virar, tudo começa do zero.
 - **Só conta o banco compartilhado**, onde ninguém do ranking define o gabarito: questão de prova **publicada**,
-  respondida depois da publicação (em conferência, quem enviou ainda pode mudar o gabarito), e inédita aprovada.
+  respondida depois da publicação (em conferência, quem enviou ainda pode mudar o gabarito), inédita aprovada e
+  questão proposta e aceita pelo admin (`community`), respondida depois da aceitação e **por qualquer pessoa menos o
+  autor**, que escreveu o gabarito (migration `20261229100200`,
+  [decisão 0016](../../decisions/0016-questao-proposta-aceita-no-banco.md)).
   Questão cadastrada à mão não conta nem para quem a criou: quem cadastra define o gabarito, então dava para subir no
   ranking com questões fáceis (migration `20261228130000`).
 - Não contam: questões anuladas (mesmo se anuladas depois da resposta) e as que têm uma denúncia **aceita pelo admin**

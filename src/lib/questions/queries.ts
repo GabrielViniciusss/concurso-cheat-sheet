@@ -2,6 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 import { requireUser } from "@/lib/auth/session";
+import { displayNames } from "@/lib/forum/queries";
 import { createClient } from "@/lib/supabase/server";
 import type { Region } from "@/lib/questions/extract/booklet";
 import { asReviewStatus, filterToQuery, inSharedBank, optionsOf, type BankFilter, type Option, type QuestionFormat, type QuestionOrigin, type QuestionStatus, type ReviewStatus } from "./model";
@@ -9,7 +10,7 @@ import { asReviewStatus, filterToQuery, inSharedBank, optionsOf, type BankFilter
 // `answer` and `explanation` are not selectable: the official answer comes from question_answer_key.
 const QUESTION_SELECT = `
   id, origin, owner_id, number, format, statement, options, status, status_note, difficulty, page, region,
-  has_figure, flags, hidden, proposed_at, prior_exam_id, ai_basis, review_status, created_by,
+  has_figure, flags, hidden, proposed_at, proposal_reviewed_at, prior_exam_id, ai_basis, review_status, created_by, updated_at,
   subject:subjects ( id, name ),
   style:bancas!questions_banca_id_fkey ( id, name ),
   topic:subject_topics ( id, name ),
@@ -35,6 +36,8 @@ type Row = {
   flags: string[];
   hidden: boolean;
   proposed_at: string | null;
+  proposal_reviewed_at: string | null;
+  updated_at: string;
   prior_exam_id: string | null;
   ai_basis: string | null;
   review_status: string | null;
@@ -82,6 +85,12 @@ export type Question = {
   flags: string[];
   hidden: boolean;
   proposedAt: string | null;
+  /** Last admin decision on a proposal (decision 0016): when it was rejected (manual) or accepted (community). */
+  proposalReviewedAt: string | null;
+  /** Community questions: the display name of whoever wrote and proposed it. */
+  author: string | null;
+  /** Version stamp: the admin accepts the proposal as they saw it. */
+  updatedAt: string;
   /** Inéditas: what the AI based the question on, and the banca whose style it follows. */
   aiBasis: string | null;
   styleBanca: { id: string; name: string } | null;
@@ -153,8 +162,10 @@ export async function getQuestions(ids: string[], options: { withKey?: boolean }
     doubtInfo.set(d.question_id, list);
   }
 
+  const typedRows = (rows.data ?? []) as unknown as Row[];
+  const authors = await displayNames(supabase, typedRows.filter((r) => r.origin === "community").map((r) => r.created_by));
   const byId = new Map(
-    ((rows.data ?? []) as unknown as Row[]).map((row) => {
+    typedRows.map((row) => {
       const answered = answerInfo.get(row.id);
       const mark = markInfo.get(row.id);
       const key = keyInfo.get(row.id);
@@ -177,6 +188,9 @@ export async function getQuestions(ids: string[], options: { withKey?: boolean }
         flags: row.flags ?? [],
         hidden: row.hidden,
         proposedAt: row.proposed_at,
+        proposalReviewedAt: row.proposal_reviewed_at,
+        author: row.origin === "community" && row.created_by ? (authors.get(row.created_by) ?? "Estudante") : null,
+        updatedAt: row.updated_at,
         aiBasis: row.ai_basis,
         styleBanca: row.style,
         subject: row.subject,

@@ -120,7 +120,9 @@ export async function openQuestionReports(): Promise<ReportedQuestion[]> {
         ? sourceLine({ banca: q.exam.banca?.name, year: q.exam.year, organization: q.exam.organization, role: q.exam.role, number: q.number })
         : q.origin === "ai"
           ? "Questão inédita"
-          : "Questão cadastrada à mão",
+          : q.origin === "community"
+            ? "Questão da comunidade"
+            : "Questão cadastrada à mão",
       statement: q.statement,
       hidden: q.hidden,
       shared: q.owner_id === null,

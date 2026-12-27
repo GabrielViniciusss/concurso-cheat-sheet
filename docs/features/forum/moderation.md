@@ -10,13 +10,14 @@ denúncia") e revisa as inéditas da IA antes de elas aparecerem para todos
 
 | Rota / componente | O que mostra |
 |---|---|
-| `/admin/moderacao` | só admin (os demais recebem 404); abas `?aba=forum` (padrão), `questoes`, `ineditas`, `ocultas`, `bloqueios`, com a contagem de abertas (em `ineditas`, as pendentes) |
+| `/admin/moderacao` | só admin (os demais recebem 404); abas `?aba=forum` (padrão), `questoes`, `ineditas`, `propostas`, `ocultas`, `bloqueios`, com a contagem de abertas (em `ineditas`, as pendentes; em `propostas`, as que esperam) |
 | `/conta` | seção "Administração" (só admin) com os links para a moderação e para os pedidos do catálogo |
-| `/questoes/[id]` | para o admin, "Moderação" ao lado de "Ocultar do banco"; em inédita pendente, também "Aprovar inédita" e "Recusar" (e "Moderação" leva à aba `ineditas`); em inédita recusada, "Aprovar inédita" e "Voltar para a fila" (e "Moderação" leva às recusadas) |
+| `/questoes/[id]` | para o admin, "Moderação" ao lado de "Ocultar do banco"; em inédita pendente, também "Aprovar inédita" e "Recusar" (e "Moderação" leva à aba `ineditas`); em inédita recusada, "Aprovar inédita" e "Voltar para a fila" (e "Moderação" leva às recusadas); em questão própria de outra pessoa proposta ao banco, "Aceitar no banco" e "Recusar" (e "Moderação" leva às propostas) |
 | Publicações no fórum | para o admin, **Ocultar/Mostrar** e **Fixar/Desafixar** direto na publicação |
 
 Página e actions em `src/app/(app)/admin/moderacao/`; leituras em `src/lib/forum/moderation.ts` e, para a fila de
-inéditas, `src/lib/questions/inedita-review.ts`; formulário de bloqueio em `src/components/forum/block-form.tsx`.
+inéditas, `src/lib/questions/inedita-review.ts`; para as propostas, `src/lib/questions/proposal-review.ts` e o
+formulário `src/components/questions/proposal-review-form.tsx`; formulário de bloqueio em `src/components/forum/block-form.tsx`.
 
 ## Fluxo
 
@@ -51,6 +52,16 @@ inéditas, `src/lib/questions/inedita-review.ts`; formulário de bloqueio em `sr
    a fila**, pela função `set_inedita_review(ids, 'rejected', 'approved' | 'pending')`, que confere `is_admin()`, só
    mexe nas que ainda estão recusadas (dois admins ao mesmo tempo não desfazem um ao outro), grava em `reviewed_at`
    e `reviewed_by` a última ação e avisa quem gerou. Vazia: "Nenhuma inédita recusada".
+7. **Propostas** (`?aba=propostas`): as questões próprias com "Propor ao banco" (`origin = 'manual'`,
+   `proposed_at` preenchido), a proposta mais antiga primeiro (até 100): matéria, assunto, dificuldade, enunciado e
+   alternativas em Markdown (a do gabarito destacada), **Gabarito** (marcado pelo autor), **Explicação**, aviso se não
+   tem matéria, "Proposta por <nome de exibição> · data" e **Abrir a questão**. Ações (`reviewProposal`, com
+   mensagem na tela): **Aceitar no banco** e **Recusar**, pela função `review_question_proposal(id, accept,
+   seen_updated_at)`: confere `is_admin()`; recusa com "O autor mudou a questão…" se o autor editou depois que a
+   página abriu (`updated_at` diferente); aceita convertendo a mesma linha (`origin 'community'`, sem dono,
+   `created_by` = autor); recusa limpando `proposed_at`; grava `proposal_reviewed_at`/`_by` e avisa o autor
+   (`question_proposal`). Vazia: "Nenhuma questão proposta". Ver
+   [decisão 0016](../../decisions/0016-questao-proposta-aceita-no-banco.md).
 
 ## Regras e detalhes
 
@@ -65,11 +76,12 @@ inéditas, `src/lib/questions/inedita-review.ts`; formulário de bloqueio em `sr
 ## Testes
 
 Permissões em `tests/integration/rls-forum-sharing.test.ts` (só o admin oculta; bloqueio),
-`tests/integration/rls-questions.test.ts` (denúncia de questão) e `tests/integration/inedita-review.test.ts` (só o
-admin revisa inédita; quem vê antes e depois). A tela não tem teste automático.
+`tests/integration/rls-questions.test.ts` (denúncia de questão), `tests/integration/inedita-review.test.ts` (só o
+admin revisa inédita; quem vê antes e depois; rever a recusa) e `tests/integration/question-proposals.test.ts` (só o
+admin aceita ou recusa proposta; versão vista; aviso ao autor; os outros veem depois de aceita; ranking). A tela não tem teste automático.
 
 ## Limitações
 
 - Sem histórico das denúncias resolvidas nem registro de quem resolveu (a revisão das inéditas grava em
   `reviewed_by` e `reviewed_at` só a última ação, sem tela de histórico).
-- A revisão das questões **propostas** ao banco (questão própria com "Propor ao banco") ainda não tem tela.
+- Proposta aceita não volta a ser privada: para tirar do banco, "Ocultar do banco" ou a denúncia aceita.

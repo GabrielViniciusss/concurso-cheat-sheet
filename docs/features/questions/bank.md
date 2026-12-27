@@ -26,7 +26,7 @@ Na URL, em português, para dar para compartilhar o link (`FILTER_KEYS` em `mode
 | `materia`, `assunto` | matéria e assunto (o assunto aparece depois de escolher a matéria) |
 | `situacao` | não respondidas, acertei, errei (pela última resposta), difíceis, para revisar, favoritas, com dúvida salva (`doubt`, [doubts.md](doubts.md)) |
 | `banca`, `ano`, `orgao`, `cargo` | dados da prova (órgão e cargo por trecho, sem acento); a inédita entra pela banca de estilo (`questions.banca_id`) |
-| `formato`, `dificuldade`, `origem` | múltipla escolha ou certo/errado; 1–3; original, inédita ou minha |
+| `formato`, `dificuldade`, `origem` | múltipla escolha ou certo/errado; 1–3; original, inédita, minha ou da comunidade |
 | `prova` | uma prova anterior (link "Resolver as questões desta prova") |
 | `todas=1` | mostra também anuladas e possivelmente desatualizadas (ocultas por padrão) |
 | `pagina` | 20 por página |

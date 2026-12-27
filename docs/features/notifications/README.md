@@ -24,7 +24,8 @@ E-mail fica de fora por enquanto (spec).
 
 Migration `supabase/migrations/20261227100000_forum_sharing_notifications.sql` (feita junto com fórum e
 compartilhamento). O tipo `catalog_duplicate` entrou no `check` de `kind` pela migration
-`20261228100000_catalog_duplicates.sql`, e o `inedita_review` pela `20261228160000_inedita_review_notice.sql`.
+`20261228100000_catalog_duplicates.sql`, o `inedita_review` pela `20261228160000_inedita_review_notice.sql` e o `question_proposal` pela
+`20261229100200_question_proposals.sql`.
 
 - `notifications`: `user_id`, `kind`, `title` (até 200), `body` (até 1000), `href` (caminho do site, começa com `/`,
   até 500), `dedupe_key` (único por pessoa), `read_at`, `created_at`. A dona lê, marca como lido (só a coluna
@@ -47,6 +48,7 @@ compartilhamento). O tipo `catalog_duplicate` entrou no `check` de `kind` pela m
 | `catalog_decision` | admin decide um pedido para o catálogo (ou publica em `/admin/concursos` um concurso com pedido pendente) | gatilho `exam_publication_requests_notify` | `/radar` | `catalog_decision:<pedido>` |
 | `catalog_duplicate` | admin avisa que meu concurso privado já está no catálogo ([../exams/publish_and_duplicates.md](../exams/publish_and_duplicates.md)) | action `notifyCatalogDuplicate` (`/admin/concursos`) | `/radar/entrar/<concurso do catálogo>` | `catalog_duplicate:<cópia>:<catálogo>` |
 | `inedita_review` | admin aprova, recusa ou revê a recusa de inéditas que eu gerei ([../questions/ineditas.md](../questions/ineditas.md)) | função `set_inedita_review` (também por `review_ineditas`): um aviso por pessoa e revisão ("Sua inédita foi aprovada", "3 inéditas suas foram recusadas", "Sua inédita voltou para a revisão"), não um por questão; o admin que revisa as próprias não é avisado | aprovada em lote: `/questoes?origem=ai`; uma, recusadas ou de volta à fila: `/questoes/<primeira>` | `inedita_review:<estado novo>:<primeira questão>:<momento>` (até `20261229100000` era `inedita_review:<primeira questão>`, e a segunda decisão sobre a mesma inédita sumia) |
+| `question_proposal` | admin aceita ou recusa uma questão que eu propus ao banco ([../questions/solving.md](../questions/solving.md#questões-próprias)) | função `review_question_proposal` ("Sua questão entrou no banco" / "Sua questão não entrou no banco"); o admin que revisa a própria não é avisado | `/questoes/<id>` | `question_proposal:<id>:<accepted\|rejected>:<momento>` |
 | `registration_deadline` | faltam 3 dias e no último dia de inscrição | rotina diária | `/concursos/<meu>` | `registration_deadline:<meu>:<data>:<dias>` |
 | `exam_date` | faltam 7 dias e na véspera da prova | rotina diária | `/concursos/<meu>` | `exam_date:<meu>:<data>:<dias>` |
 | `radar_match` | concurso novo no Radar que combina com um filtro salvo com aviso ligado | rotina diária | `/radar?<filtro>` | `radar_match:<filtro>:<dia>` |

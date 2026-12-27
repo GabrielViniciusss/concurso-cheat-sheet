@@ -745,14 +745,14 @@ isOneToOne: true
                   ]
                 },"questions": {
                   Row: {
-                    "ai_basis": string | null,"answer": string | null,"banca_id": string | null,"context_id": string | null,"created_at": string,"created_by": string | null,"difficulty": number | null,"explanation": string | null,"flags": (string)[],"format": Database["public"]['Enums']["question_format"],"has_figure": boolean,"hidden": boolean,"id": string,"number": number | null,"options": NonNullable<Json>,"origin": Database["public"]['Enums']["question_origin"],"owner_id": string | null,"page": number | null,"prior_exam_id": string | null,"proposed_at": string | null,"region": Json | null,"review_status": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"search": unknown,"statement": string,"status": Database["public"]['Enums']["question_status"],"status_note": string | null,"subject_id": string | null,"subject_topic_id": string | null,"updated_at": string
+                    "ai_basis": string | null,"answer": string | null,"banca_id": string | null,"context_id": string | null,"created_at": string,"created_by": string | null,"difficulty": number | null,"explanation": string | null,"flags": (string)[],"format": Database["public"]['Enums']["question_format"],"has_figure": boolean,"hidden": boolean,"id": string,"number": number | null,"options": NonNullable<Json>,"origin": Database["public"]['Enums']["question_origin"],"owner_id": string | null,"page": number | null,"prior_exam_id": string | null,"proposal_reviewed_at": string | null,"proposal_reviewed_by": string | null,"proposed_at": string | null,"region": Json | null,"review_status": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"search": unknown,"statement": string,"status": Database["public"]['Enums']["question_status"],"status_note": string | null,"subject_id": string | null,"subject_topic_id": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "ai_basis"?: string | null,"answer"?: string | null,"banca_id"?: string | null,"context_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"difficulty"?: number | null,"explanation"?: string | null,"flags"?: (string)[],"format": Database["public"]['Enums']["question_format"],"has_figure"?: boolean,"hidden"?: boolean,"id"?: string,"number"?: number | null,"options"?: NonNullable<Json>,"origin": Database["public"]['Enums']["question_origin"],"owner_id"?: string | null,"page"?: number | null,"prior_exam_id"?: string | null,"proposed_at"?: string | null,"region"?: Json | null,"review_status"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"search"?: never,"statement": string,"status"?: Database["public"]['Enums']["question_status"],"status_note"?: string | null,"subject_id"?: string | null,"subject_topic_id"?: string | null,"updated_at"?: string
+                    "ai_basis"?: string | null,"answer"?: string | null,"banca_id"?: string | null,"context_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"difficulty"?: number | null,"explanation"?: string | null,"flags"?: (string)[],"format": Database["public"]['Enums']["question_format"],"has_figure"?: boolean,"hidden"?: boolean,"id"?: string,"number"?: number | null,"options"?: NonNullable<Json>,"origin": Database["public"]['Enums']["question_origin"],"owner_id"?: string | null,"page"?: number | null,"prior_exam_id"?: string | null,"proposal_reviewed_at"?: string | null,"proposal_reviewed_by"?: string | null,"proposed_at"?: string | null,"region"?: Json | null,"review_status"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"search"?: never,"statement": string,"status"?: Database["public"]['Enums']["question_status"],"status_note"?: string | null,"subject_id"?: string | null,"subject_topic_id"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "ai_basis"?: string | null,"answer"?: string | null,"banca_id"?: string | null,"context_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"difficulty"?: number | null,"explanation"?: string | null,"flags"?: (string)[],"format"?: Database["public"]['Enums']["question_format"],"has_figure"?: boolean,"hidden"?: boolean,"id"?: string,"number"?: number | null,"options"?: NonNullable<Json>,"origin"?: Database["public"]['Enums']["question_origin"],"owner_id"?: string | null,"page"?: number | null,"prior_exam_id"?: string | null,"proposed_at"?: string | null,"region"?: Json | null,"review_status"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"search"?: never,"statement"?: string,"status"?: Database["public"]['Enums']["question_status"],"status_note"?: string | null,"subject_id"?: string | null,"subject_topic_id"?: string | null,"updated_at"?: string
+                    "ai_basis"?: string | null,"answer"?: string | null,"banca_id"?: string | null,"context_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"difficulty"?: number | null,"explanation"?: string | null,"flags"?: (string)[],"format"?: Database["public"]['Enums']["question_format"],"has_figure"?: boolean,"hidden"?: boolean,"id"?: string,"number"?: number | null,"options"?: NonNullable<Json>,"origin"?: Database["public"]['Enums']["question_origin"],"owner_id"?: string | null,"page"?: number | null,"prior_exam_id"?: string | null,"proposal_reviewed_at"?: string | null,"proposal_reviewed_by"?: string | null,"proposed_at"?: string | null,"region"?: Json | null,"review_status"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"search"?: never,"statement"?: string,"status"?: Database["public"]['Enums']["question_status"],"status_note"?: string | null,"subject_id"?: string | null,"subject_topic_id"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1208,6 +1208,9 @@ isOneToOne: false
 "review_ineditas":
 { Args: { "approve": boolean,"question_ids": (string)[] }; Returns: number
                            },
+"review_question_proposal":
+{ Args: { "accept": boolean,"question_id": string,"seen_updated_at": string }; Returns: boolean
+                           },
 "role_exam":
 { Args: { "target": string }; Returns: string
                            },
@@ -1232,7 +1235,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "ai_job_status": "running"|"done"|"failed","ai_proposal_status": "pending"|"accepted"|"rejected","app_role": "user"|"admin","content_author": "user"|"ai","material_kind": "markdown"|"pdf"|"link"|"note","prior_exam_status": "review"|"published","question_format": "multiple_choice"|"true_false","question_origin": "original"|"ai"|"manual","question_status": "valid"|"annulled"|"outdated","schedule_status": "draft"|"active","session_kind": "study"|"mock"|"review"|"rest"
+            "ai_job_status": "running"|"done"|"failed","ai_proposal_status": "pending"|"accepted"|"rejected","app_role": "user"|"admin","content_author": "user"|"ai","material_kind": "markdown"|"pdf"|"link"|"note","prior_exam_status": "review"|"published","question_format": "multiple_choice"|"true_false","question_origin": "original"|"ai"|"manual"|"community","question_status": "valid"|"annulled"|"outdated","schedule_status": "draft"|"active","session_kind": "study"|"mock"|"review"|"rest"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1348,7 +1351,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "ai_job_status": ["running", "done", "failed"],"ai_proposal_status": ["pending", "accepted", "rejected"],"app_role": ["user", "admin"],"content_author": ["user", "ai"],"material_kind": ["markdown", "pdf", "link", "note"],"prior_exam_status": ["review", "published"],"question_format": ["multiple_choice", "true_false"],"question_origin": ["original", "ai", "manual"],"question_status": ["valid", "annulled", "outdated"],"schedule_status": ["draft", "active"],"session_kind": ["study", "mock", "review", "rest"]
+            "ai_job_status": ["running", "done", "failed"],"ai_proposal_status": ["pending", "accepted", "rejected"],"app_role": ["user", "admin"],"content_author": ["user", "ai"],"material_kind": ["markdown", "pdf", "link", "note"],"prior_exam_status": ["review", "published"],"question_format": ["multiple_choice", "true_false"],"question_origin": ["original", "ai", "manual", "community"],"question_status": ["valid", "annulled", "outdated"],"schedule_status": ["draft", "active"],"session_kind": ["study", "mock", "review", "rest"]
           }
         }
 } as const

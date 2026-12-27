@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { Bot, Check, CheckCheck, Copy, ExternalLink, Eye, EyeOff, Pin, PinOff, ShieldCheck, Sparkles, Trash2, Undo2, UserRoundCheck, X } from "lucide-react";
+import { Bot, Check, CheckCheck, Copy, ExternalLink, Eye, EyeOff, Pin, PinOff, Send, ShieldCheck, Sparkles, Trash2, Undo2, UserRoundCheck, X } from "lucide-react";
 import { ConfirmAction } from "@/components/confirm-action";
 import { EmptyState } from "@/components/empty-state";
 import { SubmitButton } from "@/components/forms";
@@ -10,6 +10,7 @@ import { BlockAuthorForm } from "@/components/forum/block-form";
 import { ForumMarkdown } from "@/components/forum/forum-markdown";
 import { MarkdownView } from "@/components/materials/markdown-view";
 import { PageHeader } from "@/components/page-header";
+import { ProposalReviewForm } from "@/components/questions/proposal-review-form";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireUser } from "@/lib/auth/session";
@@ -19,11 +20,13 @@ import { forumBlocks, hiddenPosts, moderationCounts, openForumReports, openQuest
 import type { PostRow } from "@/lib/forum/queries";
 import { ineditasForReview, pendingIneditaCount, type PendingInedita } from "@/lib/questions/inedita-review";
 import { DIFFICULTY_LABELS, answerLabel } from "@/lib/questions/model";
+import { proposedQuestionCount, proposedQuestions } from "@/lib/questions/proposal-review";
 import { cn } from "@/lib/utils";
 import {
   deletePostForGood,
   reconsiderIneditas,
   resolveForumReports,
+  reviewProposal,
   resolveQuestionReports,
   reviewIneditas,
   setPostHidden,
@@ -38,6 +41,7 @@ const TABS = [
   { key: "forum", label: "Denúncias do fórum" },
   { key: "questoes", label: "Questões reportadas" },
   { key: "ineditas", label: "Inéditas" },
+  { key: "propostas", label: "Propostas" },
   { key: "ocultas", label: "Publicações ocultas" },
   { key: "bloqueios", label: "Bloqueios" },
 ] as const;
@@ -46,7 +50,7 @@ type Tab = (typeof TABS)[number]["key"];
 export default function ModerationPage({ searchParams }: PageProps<"/admin/moderacao">) {
   return (
     <div className="mx-auto max-w-page">
-      <PageHeader title="Moderação" description="Denúncias do fórum e das questões, e a revisão das inéditas. Só administradores veem esta página." />
+      <PageHeader title="Moderação" description="Denúncias do fórum e das questões, e a revisão das inéditas e das questões propostas ao banco. Só administradores veem esta página." />
       <Suspense fallback={<ModerationSkeleton />}>
         <Moderation searchParams={searchParams} />
       </Suspense>
@@ -69,8 +73,8 @@ async function Moderation({ searchParams }: { searchParams: Promise<Record<strin
   const [user, query] = await Promise.all([requireUser(), searchParams]);
   if (!user.isAdmin) notFound();
   const tab: Tab = TABS.some((t) => t.key === query.aba) ? (query.aba as Tab) : "forum";
-  const [counts, ineditas] = await Promise.all([moderationCounts(), pendingIneditaCount()]);
-  const count: Partial<Record<Tab, number>> = { forum: counts.forum, questoes: counts.questions, ineditas };
+  const [counts, ineditas, propostas] = await Promise.all([moderationCounts(), pendingIneditaCount(), proposedQuestionCount()]);
+  const count: Partial<Record<Tab, number>> = { forum: counts.forum, questoes: counts.questions, ineditas, propostas };
 
   return (
     <div className="grid gap-6">
@@ -96,6 +100,7 @@ async function Moderation({ searchParams }: { searchParams: Promise<Record<strin
       {tab === "forum" && <ForumReports timezone={user.timezone} />}
       {tab === "questoes" && <QuestionReports timezone={user.timezone} />}
       {tab === "ineditas" && (query.ver === "recusadas" ? <RejectedIneditas timezone={user.timezone} /> : <IneditaQueue timezone={user.timezone} />)}
+      {tab === "propostas" && <ProposalQueue timezone={user.timezone} />}
       {tab === "ocultas" && <HiddenPosts timezone={user.timezone} />}
       {tab === "bloqueios" && <Blocks timezone={user.timezone} />}
     </div>
@@ -535,6 +540,81 @@ async function RejectedIneditas({ timezone }: { timezone: string }) {
           As inéditas que você recusar aparecem aqui, para aprovar depois ou voltar para a fila.
         </EmptyState>
       )}
+    </div>
+  );
+}
+
+async function ProposalQueue({ timezone }: { timezone: string }) {
+  const questions = await proposedQuestions();
+  if (!questions.length) {
+    return (
+      <EmptyState icon={Send} title="Nenhuma questão proposta">
+        Quando alguém usar “Propor ao banco” numa questão que cadastrou, ela aparece aqui.
+      </EmptyState>
+    );
+  }
+  return (
+    <div className="grid gap-4">
+      <p className="max-w-prose text-sm text-muted-foreground">
+        Questões que as pessoas cadastraram à mão e propuseram ao banco. Até você decidir, só o autor vê.{" "}
+        <strong className="font-medium text-foreground">Aceitar no banco</strong> põe a questão no banco de todos, com o
+        nome do autor; ele não edita mais e ela conta no ranking dos outros.{" "}
+        <strong className="font-medium text-foreground">Recusar</strong> deixa a questão só com o autor, que pode editar e
+        propor de novo. Confira o gabarito: foi o autor que marcou.
+      </p>
+      <ol className="grid gap-4">
+        {questions.map((q) => (
+          <li key={q.id} className="grid gap-4 rounded-xl border bg-card p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+            <div className="grid content-start gap-3">
+              <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                <Badge variant="outline">Proposta ao banco</Badge>
+                {[q.subject, q.topic, q.difficulty ? DIFFICULTY_LABELS[q.difficulty] : null]
+                  .filter(Boolean)
+                  .map((tag) => (
+                    <span key={tag}>{tag}</span>
+                  ))}
+              </p>
+              <MarkdownView content={q.statement} />
+              {q.format === "multiple_choice" ? (
+                <ol className="grid gap-1.5" aria-label="Alternativas">
+                  {q.options.map((o) => (
+                    <li
+                      key={o.letter}
+                      className={cn("flex gap-2 rounded-md border px-3 py-2", o.letter === q.answer && "border-primary bg-primary/10")}
+                    >
+                      <span className="font-semibold">{o.letter})</span>
+                      <MarkdownView content={o.text} className="min-w-0 flex-1" />
+                    </li>
+                  ))}
+                </ol>
+              ) : null}
+              <Link href={`/questoes/${q.id}`} className="inline-flex min-h-10 items-center gap-1.5 self-start text-sm text-primary hover:underline">
+                Abrir a questão <ExternalLink className="size-4" aria-hidden />
+              </Link>
+            </div>
+            <div className="grid content-start gap-3 text-sm">
+              <p>
+                <span className="font-medium">Gabarito:</span> {answerLabel(q.format, q.answer)}
+              </p>
+              {q.explanation ? (
+                <details className="rounded-lg border bg-muted/40 p-3 [&[open]>summary]:mb-2">
+                  <summary className="cursor-pointer font-medium">Explicação</summary>
+                  <MarkdownView content={q.explanation} />
+                </details>
+              ) : (
+                <p className="text-muted-foreground">Sem explicação.</p>
+              )}
+              {!q.subject && <p className="text-muted-foreground">Sem matéria: ela não aparece nos filtros por matéria.</p>}
+              <p className="text-muted-foreground">
+                Proposta por <span className="text-foreground">{q.authorName}</span> · {formatDateTime(q.proposedAt, timezone)}
+              </p>
+            </div>
+            <div className="border-t pt-3 lg:col-span-2">
+              <ProposalReviewForm action={reviewProposal.bind(null, q.id, q.updatedAt)} />
+            </div>
+          </li>
+        ))}
+      </ol>
     </div>
   );
 }

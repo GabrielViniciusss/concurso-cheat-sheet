@@ -7,12 +7,15 @@ banco, banco com filtros, listas, respostas, marcações, caderno de erros, rank
 do cronograma. Sem IA: a classificação (matéria, assunto, dificuldade) é manual e em lote; com IA (etapa 5) ela
 pode preencher a mesma classificação como sugestão, sem mexer no gabarito ([ai_classification.md](ai_classification.md)).
 
-Três origens de questão, sempre identificadas na tela:
+Quatro origens de questão, sempre identificadas na tela:
 
 - **original**: saiu de uma prova real (`prior_exam_id`), com banca, ano, órgão, cargo e número;
 - **ai** (inédita): criada pela IA no estilo de uma banca e conferida antes de entrar; até um admin aprovar, só quem
   gerou a vê ([ineditas.md](ineditas.md), [decisão 0014](../../decisions/0014-ineditas-com-revisao.md));
-- **manual**: cadastrada à mão, **privada** de quem cadastrou (`owner_id`), que pode propor a entrada no banco.
+- **manual**: cadastrada à mão, **privada** de quem cadastrou (`owner_id`), que pode propor a entrada no banco;
+- **community** ("Da comunidade"): questão própria proposta e **aceita por um admin** na aba "Propostas" de
+  `/admin/moderacao`; a mesma linha vira questão do banco, com o nome de quem propôs (`created_by`)
+  ([decisão 0016](../../decisions/0016-questao-proposta-aceita-no-banco.md)).
 
 | Fluxo | Página |
 |---|---|
@@ -79,8 +82,12 @@ contagens, correções).
   que se inspirou); só o servidor (service role) grava inédita. Revisão (migration `20261228110000`):
   `review_status` (`pending`, `approved`, `rejected`; só em inédita, por `check`; nasce `pending` pelo gatilho
   `questions_review_default`), `reviewed_at`, `reviewed_by`. A policy de `select` mostra a inédita pendente ou
-  recusada só a quem gerou (`created_by`) e ao admin; só `review_ineditas(ids, approve)` (admin) muda o estado.
-  - `inSharedBank` (`model.ts`): "banco compartilhado" = sem dono e, se inédita, aprovada. Só essas têm fórum.
+  recusada só a quem gerou (`created_by`) e ao admin; só `review_ineditas(ids, approve)` e
+  `set_inedita_review(ids, de, para)` (admin, migration `20261229100000`) mudam o estado. Propostas (migrations
+  `20261229100100` e `20261229100200`): origem `community`, `proposal_reviewed_at` (legível) e `proposal_reviewed_by`
+  (última decisão do admin); só `review_question_proposal(id, accept, seen_updated_at)` (admin) aceita ou recusa.
+  - `inSharedBank` (`model.ts`): "banco compartilhado" = sem dono e, se inédita, aprovada (inclui `community`). Só
+    essas têm fórum.
   - **O gabarito não é legível pela API antes de responder**: `answer` e `explanation` ficam fora do `grant select`.
     `question_answer_key(ids)` devolve gabarito e explicação só das questões que a pessoa já respondeu (ou dela, ou
     de prova que ela está conferindo, ou para o admin). Por isso consultas em `questions` listam as colunas, nunca
@@ -159,6 +166,6 @@ Questões, Mais e Início (Cronograma foi para "Mais"). Ver [../ui/navigation.md
 
 - Busca de provas na web não testada ao vivo (plano gratuito do Gemini sem busca); busca diária só com a PCI
   autorizada e ainda sem cron; avisos na etapa 8. Ver [prior_search.md](prior_search.md).
-- OCR de PDF digitalizado e revisão das questões propostas ao banco ainda não existem. As denúncias são revisadas em
+- OCR de PDF digitalizado ainda não existe. As denúncias e as questões propostas ao banco são revisadas em
   `/admin/moderacao` ([../forum/moderation.md](../forum/moderation.md)).
 - Simulado a partir do filtro, na etapa 6.

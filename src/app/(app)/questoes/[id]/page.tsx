@@ -5,15 +5,17 @@ import { Suspense } from "react";
 import { ArrowLeft, Check, ChevronRight, ExternalLink, EyeOff, Flag, ListPlus, MessagesSquare, NotebookPen, Pencil, Send, ShieldCheck, Trash2, Undo2, X } from "lucide-react";
 import { ConfirmAction } from "@/components/confirm-action";
 import { SubmitButton } from "@/components/forms";
+import { ProposalReviewForm } from "@/components/questions/proposal-review-form";
 import { QuestionCard } from "@/components/questions/question-card";
 import { AddToListForm, NoteForm, ReportForm } from "@/components/questions/question-tools";
 import { ListSkeleton } from "@/components/questions/skeletons";
 import { Button } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth/session";
+import { formatDateTime } from "@/lib/dates";
 import { isUuid } from "@/lib/exams/queries";
 import { questionForumCount } from "@/lib/forum/queries";
 import { bookletUrls, getQuestion, listMyLists } from "@/lib/questions/queries";
-import { reconsiderIneditas, reviewIneditas } from "../../admin/moderacao/actions";
+import { reconsiderIneditas, reviewIneditas, reviewProposal } from "../../admin/moderacao/actions";
 import { deleteManualQuestion, proposeQuestion, setHidden } from "../actions";
 
 export const metadata: Metadata = { title: "Questão" };
@@ -112,7 +114,10 @@ async function QuestionContent({ params }: { params: Promise<{ id: string }> }) 
             <section aria-label="Sua questão" className="grid gap-3 rounded-xl border bg-card p-4">
               <p className="text-sm text-muted-foreground">
                 Questão cadastrada por você: só você a vê.
-                {question.proposedAt && " Você propôs que ela entre no banco; ela será revisada."}
+                {question.proposedAt && " Você propôs que ela entre no banco; um administrador vai revisar."}
+                {!question.proposedAt &&
+                  question.proposalReviewedAt &&
+                  ` Sua proposta ao banco foi recusada em ${formatDateTime(question.proposalReviewedAt, user.timezone)}. Você pode editar e propor de novo.`}
               </p>
               <div className="flex flex-wrap gap-2">
                 <Button variant="outline" asChild>
@@ -142,8 +147,19 @@ async function QuestionContent({ params }: { params: Promise<{ id: string }> }) 
               </div>
             </section>
           )}
+          {question.origin === "community" && question.createdByMe && (
+            <p className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">
+              Você propôs esta questão e ela está no banco de todos, com o seu nome. Agora só um administrador a edita.
+            </p>
+          )}
           {user.isAdmin && !own && (
             <div className="grid gap-2 rounded-xl border border-dashed p-4">
+              {question.origin === "manual" && question.proposedAt && (
+                <div className="grid gap-2 border-b pb-3">
+                  <p className="text-sm text-muted-foreground">Questão proposta ao banco. Confira o gabarito: foi o autor que marcou.</p>
+                  <ProposalReviewForm action={reviewProposal.bind(null, question.id, question.updatedAt)} />
+                </div>
+              )}
               {question.review === "pending" && (
                 <div className="flex flex-wrap gap-2 border-b pb-3">
                   <form action={reviewIneditas.bind(null, [question.id], true)}>
@@ -188,7 +204,9 @@ async function QuestionContent({ params }: { params: Promise<{ id: string }> }) 
                 </SubmitButton>
               </form>
               <Link href={
-                  question.review === "pending"
+                  question.origin === "manual" && question.proposedAt
+                    ? "/admin/moderacao?aba=propostas"
+                    : question.review === "pending"
                     ? "/admin/moderacao?aba=ineditas"
                     : question.review === "rejected"
                       ? "/admin/moderacao?aba=ineditas&ver=recusadas"

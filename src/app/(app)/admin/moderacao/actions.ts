@@ -130,3 +130,32 @@ async function setIneditaReview(questionIds: string[], from: "pending" | "reject
   revalidatePath("/questoes/ranking");
   refresh();
 }
+
+/**
+ * Accepts or rejects an own question proposed to the bank (decision 0016). The database function checks is_admin()
+ * again, and refuses if the author changed the question since the admin opened it (`seenUpdatedAt`).
+ */
+export async function reviewProposal(questionId: string, seenUpdatedAt: string, _prev: FormState, formData: FormData): Promise<FormState> {
+  if (!(await requireAdmin()) || !isUuid(questionId) || Number.isNaN(Date.parse(seenUpdatedAt))) return { error: GENERIC_ERROR };
+  const decision = formData.get("decision");
+  if (decision !== "accept" && decision !== "reject") return { error: GENERIC_ERROR };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("review_question_proposal", {
+    question_id: questionId,
+    accept: decision === "accept",
+    seen_updated_at: seenUpdatedAt,
+  });
+  if (error?.code === "40001") {
+    refresh();
+    return { error: "O autor mudou a questão depois que você abriu esta página. A versão nova está acima: confira antes de decidir." };
+  }
+  if (error) {
+    console.error("Reviewing a proposed question failed", error.message);
+    return { error: GENERIC_ERROR };
+  }
+  revalidatePath("/questoes", "layout");
+  revalidatePath("/questoes/ranking");
+  refresh();
+  if (!data) return { error: "Esta proposta já foi revisada ou retirada." };
+  return { success: decision === "accept" ? "Questão aceita no banco. O autor foi avisado." : "Proposta recusada. O autor foi avisado." };
+}

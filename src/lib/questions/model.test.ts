@@ -95,6 +95,7 @@ describe("inédita review", () => {
     expect(originLabel("ai", "approved")).toBe("Inédita");
     expect(originLabel("original", null)).toBe("Original");
     expect(originLabel("manual", null)).toBe("Minha");
+    expect(originLabel("community", null)).toBe("Da comunidade");
   });
 
   it("puts an inédita in the shared bank only once approved", () => {
@@ -103,6 +104,7 @@ describe("inédita review", () => {
     expect(inSharedBank({ origin: "ai", ownerId: null, review: "approved" })).toBe(true);
     expect(inSharedBank({ origin: "original", ownerId: null, review: null })).toBe(true);
     expect(inSharedBank({ origin: "manual", ownerId: ID, review: null })).toBe(false);
+    expect(inSharedBank({ origin: "community", ownerId: null, review: null })).toBe(true);
   });
 
   it("reads only known review states", () => {

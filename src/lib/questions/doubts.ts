@@ -6,7 +6,7 @@ import { supabaseSecretKey } from "@/lib/env";
 import { searchSections, type SearchableMaterial } from "@/lib/materials/search";
 import { createClient } from "@/lib/supabase/server";
 import { doubtContext, doubtSystem, trimHistory, MAX_DOUBT_ANSWER, type DoubtTurn } from "./doubts-model";
-import { asReviewStatus, inSharedBank, sourceLine } from "./model";
+import { asReviewStatus, inSharedBank, sourceLine, type QuestionOrigin } from "./model";
 import { getQuestion } from "./queries";
 
 // "Tirar dúvida com a IA" on a question (spec §4.5). The conversation lives in the browser; every message rebuilds
@@ -157,7 +157,7 @@ export async function listSavedDoubts(): Promise<DoubtListItem[]> {
     id: string;
     owner_id: string | null;
     number: number | null;
-    origin: "original" | "ai" | "manual";
+    origin: QuestionOrigin;
     review_status: string | null;
     statement: string;
     subject: { id: string; name: string } | null;
@@ -177,7 +177,9 @@ export async function listSavedDoubts(): Promise<DoubtListItem[]> {
               ? sourceLine({ banca: t.exam.banca?.name, year: t.exam.year, organization: t.exam.organization, number: t.number })
               : t.origin === "ai"
                 ? "Questão inédita"
-                : "Minha questão",
+                : t.origin === "community"
+                  ? "Questão da comunidade"
+                  : "Minha questão",
             statement: t.statement,
             shared: inSharedBank({ origin: t.origin, ownerId: t.owner_id, review: asReviewStatus(t.review_status) }),
             subject: t.subject,

@@ -35,6 +35,7 @@ export function QuestionSource({ question }: { question: Question }) {
         </span>
       )}
       {question.origin === "ai" && question.styleBanca && <span>No estilo {question.styleBanca.name}</span>}
+      {question.origin === "community" && question.author && <span>Proposta por {question.author}, conferida por um administrador</span>}
       {question.status !== "valid" && <Badge variant="destructive">{STATUS_LABELS[question.status]}</Badge>}
       {question.origin === "ai" && question.aiBasis && <span className="basis-full">Baseada em: {question.aiBasis}</span>}
     </div>

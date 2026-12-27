@@ -31,3 +31,6 @@ Migration `20261227120000_ranking_accepted_reports.sql`.
 passou a contar só o banco compartilhado: questão de prova publicada, respondida depois da publicação, e inédita
 aprovada. Questão cadastrada à mão contava para quem a criou, que define o gabarito. Migration
 `20261228130000_ranking_shared_bank_only.sql`.
+
+**Atualização (2026-12-29).** Questão própria proposta e aceita pelo admin (`community`) entra na conta, para todos
+menos o autor e só com respostas dadas depois da aceitação ([0016](0016-questao-proposta-aceita-no-banco.md)).

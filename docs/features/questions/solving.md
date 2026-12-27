@@ -36,7 +36,15 @@ actions em [src/app/(app)/questoes/actions.ts](../../../src/app/%28app%29/questo
 
 - Privadas (`origin = manual`, `owner_id`). Enunciado, alternativas e explicação em **Markdown** de verdade
   (inclusive código). Matéria e assunto por nome (`ensure_subject`/`ensure_subject_topic`).
-- **Propor ao banco** preenche `proposed_at`; a questão continua privada até a revisão (etapa 8, admin).
+- **Propor ao banco** preenche `proposed_at`; a questão continua privada e editável até a revisão do admin (aba
+  "Propostas" de `/admin/moderacao`, [decisão 0016](../../decisions/0016-questao-proposta-aceita-no-banco.md)):
+  - **aceita**: a mesma questão entra no banco de todos com o selo "Da comunidade" e "Proposta por <nome>, conferida
+    por um administrador"; respostas, listas, marcas e dúvidas do autor continuam ligadas a ela; o autor não edita
+    mais nem exclui (vê "Você propôs esta questão e ela está no banco de todos…");
+  - **recusada**: continua privada, `proposed_at` volta a vazio e a página diz "Sua proposta ao banco foi recusada em
+    <data>. Você pode editar e propor de novo.";
+  - nos dois casos o autor recebe o aviso `question_proposal`. Se o autor editar depois que o admin abriu a página, a
+    decisão é recusada ("O autor mudou a questão…") e o admin confere a versão nova.
 - Excluir pede confirmação e leva as respostas junto.
 
 ## Regras e detalhes

@@ -1,7 +1,8 @@
 // Labels, filters and small rules of the question bank. Pure: used by pages, actions and tests.
 
 export type QuestionFormat = "multiple_choice" | "true_false";
-export type QuestionOrigin = "original" | "ai" | "manual";
+/** community: typed in by hand, proposed and accepted into the shared bank by an admin (decision 0016). */
+export type QuestionOrigin = "original" | "ai" | "manual" | "community";
 export type QuestionStatus = "valid" | "annulled" | "outdated";
 /** Inéditas only (decision 0014): pending until an admin reviews it. */
 export type ReviewStatus = "pending" | "approved" | "rejected";
@@ -17,6 +18,7 @@ export const ORIGIN_LABELS: Record<QuestionOrigin, string> = {
   original: "Original",
   ai: "Inédita",
   manual: "Minha",
+  community: "Da comunidade",
 };
 
 export function asReviewStatus(value: string | null | undefined): ReviewStatus | null {
@@ -173,7 +175,7 @@ export function parseFilter(params: Params): BankFilter {
   const difficulty = Number(one(params, FILTER_KEYS.difficulty));
   if ([1, 2, 3].includes(difficulty)) filter.difficulty = difficulty;
   const origin = one(params, FILTER_KEYS.origin);
-  if (origin === "original" || origin === "ai" || origin === "manual") filter.origin = origin;
+  if (origin === "original" || origin === "ai" || origin === "manual" || origin === "community") filter.origin = origin;
   const situation = one(params, FILTER_KEYS.situation);
   if (situation && situation in SITUATION_LABELS) filter.situation = situation as Situation;
   filter.q = one(params, FILTER_KEYS.q);
